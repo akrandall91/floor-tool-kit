@@ -68,5 +68,6 @@ function showQR(d,me){const p=$('pop');p.innerHTML=`<div class="qrfull" role="di
   <span style="font-weight:700">Point your phone camera here. Mention ${esc(first(me))} if we earned it.</span><button type="button" class="d" id="qrd">Done, they scanned it</button><button type="button" id="qrc" style="text-decoration:underline">Close</button></div>`;
   $('qrc').onclick=()=>{p.innerHTML=''};$('qrd').onclick=()=>{p.innerHTML='';const k=CK.findIndex(c=>c[0]==='photo');act(()=>{const x=dealRef(qrOpen);if(!x)return;const g=ckGet(x);x.cd=setCh(g.cd,k,'1');x.co=g.co});ptoast('Review ask done. Nice work.')}}
 
-page({sound:1,spread:4000,render(){run(sales);run(spBadge)},
+page({who:()=>hashArg==='follow'&&demoOn()?'':S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
+  sound:1,spread:4000,render(){run(sales);run(spBadge)},
   every:()=>P.spme&&(myDeals(P.spme).length||S.pull.some(p=>p.sp===P.spme&&!p.ok))?2:4}); // nobody in finance: check every 12 s

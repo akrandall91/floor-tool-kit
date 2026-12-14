@@ -76,5 +76,6 @@ function gFormDraw(me){const F=$('gvf');const want=gForm?'open':'closed';if(F.da
     gForm=false;gOpen=nid;gNew.temp='warm';gFormDraw(me);$('gvl').dataset.h='';guests();ptoast('On the desk’s screen now.')};
 }
 
-page({sound:1,inv:1,busy:()=>gForm,render(){run(guests);run(spBadge)},
+page({who:()=>S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
+  sound:1,inv:1,busy:()=>gForm,render(){run(guests);run(spBadge)},
   every:()=>P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok)?1:2}); // waiting on the desk: check every 3 s

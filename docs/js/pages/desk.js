@@ -151,4 +151,5 @@ function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)
 }
 let gPending=0;
 
-page({sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(vinfo)}});
+page({signedIn(n){const d=S.d.find(x=>x.n.trim().toLowerCase()===n);if(d){P.desk=d.n;saveP()}},
+  sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(vinfo)}});

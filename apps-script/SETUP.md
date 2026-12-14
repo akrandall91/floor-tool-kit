@@ -29,19 +29,30 @@ Open the setup link. It goes to the **Admin** page; unlock it with the PIN (it s
 
 ## 5. Passwords (optional)
 
-In the Google Sheet, open the **Passwords** tab (or **Floor tool kit > Set passwords** in the menu bar) and type a password next to a screen. Blank means no password.
+Everything is on the **Passwords** tab of the Google Sheet. It lists every screen and every person, and fills in names from Admin by itself.
 
-- Each device asks once and then remembers. When you change a password, devices using the old one are asked again within seconds.
+| To... | Do this |
+|---|---|
+| Set or change one password | Type it in column B |
+| Get a new one made for you | Tick the box in column C (works in the Sheets phone app too) |
+| Change everyone's at once | **Floor tool kit > New passwords for everyone** in the menu bar, or paste a list into column B |
+| Give one to people who have none | **Floor tool kit > Passwords for people who have none** |
+| Remove a password | Clear the cell in column B |
+
+- A person's password opens their own screens: finance managers get their phone and office screen, salespeople get Guests and Deliveries, and desk managers get the desk.
+- Someone without their own uses the **shared** password for that screen. If that's blank too, they get in without one.
+- The desk is one shared screen: as soon as the shared password or any desk manager has one, it asks for one.
+- Each device asks once and then remembers. After a change, devices using the old password are asked again within seconds.
 - *Fairness, Admin and Demo* share one password and ask again after 15 minutes. If that row is blank, they use the PIN from Admin.
-- Don't rename the screens in column A; the script looks them up by name.
-- Anyone who can open the Sheet can read the passwords, so share it only with managers. They keep people out of the screens; the setup links are still what connects a device, so keep those private too.
+- Change names in Admin, not here. Renaming someone in Admin keeps their password. When someone leaves, delete their row.
+- Anyone who can open the Sheet can read the passwords, so share it only with managers. Passwords keep people out of the screens; the setup links are still what connects a device, so keep those private too.
 
 ## What you get in the Sheet
 
 - **Guests**: one row per guest visit once they go to finance or leave (salesperson, how they came in, what they're here for, temperature, furthest step, why they left, minutes on the lot, desk calls, notes).
 - **Deliveries**: one row per customer as finance finishes them (day, time, customer, finance manager, cash or finance, minutes with finance, salesperson, split, vehicle, team). Ready for the weekly spreadsheet and month-end.
 - **Inventory**: the vehicle list (CSV upload in Admin, or *Pull from the website* using the Algolia settings).
-- **Passwords**: one password per screen, see step 5.
+- **Passwords**: one per person and per screen, see step 5.
 - **Board**: the live board. Don't edit it by hand.
 
 Optional: in Apps Script, go to **Triggers > Add trigger > refreshInventory**, time-driven, every hour.

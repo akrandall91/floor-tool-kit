@@ -51,5 +51,6 @@ function office(){
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const cid=m.line[0];mgrAct(b,i,cid)});
 }
 
-page({sound:1,awake:1,render:office,
+page({who:()=>(S.m[P.me]||S.m[0]).n,
+  sound:1,awake:1,render:office,
   route(){const n=+hashArg-1;if(hashArg&&n>=0&&n<S.m.length){P.me=n;saveP()}}}); // office.html#2 = the second manager's office

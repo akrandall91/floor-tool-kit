@@ -181,31 +181,41 @@ const demoOn=()=>!!(S&&S.demo&&S.demo.on);
 const curView=document.body.dataset.page;
 let speed=1,hashArg='';
 
-/* Screen passwords: set in the Google Sheet's Passwords tab and checked by the Apps Script, never sent here.
-   A device types its password once and keeps a token, which stops working when the password changes.
-   Fairness, Admin and Demo use lockBox below instead, and ask again after 15 minutes. */
+/* Passwords: set in the Google Sheet's Passwords tab and checked by the Apps Script, never sent here.
+   PAGE.who says whose screen this is; a device types each person's password once and keeps a token, which stops
+   working when the password changes. Fairness, Admin and Demo use lockBox below instead, and ask again after 15 minutes. */
 const GATE={sales:'guests',fairness:'admin',demo:'admin'}[curView]||curView,GKEY='impex-gate';
-let gateRev;
-const gateGet=()=>{try{return (JSON.parse(localStorage.getItem(GKEY))||{})[GATE]}catch(e){}};
-function gateSet(tok){try{const g=JSON.parse(localStorage.getItem(GKEY))||{};if(tok===undefined)delete g[GATE];else g[GATE]=tok;localStorage.setItem(GKEY,JSON.stringify(g))}catch(e){}}
-const gateMsg=r=>r.status===429?'Too many wrong tries. Wait 10 minutes, or fix it in the Sheet.':r.status===401?'Wrong password.':'Could not check it. Try again.';
-async function gate(){
-  if(gateGet()!==undefined){recheckGate();return} // opened here before: open now, check in the background
-  for(;;){try{const r=await api('gate',{scr:GATE});
-      if(r.status===404){gateSet('');return} // the Apps Script is an older version without passwords
-      if(r.status===200){if(r.open){gateSet('');return}break}
+let gateRev,openedFor=null;
+const who=()=>PAGE.who?PAGE.who():'',gateKey=()=>GATE+(PAGE.who?'|'+who():'');
+const gateGet=k=>{try{return (JSON.parse(localStorage.getItem(GKEY))||{})[k]}catch(e){}};
+function gateSet(k,tok){try{const g=JSON.parse(localStorage.getItem(GKEY))||{};if(tok===undefined)delete g[k];else g[k]=tok;localStorage.setItem(GKEY,JSON.stringify(g))}catch(e){}}
+const gateMsg=r=>r.status===429?'Too many wrong tries. Wait 10 minutes, or set a new one in the Sheet.':r.status===401?'Wrong password.':'Could not check it. Try again.';
+/* show the screen for whoever it is now, after their password if they have one */
+async function enter(){const k=openedFor=gateKey(),b=document.body.classList;b.remove('ready');if($('gate'))$('gate').remove();
+  if(WEB&&!['home','admin'].includes(GATE)&&!(PAGE.who&&!who()))await gate(k);
+  if(openedFor!==k)return;b.add('ready');render();fit()}
+async function gate(k){
+  if(gateGet(k)!==undefined){recheckGate();return} // opened here before: open now, check in the background
+  for(;;){if(openedFor!==k)return;
+    try{const r=await api('gate',{scr:GATE,who:who()});
+      if(r.status===404||r.status===200&&r.open){gateSet(k,'');return} // no password (404: the Apps Script is an older version without them)
+      if(r.status===200)break;
       if(r.status===500)$('wait').textContent='The password check failed. '+(r.err||'')}catch(e){}
     await new Promise(r=>setTimeout(r,3000))}
+  if(openedFor!==k)return;
   await new Promise(open=>{$('wait').hidden=true;
-    document.body.insertAdjacentHTML('beforeend',`<form class="card" id="gate" style="max-width:380px;margin:30px auto"><h2 style="font-size:24px">${document.title.split(' · ')[0]}</h2><p class="note">This device remembers the password.</p>
-      <label for="gpw">Password</label><input id="gpw" type="password" autocomplete="current-password" required><button class="go" style="margin-top:12px">Open</button><div class="meta" id="gmsg" role="status"></div></form>`);
+    document.body.insertAdjacentHTML('beforeend',`<form class="card" id="gate" style="max-width:380px;margin:30px auto"><h2 style="font-size:24px">${esc(who()||document.title.split(' · ')[0])}</h2><p class="note">This device remembers the password.</p>
+      <label for="gpw">Password</label><input id="gpw" type="password" autocomplete="current-password" required><button class="go" style="margin-top:12px">Open</button><div class="meta" id="gmsg" role="status"></div>
+      <button type="button" class="ghost" id="gback" style="width:100%;margin-top:12px">${PAGE.notMe?'Not me':'All screens'}</button></form>`);
     $('gpw').focus();
-    $('gate').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Checking…';let r={};try{r=await api('gate',{scr:GATE,pw:$('gpw').value})}catch(x){}
-      if(r.status===200&&r.open){gateSet(r.tok);$('gate').remove();$('wait').hidden=false;open()}else $('gmsg').textContent=gateMsg(r)}});
+    $('gback').onclick=()=>{if(PAGE.notMe){PAGE.notMe();render()}else location.href='index.html'};
+    $('gate').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Checking…';let r={};try{r=await api('gate',{scr:GATE,who:who(),pw:$('gpw').value})}catch(x){}
+      if(openedFor!==k)return;
+      if(r.status===200&&r.open){gateSet(k,r.tok);if(r.who&&PAGE.signedIn)PAGE.signedIn(r.who);$('gate').remove();$('wait').hidden=false;open()}else $('gmsg').textContent=gateMsg(r)}});
 }
-async function recheckGate(){try{
-  if(GATE==='home')return;
-  if(GATE!=='admin'){const r=await api('gate',{scr:GATE,tok:gateGet()||''});if(r.status!==200||r.open)return;gateSet()}
+async function recheckGate(){try{const k=gateKey();
+  if(GATE==='home'||PAGE.who&&!who())return;
+  if(GATE!=='admin'){const r=await api('gate',{scr:GATE,who:who(),tok:gateGet(k)||''});if(r.status!==200||r.open||gateKey()!==k)return;gateSet(k)}
   else if(unlocked)setUnlocked(false);else return;
   while(pend.length||inflight)await new Promise(r=>setTimeout(r,200));
   location.reload()}catch(e){}}
@@ -251,10 +261,12 @@ let menuT=0;document.addEventListener('pointermove',()=>{if(!$('menu')||$('menu'
      render  draw the screen (runs after every change)      route  read the part of the address after #, kept in hashArg
      tick    runs every second, gets the second count        every  how often to check for changes (see poll)
      inv     needs the vehicle list; 'first' waits for it    busy   true while someone has unsaved typing
+     who     whose screen it is, for their password          notMe  go back to picking a name
+     signedIn  told which desk manager's password was used
      sound, awake, still (no 30-second redraw), spread */
 let PAGE={},booted=false;
 const run=(f,...a)=>{if(f)try{f(...a)}catch(e){console.error(e)}};
-function render(){if(!booted)return;run(PAGE.render);run(demoTag)}
+function render(){if(!booted)return;if(gateKey()!==openedFor){enter();return}if(!document.body.classList.contains('ready'))return;run(PAGE.render);run(demoTag)}
 function route(){const h=location.hash.slice(1).split('/');hashArg=h.find(x=>x&&x!=='full')||'';const full=h.includes('full');
   document.body.classList.toggle('kiosk',full);document.body.classList.remove('showmenu');
   run(PAGE.route);if($('menu'))$('menu').hidden=full||!!hashArg;
@@ -267,9 +279,9 @@ function frame(){const b=document.body;
   b.insertAdjacentHTML('beforeend','<p class="note" id="wait" role="status">Connecting to the board…</p><div id="demotag" hidden></div><div id="pop"></div>')}
 async function page(p){
   PAGE=p;frame();setConn(true);
-  if(WEB){resume();pull();if(!['home','admin'].includes(GATE))await gate();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode
+  if(WEB){resume();pull();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode
   if(PAGE.inv){const l=loadInv();if(PAGE.inv==='first')await l;else l.then(render)}
-  booted=true;document.body.classList.add('ready');route();roll();
+  booted=true;route();roll();
   if(PAGE.sound)unlockSound();sndBtn();keepAwake();
   let last=Date.now(),ticks=0;
   setInterval(()=>{const r=Date.now();if(!WEB){S.off+=(speed-1)*(r-last);if(speed>1)saveLocal()}last=r;

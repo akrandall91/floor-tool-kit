@@ -6,7 +6,7 @@
  *   Board       - the live board (one cell per 45,000 characters, don't edit by hand)
  *   Inventory   - the vehicle list as CSV text (from a CSV upload or the website pull)
  *   Deliveries  - one row per finished customer, added automatically, for reports
- *   Passwords   - one password per screen. Type them in column B; blank = no password
+ *   Passwords   - one password per person and per screen. Type them in column B, or tick column C for a new one
  *   Guests      - one row per guest visit (walk-in, phone-up, be-back) once they go to finance or leave
  *
  * Setup (once): see apps-script/SETUP.md.
@@ -119,6 +119,7 @@ function save_(p, now) {
     else { c.put('v', String(nv), 21600); c.remove('s'); }
     try { logDeliveries_(p.s); } catch (e) { console.error(e); }
     try { logGuests_(prev, p.s); } catch (e) { console.error(e); }
+    try { pwPeople_(prev, p.s); } catch (e) { console.error(e); }
     return out_({ status: 200, v: nv, now: now });
   } finally {
     lock.releaseLock();
@@ -130,42 +131,116 @@ function pinOk_(pin) {
   return !!s && String(pin || '') === String(s.pin || '');
 }
 
-/* ---------- screen passwords (the Passwords tab) ---------- */
+/* ---------- passwords (the Passwords tab) ---------- */
 
-// [what it says in the Sheet, name the screens send]
-const PW_ROWS = [['Desk', 'desk'], ['Guest sheet and deliveries', 'guests'], ['Finance manager phones', 'manager'],
-  ['Finance office screens', 'office'], ['Customer TV', 'tv'], ['Sales board', 'board'], ['Fairness, Admin and Demo', 'admin']];
-const PW_TRIES = 15;          // wrong tries per screen before a 10-minute wait
+// Columns: A name, B password, C tick for a new one, D what it opens, E key (hidden; how the script finds a row).
+const PW_HEAD = ['Name', 'Password', 'Tick for a new one', 'Opens', 'Key'];
+const PW_SCREENS = [
+  ['Desk (shared)', 'Desk page. Blank = no shared password', 'screen:desk'],
+  ['Salespeople (shared)', 'Guests and Deliveries, for anyone without their own below', 'screen:guests'],
+  ['Finance phones (shared)', 'Finance phones, for anyone without their own below', 'screen:manager'],
+  ['Finance office screens (shared)', 'Office screens, for anyone without their own below', 'screen:office'],
+  ['Customer TV', 'Customer TV. Blank = no password', 'screen:tv'],
+  ['Sales board', 'Sales board. Blank = no password', 'screen:board'],
+  ['Fairness, Admin and Demo', 'All three. Blank = the PIN from Admin', 'screen:admin']];
+// key, the board's list of names, what their password opens
+const PW_PEOPLE = [['finance', 'm', 'Their finance phone and office screen'], ['desk', 'd', 'Desk page'], ['sales', 'sp', 'Their guests and deliveries']];
+const PW_ROLE = { manager: 'finance', office: 'finance', guests: 'sales', desk: 'desk' };
+const PW_TRIES = 15;          // wrong tries before a 10-minute wait
+const PW_WORDS = ['amber', 'anchor', 'apple', 'arrow', 'beach', 'birch', 'bridge', 'cactus', 'canyon', 'cedar', 'cherry', 'cloud', 'comet', 'copper', 'coral', 'eagle',
+  'ember', 'falcon', 'forest', 'garden', 'ginger', 'harbor', 'hazel', 'island', 'jacket', 'jungle', 'ladder', 'lemon', 'maple', 'marble', 'meadow', 'mango',
+  'ocean', 'olive', 'orange', 'pepper', 'planet', 'river', 'rocket', 'saddle', 'silver', 'summit', 'sunset', 'tiger', 'timber', 'tulip', 'valley', 'walnut'];
+
+const pwKey_ = (key, name) => key + '|' + String(name || '').trim().toLowerCase();
+const pwNew_ = () => {
+  const h = Utilities.getUuid().replace(/-/g, '');
+  return PW_WORDS[parseInt(h.slice(0, 6), 16) % PW_WORDS.length] + (100 + parseInt(h.slice(6, 12), 16) % 900);
+};
+
+function pwRows_(sh) {
+  const n = sh.getLastRow() - 1;
+  return n < 1 ? [] : sh.getRange(2, 1, n, 5).getDisplayValues().map((r, i) => ({ row: i + 2, name: r[0].trim(), pw: r[1].trim(), key: r[4] }));
+}
 
 function passwordSheet_() {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName('Passwords');
   if (sh) return sh;
   sh = ss.insertSheet('Passwords');
-  sh.getRange('B:B').setNumberFormat('@');   // keeps a password like 0123 as typed
-  sh.getRange(1, 1, PW_ROWS.length + 1, 3).setValues([['Screen', 'Password', 'Notes']].concat(PW_ROWS.map(r =>
-    [r[0], '', r[1] === 'admin' ? 'Blank = the PIN from Admin' : 'Blank = no password'])));
+  sh.getRange(1, 1, 1, 5).setValues([PW_HEAD]).setFontWeight('bold').setBackground('#f8d43b');
+  pwAdd_(sh, PW_SCREENS.map(([name, opens, key]) => [name, '', false, opens, key]));
+  pwSync_(sh, readState_().s);
   sh.setFrozenRows(1);
-  sh.setColumnWidths(1, 3, 220);
+  [230, 160, 140, 400].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  sh.hideColumns(5);
+  // Sheets asks "are you sure?" before anyone changes a name or the hidden key by accident
+  sh.protect().setDescription('Only change passwords here. Names come from Admin.').setWarningOnly(true).setUnprotectedRanges([sh.getRange('B2:C')]);
   return sh;
 }
 
-// { desk: '...', guests: '', ... }
+// Adds rows that share a key, right under the others with that key.
+function pwAdd_(sh, list) {
+  if (!list.length) return;
+  const same = pwRows_(sh).filter(r => r.key === list[0][4]), last = sh.getLastRow(), at = same.length ? same[same.length - 1].row : last;
+  if (at < last) sh.insertRowsAfter(at, list.length);
+  sh.getRange(at + 1, 2, list.length, 1).setNumberFormat('@');   // keeps a password like 0123 as typed
+  sh.getRange(at + 1, 1, list.length, 5).setValues(list);
+  sh.getRange(at + 1, 3, list.length, 1).insertCheckboxes();
+}
+
+// Gives everyone on the board a row. Returns how many were added. People who left keep theirs; delete those rows by hand.
+function pwSync_(sh, s) {
+  let n = 0;
+  if (s) PW_PEOPLE.forEach(([key, list, opens]) => {
+    const have = new Set(pwRows_(sh).map(r => pwKey_(r.key, r.name))), add = [];
+    (s[list] || []).forEach(x => {
+      const k = pwKey_(key, x.n);
+      if (String(x.n || '').trim() && !have.has(k)) { have.add(k); add.push([x.n, '', false, opens, key]); }
+    });
+    pwAdd_(sh, add);
+    n += add.length;
+  });
+  return n;
+}
+
+// After a save: a renamed person keeps their password, a new person gets a row.
+function pwPeople_(prev, s) {
+  const names = x => JSON.stringify(PW_PEOPLE.map(p => ((x && x[p[1]]) || []).map(y => y.n)));
+  if (names(prev) === names(s)) return;
+  const sh = SpreadsheetApp.getActive().getSheetByName('Passwords');
+  if (!sh) return;
+  const rows = pwRows_(sh);
+  if (prev && s.seq >= prev.seq) PW_PEOPLE.forEach(([key, list]) => {   // seq starts over on "Reset everything": those are not renames
+    const a = prev[list] || [], b = s[list] || [], now = new Set(b.map(x => x.n));
+    if (a.length === b.length) a.forEach((x, i) => {
+      const r = x.n !== b[i].n && !now.has(x.n) && rows.find(q => pwKey_(q.key, q.name) === pwKey_(key, x.n));
+      if (r) sh.getRange(r.row, 1).setValue(b[i].n);
+    });
+  });
+  pwSync_(sh, s);
+  cache_().remove('pw');
+}
+
+// { 'screen:desk|': '...', 'sales|ann seller': '', ... }
 function passwords_() {
   const c = cache_().get('pw');
   if (c != null) return JSON.parse(c);
-  const sh = passwordSheet_(), o = {};
-  const rows = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 2).getDisplayValues();
-  PW_ROWS.forEach(([label, scr]) => {
-    const r = rows.find(x => x[0].trim().toLowerCase() === label.toLowerCase());
-    if (!r) throw new Error('The Passwords tab has no row called "' + label + '"');   // a renamed row must not unlock a screen
-    o[scr] = r[1].trim();
+  let sh = SpreadsheetApp.getActive().getSheetByName('Passwords');
+  if (!sh) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try { sh = passwordSheet_(); } finally { lock.releaseLock(); }
+  }
+  const o = {};
+  pwRows_(sh).forEach(r => { if (r.key) o[r.key.indexOf('screen:') === 0 ? r.key : pwKey_(r.key, r.name)] = r.pw; });
+  PW_SCREENS.forEach(([name, , key]) => {   // a deleted row must not unlock a screen
+    if (!(key in o)) throw new Error('The Passwords tab is missing the row "' + name + '". Delete the tab and it is made again.');
   });
   cache_().put('pw', JSON.stringify(o), 120);
   return o;
 }
 
-// What a screen remembers instead of the password. It stops working when the password changes.
+// What a device remembers instead of the password. It stops working when the password changes.
 function token_(scr, pw) {
   const key = props_().getProperty('BOARD_KEY') || FALLBACK_KEY;
   return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key + '|' + scr + '|' + pw, Utilities.Charset.UTF_8));
@@ -176,28 +251,64 @@ function pwRev_() {
   try { return token_('all', JSON.stringify(passwords_())).slice(0, 10); } catch (e) { return ''; }
 }
 
-// A screen asks to open. p.scr = screen, p.tok = what it remembers, p.pw = what someone just typed.
+// A screen asks to open. p.scr = screen, p.who = person, p.tok = what the device remembers, p.pw = what someone just typed.
 function gate_(p) {
-  const all = passwords_(), scr = String(p.scr || '');
-  if (!(scr in all)) return out_({ status: 400 });
-  const pw = all[scr];
-  if (!pw) return out_(scr === 'admin' ? { status: 200, open: false, pin: true } : { status: 200, open: true, tok: '' });
-  const tok = token_(scr, pw);
-  if (p.pw === undefined) return out_({ status: 200, open: p.tok === tok });
-  const c = cache_(), k = 'tries:' + scr, n = +(c.get(k) || 0);
+  const all = passwords_(), scr = String(p.scr || ''), shared = all['screen:' + scr], role = PW_ROLE[scr];
+  if (shared === undefined) return out_({ status: 400 });
+  // passwords that work here: [password, whose]. The desk is one shared screen, so any desk manager's opens it.
+  let ok;
+  if (scr === 'desk') ok = [[shared, '']].concat(Object.keys(all).filter(k => k.indexOf('desk|') === 0).map(k => [all[k], k.slice(5)]));
+  else ok = [[(role && all[pwKey_(role, p.who)]) || shared, '']];
+  ok = ok.filter(x => x[0]);
+  if (!ok.length) return out_(scr === 'admin' ? { status: 200, open: false, pin: true } : { status: 200, open: true, tok: '' });
+  if (p.pw === undefined) return out_({ status: 200, open: ok.some(x => token_(scr, x[0]) === p.tok) });
+  const c = cache_(), k = 'tries:' + token_(scr, JSON.stringify(ok)), n = +(c.get(k) || 0);
   if (n >= PW_TRIES) return out_({ status: 429 });
-  if (String(p.pw).trim() !== pw) { c.put(k, String(n + 1), 600); return out_({ status: 401 }); }
+  const typed = String(p.pw).trim(), hit = ok.find(x => x[0] === typed);
+  if (!hit) { c.put(k, String(n + 1), 600); return out_({ status: 401 }); }
   c.remove(k);
-  return out_({ status: 200, open: true, tok: tok });
+  return out_({ status: 200, open: true, tok: token_(scr, typed), who: hit[1] });
 }
 
-// Adds "Floor tool kit" to the Sheet's menu bar.
+/* The Sheet's own buttons: a "Floor tool kit" menu, and the tick boxes (which also work in the phone app). */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Floor tool kit').addItem('Set passwords', 'setPasswords').addToUi();
+  SpreadsheetApp.getUi().createMenu('Floor tool kit')
+    .addItem('Open passwords', 'openPasswords')
+    .addItem('New passwords for everyone…', 'newPasswordsForEveryone')
+    .addItem('Passwords for people who have none', 'fillBlankPasswords')
+    .addItem('Add missing people from the board', 'addMissingPeople')
+    .addToUi();
 }
-function setPasswords() { SpreadsheetApp.getActive().setActiveSheet(passwordSheet_()); }
-// A changed password counts right away instead of after two minutes.
-function onEdit(e) { if (e && e.range.getSheet().getName() === 'Passwords') cache_().remove('pw'); }
+function openPasswords() { const sh = passwordSheet_(); SpreadsheetApp.getActive().setActiveSheet(sh); return sh; }
+function newPasswordsForEveryone() {
+  const ui = SpreadsheetApp.getUi();
+  if (ui.alert('New passwords for everyone?', 'Every person gets a new password, and their devices ask for it within seconds. The shared screen passwords stay the same.', ui.ButtonSet.YES_NO) === ui.Button.YES) pwFill_(() => true);
+}
+function fillBlankPasswords() { pwFill_(r => !r.pw); }
+function addMissingPeople() { const n = pwSync_(openPasswords(), readState_().s); pwSay_(n ? n + ' added.' : 'Everyone is already here.'); }
+const pwSay_ = t => SpreadsheetApp.getActive().toast(t, 'Passwords');
+function pwFill_(want) {
+  const sh = openPasswords();
+  pwSync_(sh, readState_().s);
+  const rows = pwRows_(sh);
+  let n = 0;
+  sh.getRange(2, 2, rows.length, 1).setValues(rows.map(r => {
+    if (r.key.indexOf('screen:') === 0 || !r.key || !want(r)) return [r.pw];
+    n++;
+    return [pwNew_()];
+  }));
+  cache_().remove('pw');
+  pwSay_(n + ' new password' + (n === 1 ? '' : 's') + '.');
+}
+function onEdit(e) {
+  const sh = e && e.range.getSheet();
+  if (!sh || sh.getName() !== 'Passwords') return;
+  for (let r = Math.max(2, e.range.getRow()); r <= e.range.getLastRow(); r++) {
+    if (e.range.getColumn() > 3 || e.range.getLastColumn() < 3 || sh.getRange(r, 3).getValue() !== true) continue;
+    sh.getRange(r, 2, 1, 2).setValues([[pwNew_(), false]]);
+  }
+  cache_().remove('pw');   // counts right away instead of after two minutes
+}
 
 /* ---------- big text in cells ---------- */
 

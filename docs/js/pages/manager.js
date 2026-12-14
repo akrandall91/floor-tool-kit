@@ -11,7 +11,7 @@ function phone(){
    seenLine={me:i,ids:ids.slice()}}
   $('taps').hidden=doorLocked;
   $('taps').innerHTML=S.m.map((x,k)=>`<button type="button" class="${k===i?'on':''}" data-i="${k}">${esc(x.n)}</button>`).join('');
-  document.querySelectorAll('#taps button').forEach(b=>b.onclick=()=>{P.me=+b.dataset.i;saveP();seenLine=null;phone()});
+  document.querySelectorAll('#taps button').forEach(b=>b.onclick=()=>{P.me=+b.dataset.i;saveP();seenLine=null;render()});
   const cid=m.line[0],cur=S.deals[cid],rest=m.line.slice(1).map(id=>S.deals[id]).filter(Boolean),busy=m.line.length>0;
   const al=S.alerts.find(a=>a.mgr===m.n);
   let h=`<header class="phh"><div class="who"><span class="av on">${esc(ini(m.n))}</span><span class="n"><b>${esc(m.n)}</b><span>Office ${esc(m.o)} · ${esc(shiftToday(i))}${m.ov===dayKey(t)?' · extra shift':''}</span></span>${liveDot()}</div>
@@ -44,5 +44,6 @@ function phone(){
   el.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{act(()=>{S.m[i].ov=dayKey(now());S.m[i].s='in';addLog(S.m[i].n+' picked up an extra shift today')});ptoast("You're in the rotation for the rest of today.")});
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>mgrAct(b,i,cid));
 }
-page({sound:1,awake:1,every:()=>1,render:phone,
+page({who:()=>(S.m[P.me]||S.m[0]).n,
+  sound:1,awake:1,every:()=>1,render:phone,
   route(){const n=+hashArg-1;doorLocked=!!hashArg&&n>=0&&n<S.m.length;if(doorLocked){P.me=n;saveP()}}}); // manager.html#2 = the second manager's phone
