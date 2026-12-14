@@ -6,6 +6,7 @@
  *   Board       - the live board (one cell per 45,000 characters, don't edit by hand)
  *   Inventory   - the vehicle list as CSV text (from a CSV upload or the website pull)
  *   Deliveries  - one row per finished customer, added automatically, for reports
+ *   Passwords   - one password per screen. Type them in column B; blank = no password
  *   Guests      - one row per guest visit (walk-in, phone-up, be-back) once they go to finance or leave
  *
  * Setup (once): see apps-script/SETUP.md.
@@ -42,7 +43,9 @@ function handle_(p) {
   try {
     switch (p.a) {
       case 'v':
-        return out_({ status: 200, v: getV_(), inv: +(props_().getProperty('invV') || 0), now: now });
+        return out_({ status: 200, v: getV_(), inv: +(props_().getProperty('invV') || 0), pw: pwRev_(), now: now });
+      case 'gate':
+        return gate_(p);
       case 'state':
         if (p.s !== undefined) return save_(p, now);
         {
@@ -126,6 +129,75 @@ function pinOk_(pin) {
   const s = readState_().s;
   return !!s && String(pin || '') === String(s.pin || '');
 }
+
+/* ---------- screen passwords (the Passwords tab) ---------- */
+
+// [what it says in the Sheet, name the screens send]
+const PW_ROWS = [['Desk', 'desk'], ['Guest sheet and deliveries', 'guests'], ['Finance manager phones', 'manager'],
+  ['Finance office screens', 'office'], ['Customer TV', 'tv'], ['Sales board', 'board'], ['Fairness, Admin and Demo', 'admin']];
+const PW_TRIES = 15;          // wrong tries per screen before a 10-minute wait
+
+function passwordSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName('Passwords');
+  if (sh) return sh;
+  sh = ss.insertSheet('Passwords');
+  sh.getRange('B:B').setNumberFormat('@');   // keeps a password like 0123 as typed
+  sh.getRange(1, 1, PW_ROWS.length + 1, 3).setValues([['Screen', 'Password', 'Notes']].concat(PW_ROWS.map(r =>
+    [r[0], '', r[1] === 'admin' ? 'Blank = the PIN from Admin' : 'Blank = no password'])));
+  sh.setFrozenRows(1);
+  sh.setColumnWidths(1, 3, 220);
+  return sh;
+}
+
+// { desk: '...', guests: '', ... }
+function passwords_() {
+  const c = cache_().get('pw');
+  if (c != null) return JSON.parse(c);
+  const sh = passwordSheet_(), o = {};
+  const rows = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 2).getDisplayValues();
+  PW_ROWS.forEach(([label, scr]) => {
+    const r = rows.find(x => x[0].trim().toLowerCase() === label.toLowerCase());
+    if (!r) throw new Error('The Passwords tab has no row called "' + label + '"');   // a renamed row must not unlock a screen
+    o[scr] = r[1].trim();
+  });
+  cache_().put('pw', JSON.stringify(o), 120);
+  return o;
+}
+
+// What a screen remembers instead of the password. It stops working when the password changes.
+function token_(scr, pw) {
+  const key = props_().getProperty('BOARD_KEY') || FALLBACK_KEY;
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key + '|' + scr + '|' + pw, Utilities.Charset.UTF_8));
+}
+
+// Changes when any password changes, so open screens know to check again. A broken tab must not stop live updates.
+function pwRev_() {
+  try { return token_('all', JSON.stringify(passwords_())).slice(0, 10); } catch (e) { return ''; }
+}
+
+// A screen asks to open. p.scr = screen, p.tok = what it remembers, p.pw = what someone just typed.
+function gate_(p) {
+  const all = passwords_(), scr = String(p.scr || '');
+  if (!(scr in all)) return out_({ status: 400 });
+  const pw = all[scr];
+  if (!pw) return out_(scr === 'admin' ? { status: 200, open: false, pin: true } : { status: 200, open: true, tok: '' });
+  const tok = token_(scr, pw);
+  if (p.pw === undefined) return out_({ status: 200, open: p.tok === tok });
+  const c = cache_(), k = 'tries:' + scr, n = +(c.get(k) || 0);
+  if (n >= PW_TRIES) return out_({ status: 429 });
+  if (String(p.pw).trim() !== pw) { c.put(k, String(n + 1), 600); return out_({ status: 401 }); }
+  c.remove(k);
+  return out_({ status: 200, open: true, tok: tok });
+}
+
+// Adds "Floor tool kit" to the Sheet's menu bar.
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Floor tool kit').addItem('Set passwords', 'setPasswords').addToUi();
+}
+function setPasswords() { SpreadsheetApp.getActive().setActiveSheet(passwordSheet_()); }
+// A changed password counts right away instead of after two minutes.
+function onEdit(e) { if (e && e.range.getSheet().getName() === 'Passwords') cache_().remove('pw'); }
 
 /* ---------- big text in cells ---------- */
 

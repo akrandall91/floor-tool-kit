@@ -27,11 +27,21 @@ GitHub Pages from a **private** repo needs a paid GitHub plan (Pro or Team). On 
 
 Open the setup link. It goes to the **Admin** page; unlock it with the PIN (it starts as 1234, so change it). Under **Screen links**, each link already carries the connection. Open each one once on its device, or write it to the NFC sticker. After that the device remembers it.
 
+## 5. Passwords (optional)
+
+In the Google Sheet, open the **Passwords** tab (or **Floor tool kit > Set passwords** in the menu bar) and type a password next to a screen. Blank means no password.
+
+- Each device asks once and then remembers. When you change a password, devices using the old one are asked again within seconds.
+- *Fairness, Admin and Demo* share one password and ask again after 15 minutes. If that row is blank, they use the PIN from Admin.
+- Don't rename the screens in column A; the script looks them up by name.
+- Anyone who can open the Sheet can read the passwords, so share it only with managers. They keep people out of the screens; the setup links are still what connects a device, so keep those private too.
+
 ## What you get in the Sheet
 
 - **Guests**: one row per guest visit once they go to finance or leave (salesperson, how they came in, what they're here for, temperature, furthest step, why they left, minutes on the lot, desk calls, notes).
 - **Deliveries**: one row per customer as finance finishes them (day, time, customer, finance manager, cash or finance, minutes with finance, salesperson, split, vehicle, team). Ready for the weekly spreadsheet and month-end.
 - **Inventory**: the vehicle list (CSV upload in Admin, or *Pull from the website* using the Algolia settings).
+- **Passwords**: one password per screen, see step 5.
 - **Board**: the live board. Don't edit it by hand.
 
 Optional: in Apps Script, go to **Triggers > Add trigger > refreshInventory**, time-driven, every hour.

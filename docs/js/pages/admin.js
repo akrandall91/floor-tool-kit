@@ -38,7 +38,7 @@ function admin(){
     <label for="rev">Google review link (for the QR codes)</label><input id="rev" spellcheck="false" placeholder="Paste the store's review link" value="${esc(S.rev)}">
     <div class="meta" style="font-size:12px">${S.rev?'':'Not set yet. The QR opens the store on Google Maps until you paste the review link from your Google Business Profile.'}</div>
     <label for="thr">Flag a customer as waiting long after</label><select id="thr">${[10,15,20,30].map(v=>`<option ${S.thr===v?'selected':''} value="${v}">${v} minutes</option>`).join('')}</select>
-    <label for="npin">Change PIN (leave blank to keep)</label><input id="npin" inputmode="numeric" type="password" placeholder="New PIN"></div>
+    <label for="npin">Change PIN (leave blank to keep)</label><input id="npin" inputmode="numeric" type="password" placeholder="New PIN"><div class="meta" style="font-size:12px">Screen passwords are in the Google Sheet, on the Passwords tab. If it has one for Fairness, Admin and Demo, that is used instead of this PIN.</div></div>
   </div>
   <details class="card" style="margin-top:16px"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center"><h3>Salespeople (${S.sp.length})</h3></summary>
     <p class="meta">Name and month-to-date units. Units go up on their own when finance taps Deal done.</p>

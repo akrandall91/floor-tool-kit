@@ -137,7 +137,7 @@ async function poll(){
   if(inflight||pend.length||document.visibilityState==='hidden')return;
   if(++pollN%(PAGE.every?PAGE.every():2))return;
   try{const j=await api('v');if(j.status!==200)throw 0;setConn(true);remoteV=Math.max(remoteV,+j.v||0);
-    if(j.v>V)setTimeout(pull,Math.random()*(PAGE.spread||2500));if(PAGE.inv&&j.inv!==lastInv){if(lastInv)loadInv().then(render);lastInv=j.inv}}
+    if(j.v>V)setTimeout(pull,Math.random()*(PAGE.spread||2500));if(j.pw!==gateRev){if(gateRev!==undefined)recheckGate();gateRev=j.pw}if(PAGE.inv&&j.inv!==lastInv){if(lastInv)loadInv().then(render);lastInv=j.inv}}
   catch(e){setConn(false)}
 }
 function startPolling(){
@@ -181,15 +181,47 @@ const demoOn=()=>!!(S&&S.demo&&S.demo.on);
 const curView=document.body.dataset.page;
 let speed=1,hashArg='';
 
-/* manager PIN: one unlock covers Fairness, Admin and Demo in this tab for 15 minutes of moving between them */
+/* Screen passwords: set in the Google Sheet's Passwords tab and checked by the Apps Script, never sent here.
+   A device types its password once and keeps a token, which stops working when the password changes.
+   Fairness, Admin and Demo use lockBox below instead, and ask again after 15 minutes. */
+const GATE={sales:'guests',fairness:'admin',demo:'admin'}[curView]||curView,GKEY='impex-gate';
+let gateRev;
+const gateGet=()=>{try{return (JSON.parse(localStorage.getItem(GKEY))||{})[GATE]}catch(e){}};
+function gateSet(tok){try{const g=JSON.parse(localStorage.getItem(GKEY))||{};if(tok===undefined)delete g[GATE];else g[GATE]=tok;localStorage.setItem(GKEY,JSON.stringify(g))}catch(e){}}
+const gateMsg=r=>r.status===429?'Too many wrong tries. Wait 10 minutes, or fix it in the Sheet.':r.status===401?'Wrong password.':'Could not check it. Try again.';
+async function gate(){
+  if(gateGet()!==undefined){recheckGate();return} // opened here before: open now, check in the background
+  for(;;){try{const r=await api('gate',{scr:GATE});
+      if(r.status===404){gateSet('');return} // the Apps Script is an older version without passwords
+      if(r.status===200){if(r.open){gateSet('');return}break}
+      if(r.status===500)$('wait').textContent='The password check failed. '+(r.err||'')}catch(e){}
+    await new Promise(r=>setTimeout(r,3000))}
+  await new Promise(open=>{$('wait').hidden=true;
+    document.body.insertAdjacentHTML('beforeend',`<form class="card" id="gate" style="max-width:380px;margin:30px auto"><h2 style="font-size:24px">${document.title.split(' · ')[0]}</h2><p class="note">This device remembers the password.</p>
+      <label for="gpw">Password</label><input id="gpw" type="password" autocomplete="current-password" required><button class="go" style="margin-top:12px">Open</button><div class="meta" id="gmsg" role="status"></div></form>`);
+    $('gpw').focus();
+    $('gate').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Checking…';let r={};try{r=await api('gate',{scr:GATE,pw:$('gpw').value})}catch(x){}
+      if(r.status===200&&r.open){gateSet(r.tok);$('gate').remove();$('wait').hidden=false;open()}else $('gmsg').textContent=gateMsg(r)}});
+}
+async function recheckGate(){try{
+  if(GATE==='home')return;
+  if(GATE!=='admin'){const r=await api('gate',{scr:GATE,tok:gateGet()||''});if(r.status!==200||r.open)return;gateSet()}
+  else if(unlocked)setUnlocked(false);else return;
+  while(pend.length||inflight)await new Promise(r=>setTimeout(r,200));
+  location.reload()}catch(e){}}
+
+/* manager password: one unlock covers Fairness, Admin and Demo in this tab for 15 minutes of moving between them */
 const UKEY='impex-unlocked';
 let unlocked=(()=>{try{return Date.now()-(+sessionStorage.getItem(UKEY)||0)<15*60000}catch(e){return false}})();
 function setUnlocked(on){unlocked=on;try{if(on)sessionStorage.setItem(UKEY,Date.now());else sessionStorage.removeItem(UKEY)}catch(e){}}
 function lockBox(id,title,next){
   if($('pin-'+id))return; // already showing: don't wipe a PIN someone is typing
-  $(id).innerHTML=`<div class="card" style="max-width:380px;margin:30px auto"><h2 style="font-size:24px">${title}</h2><p class="note">Behind the manager PIN.</p>
-  <form><label for="pin-${id}">PIN</label><input id="pin-${id}" inputmode="numeric" type="password"><button class="go" style="margin-top:12px">Open</button><div class="meta pe"></div></form></div>`;
-  $(id).querySelector('form').onsubmit=e=>{e.preventDefault();if($('pin-'+id).value===S.pin){setUnlocked(true);next()}else $(id).querySelector('.pe').textContent='Wrong PIN.'};
+  $(id).innerHTML=`<div class="card" style="max-width:380px;margin:30px auto"><h2 style="font-size:24px">${title}</h2><p class="note">Behind the manager password.</p>
+  <form><label for="pin-${id}">Password or PIN</label><input id="pin-${id}" type="password" autocomplete="off"><button class="go" style="margin-top:12px">Open</button><div class="meta pe"></div></form></div>`;
+  $(id).querySelector('form').onsubmit=async e=>{e.preventDefault();const pw=$('pin-'+id).value,msg=$(id).querySelector('.pe');let r={status:404};
+    if(WEB){msg.textContent='Checking…';try{r=await api('gate',{scr:'admin',pw})}catch(x){r={}}}
+    if(r.status===404||r.pin)r={status:pw===S.pin?200:401,open:pw===S.pin}; // no password in the Sheet: use the PIN from Admin
+    if(r.status===200&&r.open){setUnlocked(true);next()}else msg.textContent=gateMsg(r)};
 }
 
 /* two-tap buttons (Deal done, Customer left, Remove) */
@@ -235,7 +267,7 @@ function frame(){const b=document.body;
   b.insertAdjacentHTML('beforeend','<p class="note" id="wait" role="status">Connecting to the board…</p><div id="demotag" hidden></div><div id="pop"></div>')}
 async function page(p){
   PAGE=p;frame();setConn(true);
-  if(WEB){resume();pull();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode
+  if(WEB){resume();pull();if(!['home','admin'].includes(GATE))await gate();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode
   if(PAGE.inv){const l=loadInv();if(PAGE.inv==='first')await l;else l.then(render)}
   booted=true;document.body.classList.add('ready');route();roll();
   if(PAGE.sound)unlockSound();sndBtn();keepAwake();

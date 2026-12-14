@@ -21,6 +21,8 @@ The detailed guide is **[apps-script/SETUP.md](apps-script/SETUP.md)**. In short
 6. **Admin:** unlock with the PIN (it starts as 1234, so change it), then enter the names, office numbers and the store's Google review link.
 7. **Screens:** open each link under **Admin > Screen links** once on its own device, or write it to the NFC sticker. The device remembers the connection.
 
+**Passwords:** set one per screen in the Google Sheet's **Passwords** tab. Blank means no password. Details are in SETUP.md, step 5.
+
 Setup links contain the key, so keep them inside the store.
 
 ## Screens
