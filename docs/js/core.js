@@ -3,7 +3,7 @@
 'use strict';
 const KEY='impex-fi-v1',PKEY='impex-fi-prefs',IKEY='impex-fi-inv',LOGO='logo.png';
 /* every screen: file name, name in the menu */
-const PAGES=[['desk','Desk'],['manager','Manager phone'],['office','Office'],['guests','Guest sheet'],['sales','Salesperson'],['tv','Customer TV'],['board','Sales board'],['fairness','Fairness'],['admin','Admin'],['demo','▶ Demo']];
+const PAGES=[['gm','GM view'],['desk','Desk'],['manager','Manager phone'],['office','Office'],['guests','Guest sheet'],['sales','Salesperson'],['tv','Customer TV'],['board','Sales board'],['fairness','Fairness'],['admin','Admin'],['demo','▶ Demo']];
 const ROSTER=[]; // website version: the roster lives in the Google Sheet (seeded from the Apps Script)
 const FIN=['Devin','Priya','Jordan','Alexis','Sam','Renee'];
 const DESK=[['Carla','A'],['Mike','A'],['Tony','A'],['Dana','B'],['Luis','B'],['Beth','B']];
@@ -15,7 +15,7 @@ const newMgr=(n,i)=>({n,s:'in',line:[],c:0,f:0,mc:0,mf:0,flash:0,o:i+1,h:defHour
 const fresh=()=>({m:FIN.map(newMgr),d:DESK.map(([n,t])=>({n,t})),
   ptr:{cash:0,finance:0},skip:{cash:zn(FIN.length),finance:zn(FIN.length)},deals:{},seq:1,log:[],over:[],durs:[],
   team:{A:{t:0,mo:0},B:{t:0,mo:0}},alerts:[],call:null,celeb:null,off:0,thr:20,sp:ROSTER.map(([n,u])=>spRow(n,u)),owed:{cash:zn(FIN.length),finance:zn(FIN.length)},pull:[],store:'Impex Auto Sales',pin:'1234',open:9,close:20,day:'',mon:'',
-  td:[],post:{},wk:z7(),goal:500,rev:'',g:{},gseq:1});
+  td:[],post:{},wk:z7(),goal:500,rev:'',g:{},gx:[],gseq:1,sv:[]});
 function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return fresh();const f=fresh();for(const k in f)if(s[k]==null)s[k]=f[k];
   s.m.forEach((m,i)=>{if(m.o==null)m.o=i+1;if(!Array.isArray(m.h)||m.h.length!==7)m.h=defHours(s.open,s.close);if(m.ov==null)m.ov=''});
   const n=s.m.length;['skip','owed'].forEach(k=>['cash','finance'].forEach(t=>{let a=Array.isArray(s[k][t])?s[k][t]:[];a=a.slice(0,n);while(a.length<n)a.push(0);s[k][t]=a}));
@@ -86,43 +86,49 @@ if(WQ.get('c')){try{const c=JSON.parse(atob(WQ.get('c').replace(/-/g,'+').replac
 const pageURL=(name,arg)=>new URL('.',location.href).href+name+'.html'+webLink()+(arg?'#'+arg:''); // a link that also connects the device
 const webLink=()=>WEB?'?c='+btoa(JSON.stringify(WEB)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';
 /* one call to the Apps Script: a = action, body = what to save (leave out to read). The answer carries its own status. */
+let netMax=25000; // a request that hangs on bad Wi-Fi is dropped and tried again, so it can't hold up later taps
 async function api(a,body){
-  const q={k:WEB.k,a};
-  const r=body?await fetch(WEB.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,...q})})
-    :await fetch(WEB.u+'?'+new URLSearchParams(q),{cache:'no-store'});
+  const q={k:WEB.k,a},signal=AbortSignal.timeout(netMax);
+  const r=body?await fetch(WEB.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,...q}),signal})
+    :await fetch(WEB.u+'?'+new URLSearchParams(q),{cache:'no-store',signal});
   return r.ok?r.json():{status:r.status}}
 const rt=()=>Date.now()+(WEB?skew:0);
 const now=()=>WEB?rt():Date.now()+S.off;
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function trim(hard){const n=hard?12:30;if(S.log.length>n)S.log.length=n;if(S.over.length>(hard?10:30))S.over.length=hard?10:30;if(S.pull.length>(hard?8:20))S.pull.length=hard?8:20;
   if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);
-  const t=now();for(const k in S.post)if(t-S.post[k].at>6*3600000)delete S.post[k];for(const k in S.g){const g=S.g[k];if(g.st!=='lot'&&t-(g.up||g.at)>(hard?3600000:4*3600000))delete S.g[k]}}
+  const t=now();for(const k in S.post)if(t-S.post[k].at>6*3600000)delete S.post[k];for(const k in S.g){const g=S.g[k];if(g.st!=='lot'&&t-(g.up||g.at)>(hard?3600000:4*3600000)){S.gx.push(gRow(g));delete S.g[k]}}}
+/* the part of a guest the day's numbers need; kept in S.gx after the full guest is cleared off the board */
+const gRow=g=>({sp:g.sp,src:g.src,st:g.st,left:g.left||'',at:g.at,end:g.end||0,rw:g.rw||0,rn:g.rn||0});
 function act(fn){
   try{fn()}catch(e){console.error(e)}
   trim(false);
   if(!WEB){saveLocal();render();return}
   pend.push(fn);render();flush();
 }
-let trimmed=0;
+let trimmed=0,tried=[];
+/* Each save carries an id, and the board keeps the last few. If a save landed but its answer got lost, the retry finds its id there and isn't applied twice. */
 async function flush(){
-  if(inflight||!pend.length)return;inflight=true;const n=pend.length;
+  if(inflight||!pend.length)return;inflight=true;const n=pend.length,id=Math.random().toString(36).slice(2,9);
+  tried.push([id,n]);S.sv=[id,...S.sv].slice(0,20);
   try{
     const r=await api('state',{base:V,s:S});
-    if(r.status===200){V=r.v;pend.splice(0,n);setConn(true);trimmed=0}
-    else if(r.status===409){V=r.v;S=migrate(r.s);pend.forEach(f=>{try{f()}catch(e){console.error(e)}});trim(false);setConn(true);render();inflight=false;setTimeout(flush,60+Math.random()*240);return}
+    if(r.status===200){V=r.v;pend.splice(0,n);tried=[];setConn(true);trimmed=0}
+    else if(r.status===409){V=r.v;S=migrate(r.s);pend.splice(0,Math.max(0,...tried.filter(x=>S.sv.includes(x[0])).map(x=>x[1])));tried=[];pend.forEach(f=>{try{f()}catch(e){console.error(e)}});trim(false);setConn(true);render();inflight=false;setTimeout(flush,60+Math.random()*240);return}
     else if(r.status===413){inflight=false;if(trimmed<1){trimmed++;trim(true);setTimeout(flush,200);return} // too big: drop old history lists, then try again
-      pend=[];trimmed=0;ptoast('The board is too full to save. Ask the admin to start a new day.');pull();return}
+      pend=[];tried=[];trimmed=0;ptoast('The board is too full to save. Ask the admin to start a new day.');pull();return}
     else{inflight=false;setConn(false);setTimeout(flush,800+Math.random()*1500);return}
   }catch(e){inflight=false;setConn(false);setTimeout(flush,3000);return}
   inflight=false;if(pend.length)flush();else if(remoteV>V)pull();
 }
 async function pull(){
   if(inflight||pend.length)return;
+  const v0=V;
   try{const t0=Date.now(),j=await api('state'),t1=Date.now();
     if(j.status===403)$('wait').textContent='This screen’s setup link no longer works. Open a new one from Admin > Screen links.';
     if(j.status!==200)throw 0;
     if(j.now)skew=j.now-(t0+t1)/2;
-    if(inflight||pend.length)return;
+    if(inflight||pend.length||V!==v0)return; // something was saved while this was on its way, so it may be out of date
     V=j.v;remoteV=Math.max(remoteV,V);setConn(true);
     if(j.s){S=migrate(j.s);render()}else{if(Array.isArray(j.seed)&&j.seed.length)S.sp=j.seed.map(([n,u])=>spRow(n,+u||0));clearDay();act(()=>{})}
     loaded();
@@ -194,12 +200,13 @@ const gateMsg=r=>r.status===429?'Too many wrong tries. Wait 10 minutes, or set a
 async function enter(){const k=openedFor=gateKey(),b=document.body.classList;b.remove('ready');if($('gate'))$('gate').remove();
   if(WEB&&!['home','admin'].includes(GATE)&&!(PAGE.who&&!who()))await gate(k);
   if(openedFor!==k)return;b.add('ready');render();fit()}
-async function gate(k){
+async function gate(k){let old=false;
   if(gateGet(k)!==undefined){recheckGate();return} // opened here before: open now, check in the background
   for(;;){if(openedFor!==k)return;
     try{const r=await api('gate',{scr:GATE,who:who()});
-      if(r.status===404||r.status===200&&r.open){gateSet(k,'');return} // no password (404: the Apps Script is an older version without them)
-      if(r.status===200)break;
+      old=r.status===404||r.status===400; // the Apps Script is an older version that doesn't know this screen
+      if(old&&!PAGE.pin||r.status===200&&r.open){gateSet(k,'');return}
+      if(old||r.status===200)break;
       if(r.status===500)$('wait').textContent='The password check failed. '+(r.err||'')}catch(e){}
     await new Promise(r=>setTimeout(r,3000))}
   if(openedFor!==k)return;
@@ -209,7 +216,8 @@ async function gate(k){
       <button type="button" class="ghost" id="gback" style="width:100%;margin-top:12px">${PAGE.notMe?'Not me':'All screens'}</button></form>`);
     $('gpw').focus();
     $('gback').onclick=()=>{if(PAGE.notMe){PAGE.notMe();render()}else location.href='index.html'};
-    $('gate').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Checking…';let r={};try{r=await api('gate',{scr:GATE,who:who(),pw:$('gpw').value})}catch(x){}
+    $('gate').onsubmit=async e=>{e.preventDefault();$('gmsg').textContent='Checking…';let r={};const pw=$('gpw').value;
+      if(old)r={status:pw===S.pin?200:401,open:pw===S.pin,tok:'pin'};else try{r=await api('gate',{scr:GATE,who:who(),pw})}catch(x){}
       if(openedFor!==k)return;
       if(r.status===200&&r.open){gateSet(k,r.tok);if(r.who&&PAGE.signedIn)PAGE.signedIn(r.who);$('gate').remove();$('wait').hidden=false;open()}else $('gmsg').textContent=gateMsg(r)}});
 }
@@ -263,6 +271,7 @@ let menuT=0;document.addEventListener('pointermove',()=>{if(!$('menu')||$('menu'
      inv     needs the vehicle list; 'first' waits for it    busy   true while someone has unsaved typing
      who     whose screen it is, for their password          notMe  go back to picking a name
      signedIn  told which desk manager's password was used
+     pin     ask for the PIN from Admin when the Apps Script can't check a password
      sound, awake, still (no 30-second redraw), spread */
 let PAGE={},booted=false;
 const run=(f,...a)=>{if(f)try{f(...a)}catch(e){console.error(e)}};

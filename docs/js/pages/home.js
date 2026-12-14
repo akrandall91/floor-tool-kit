@@ -7,6 +7,6 @@ function home(){
   <div class="card"><span class="cap">Desk</span>${a('desk','','Desk','On the lot, send to finance, finance floor')}</div>
   <div class="card"><span class="cap">Finance</span>${S.m.map((m,i)=>`<div class="pair">${a('manager',i+1,m.n,'Phone')}${a('office',i+1,'Office '+m.o,'Office screen')}</div>`).join('')}</div>
   <div class="card"><span class="cap">On the wall</span>${a('tv','full','Customer TV','Lobby screen')}${a('board','full','Sales board','Sales floor only')}</div>
-  <div class="card"><span class="cap">Managers · PIN</span>${a('fairness','','Fairness')}${a('admin','','Admin','Names, hours, inventory, links, reports')}${a('demo','','Demo','Pretend store for presentations')}</div></div>`;
+  <div class="card"><span class="cap">Managers · PIN</span>${a('gm','','GM view','The whole floor, live')}${a('fairness','','Fairness')}${a('admin','','Admin','Names, hours, inventory, links, reports')}${a('demo','','Demo','Pretend store for presentations')}</div></div>`;
   const el=$('home');if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h}
 page({render:home});

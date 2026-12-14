@@ -6,7 +6,7 @@ const GWHY={car:'A specific car',shop:'Shopping around',trade:'Trading in',pay:'
 const GTEMP={cold:['Cold','#7fb8ff'],warm:['Warm','#f8d43b'],hot:['Hot','#ff8a6b']};
 /* id, label, kind: 0 = step, 1 = tapping it calls the desk, 2 = ready for finance */
 const GSTEP=[['greet','Greeted',0],['needs','Needs',0],['pick','Picked a car',0],['drive','Test drive',0],['trade','Trade walk',1],['nums','Numbers',1],['to','Manager T.O.',1],['yes','Said yes',2]];
-const GLEFT={back:'Coming back',look:'Just looking',pay:'Payment',credit:'Credit',else:'Bought elsewhere',other:'Other'};
+const GLEFT={back:'Coming back',look:'Just looking',pay:'Payment',credit:'Credit',else:'Bought elsewhere',other:'Other',fin:'Left from finance'};
 const gName=g=>(g.fn+' '+g.ln).trim();
 const gAll=()=>Object.values(S.g||{});
 const gLot=()=>gAll().filter(g=>g.st==='lot');

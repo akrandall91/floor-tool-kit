@@ -64,7 +64,7 @@ function deskToast(html,warn){const t=$('toast');if(t)t.innerHTML=`<div class="t
 function send(base){
   act(()=>{const d={...base,id:S.seq++};const i=assign(d);
     if(i<0){S.seq--;deskToast('No finance manager is in right now.',1);return}
-    const m=S.m[i];if(d.gid&&S.g[d.gid]){const g=S.g[d.gid];g.st='fin';g.ask=null;g.end=g.up=now();if(!g.ts)g.ts={};g.ts[7]=g.ts[7]||now();g.step=7}
+    const m=S.m[i];guestSent(S.deals[d.id]);
     deskToast(`<b>${esc(short(d.cu))}</b> → <b>${esc(m.n)}</b>, ${m.line.length===1?'up now':'#'+m.line.length+' in line'}. ${esc(m.n)}’s phone is ringing. <button type="button" class="ghost" id="undo">Undo</button>`);
     $('undo').onclick=()=>{const u=undo;if(!u||rt()>u.until){deskToast('Undo window has passed (60 seconds).',1);return}
       let ok=false;act(()=>{ok=undoIt(u)});undo=null;deskToast(ok?'Undone.':'That customer already moved or finished. Tap them on the floor to fix it.',!ok)}});
@@ -75,7 +75,8 @@ $('f').onsubmit=e=>{
   if(!type){deskToast('Pick Cash or Finance.',1);return}
   if(!$('sp').value){deskToast('Pick the salesperson.',1);return}
   const di=+$('sm').value||0,sk=$('sk').value.trim().toUpperCase(),v=IMAP.get(sk),sp=$('sp').value,s2=$('sp2').value;
-  const d={gid:gPending&&S.g[gPending]&&S.g[gPending].st==='lot'&&gName(S.g[gPending])===$('cu').value.trim()?gPending:0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv};
+  const typed=$('cu').value.trim().toLowerCase(),same=gLot().filter(g=>gName(g).toLowerCase()===typed); // typed by hand: still the same guest
+  const d={gid:(same.find(g=>g.id===gPending)||(same.length===1?same[0]:{})).id||0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv};
   d.cd='0'.repeat(NCK);d.co=defOwners(d);
   P.recent=[sp,...P.recent.filter(x=>x!==sp)].slice(0,5);P.desk=d.sm;saveP();
   const dup=Object.values(S.deals).find(x=>x.sk===d.sk&&S.m.some(m=>m.line.includes(x.id)));
@@ -122,7 +123,7 @@ function floor(){
   el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm;
     if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure','l');b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.classList.remove('sure','l');b.textContent='Remove'}},4000);return}
     openEdit=null;act(()=>{const i=S.m.findIndex(m=>m.line.includes(id)),d=S.deals[id];if(i<0||!d)return;const m=S.m[i],wasCur=m.line[0]===id;
-      m.line=m.line.filter(x=>x!==id);cnt(m,d.t,-1);delete S.deals[id];addLog(`Desk removed ${short(d.cu)} from ${m.n}`);if(wasCur&&m.line.length)call(i)})});
+      m.line=m.line.filter(x=>x!==id);cnt(m,d.t,-1);backToLot(d);delete S.deals[id];addLog(`Desk removed ${short(d.cu)} from ${m.n}`);if(wasCur&&m.line.length)call(i)})});
 }
 function editBox(d,i){return `<div class="edit"><div class="two"><div><label for="ec${d.id}">Customer</label><input id="ec${d.id}" value="${esc(d.cu)}"></div><div><label for="es${d.id}">Stock #</label><input id="es${d.id}" value="${esc(d.sk)}" autocapitalize="characters"></div></div>
   <label for="mv${d.id}">Move to</label><select id="mv${d.id}">${S.m.map((m,j)=>`<option value="${j}" ${j===i?'selected':''}>${esc(m.n)}${avail(j)?'':' (away)'}</option>`).join('')}</select>
@@ -144,12 +145,22 @@ function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)
       ${a&&!a.ok?(a.s===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(GSTEP[a.s][1])} · On my way</button>`):a&&a.ok?`<span class="ok">${esc(first(a.by))} is on it</span>${g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
     </div>`}).join('')}</div>`:'<div class="meta" style="font-size:14px">Nobody on the lot yet. Guests show up here the moment a salesperson starts one.</div>'}`;
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
-  el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(g.ask&&!g.ask.ok){g.ask.ok=1;g.ask.by=desk;addLog(`${desk} heading to ${short(gName(g))} · ${GSTEP[g.ask.s][1]}`)}})});
-  el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>{if(x.ask&&!x.ask.ok){x.ask.ok=1;x.ask.by=desk}});
+  el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${GSTEP[g.ask.s][1]}`)}})});
+  el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>gAnswer(x,desk));
     gPending=g.id;$('cu').value=gName(g);if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
     deskToast(`Sending <b>${esc(gName(g))}</b>. ${g.sk?'Pick cash or finance and send.':'Add the stock #, pick cash or finance and send.'}`);setTimeout(()=>{if(!g.sk)$('sk').focus()},MOT?450:0);$('f').scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});$('f').classList.remove('m-chg');void $('f').offsetWidth;$('f').classList.add('m-chg')});
 }
 let gPending=0;
 
+/* desk: the whole floor in one line, and everyone whose deal is done but who hasn't driven off */
+function delivering(){const list=journey();put('dfs',floorStrip(list),'dstrip');
+  const L=list.filter(e=>e.stage===6),el=$('dlv'),t=now();el.hidden=!L.length;
+  const h=`<div class="lothd"><span class="cap">Delivery</span><span class="lots"><b class="num">${L.length}</b> deal done, not finished</span></div><div class="tiles">${L.map(e=>{const bad=holdUp(e),c=CAR.length-carLeft(e.d).length;
+    return `<div class="tile" data-k="p${e.id}" data-v="${e.now}|${c}" style="--tc:${bad&&bad.sev===2?'var(--bad)':'var(--ok)'}"><div class="tt"><b>${esc(e.name)}</b><span class="num">${mins(t-e.since)}m</span></div>
+      <div class="meta" style="font-size:12px">${esc(first(e.sp))}${e.sp2?' + '+esc(first(e.sp2)):''} · ${esc(e.d.vn||e.d.sk)} · ${DL[e.d.dl||'lot'].label}</div>
+      <div class="tl"><b>${esc(e.now)}</b>${e.by?`<span class="ok">${esc(first(e.by.by))} has it</span>`:''}<span class="pill ${c===6?'pok':''}">Car ${c}/6</span></div><button type="button" class="ghost" data-off="${e.id}" style="min-height:38px;font-size:13px">${e.d.dl==='home'?'Delivered':'Drove off'}</button></div>`}).join('')}</div>`;
+  if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
+  el.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{if(twoTap(b,'Tap again to confirm'))act(()=>droveOff(+b.dataset.off,'Desk'))})}
+
 page({signedIn(n){const d=S.d.find(x=>x.n.trim().toLowerCase()===n);if(d){P.desk=d.n;saveP()}},
-  sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(vinfo)}});
+  sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(delivering);run(vinfo)}});

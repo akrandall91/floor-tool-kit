@@ -43,6 +43,7 @@ Everything is on the **Passwords** tab of the Google Sheet. It lists every scree
 - Someone without their own uses the **shared** password for that screen. If that's blank too, they get in without one.
 - The desk is one shared screen: as soon as the shared password or any desk manager has one, it asks for one.
 - Each device asks once and then remembers. After a change, devices using the old password are asked again within seconds.
+- *GM view* always asks. If its row is blank it uses the Fairness, Admin and Demo password, or the PIN.
 - *Fairness, Admin and Demo* share one password and ask again after 15 minutes. If that row is blank, they use the PIN from Admin.
 - Change names in Admin, not here. Renaming someone in Admin keeps their password. When someone leaves, delete their row.
 - Anyone who can open the Sheet can read the passwords, so share it only with managers. Passwords keep people out of the screens; the setup links are still what connects a device, so keep those private too.
@@ -63,7 +64,10 @@ Optional: in Apps Script, go to **Triggers > Add trigger > refreshInventory**, t
 2. Tap steps as they happen. *Trade walk*, *Numbers* and *Manager T.O.* call the desk; the salesperson's tablet chimes when a manager taps *On my way*. Notes ("what are they saying?") show on the desk tile.
 3. *Said yes* puts a green *Send to finance* button on the desk tile. It fills the desk form with the name and salesperson. Pick cash or finance, send, and the finance rotation takes over.
 4. When the guest leaves without buying, *They left* asks why. Every finished guest has *Copy* for pasting into DriveCentric. Nothing is sent to DriveCentric on its own.
-5. The **Deliveries** tab is the delivery checklist, as before, with a badge when one of your customers is in finance.
+5. When finance taps *Deal done*, the customer moves to **Delivery** on the desk and the GM view until someone taps *Drove off*.
+6. If the desk undoes or removes a deal, the guest goes back on the lot. Nobody drops off the board.
+7. The **GM view** shows everyone in the building at their step, and lists anything stuck: unanswered desk calls, long waits (the limit is in Admin), a signed deal with no car ready, a car nobody is pulling up.
+8. The **Deliveries** tab is the delivery checklist, as before, with a badge when one of your customers is in finance.
 
 ## Load
 

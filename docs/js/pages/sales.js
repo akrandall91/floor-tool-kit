@@ -26,6 +26,7 @@ function sales(){
     h+=`<section class="cust"><div class="hd"><div><b>${esc(d.cu)}</b><span>${esc(d.v||d.vn||'Stock '+d.sk)}</span></div>
       <span class="ringw"><svg width="58" height="58" viewBox="0 0 58 58" role="img" aria-label="${dn} of ${NCK} checklist items done"><circle cx="29" cy="29" r="24" fill="none" stroke="#22336a" stroke-width="7"/><circle cx="29" cy="29" r="24" fill="none" stroke="${dn===NCK?'#2fd17a':'#f8d43b'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(dn/NCK*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 29 29)"/></svg><span class="num">${dn}/${NCK}</span></span></div>
       <div class="tags"><span class="pill ${tcl(d.t)}">${TY(d.t)}</span><span class="pill">${DL[d.dl||'lot'].label}</span><span class="pill">Stock ${esc(d.sk)}</span></div>
+      ${jbar(!c.live?6:c.k?3:d.sg?5:4)}
       <div class="stg">${labels.slice(1).map((l,k)=>{const on=k===2?cr:k===3?!c.live:k+1<=stage;return `<span class="${on?'d':k+1===stage+1?'c':''}"><i></i>${l}</span>`}).join('')}</div>
       <span class="meta" style="font-size:13px">${c.live?(c.k?`Waiting for ${esc(c.m.n)} · #${c.k+1} in line · ${mins(now()-d.at)} min`:`With ${esc(c.m.n)} · ${mins(now()-(d.startAt||d.at))} min in${d.sg?' · signed':''}`):`Finished with ${esc(d.mg)} at ${clock(d.at)}`}</span></section>`;
     if(split){const own=w=>CK.map((_,k)=>k).filter(k=>g.co[k]===w),openN=CK.filter((_,k)=>g.co[k]==='-'&&!isOn(g,k)).length;
@@ -45,6 +46,7 @@ function sales(){
     if(!c.live)h+=`<button type="button" class="go" data-dv="${c.id}">Delivered · they drove off</button>`;
   }
   h+='</main>';
+  if(c)h+=`<i hidden data-id="${c.id}"></i>`; // same customer sent again: new buttons
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{spSel=+b.dataset.c;sales()});
   el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const at=+b.dataset.ok,mp=S.pull.find(p=>p.at===at&&p.sp===me);let taken='';act(()=>{const grp=S.pull.filter(p=>Math.abs(p.at-at)<50&&mp&&p.cu===mp.cu&&p.sk===mp.sk);const had=grp.find(p=>p.ok&&p.by&&p.by!==me);if(had){taken=had.by;return}grp.forEach(p=>{p.ok=1;p.by=me})});ptoast(taken?first(taken)+' already has it.':'Thanks. The desk and the TV can see you’re on it.')});
@@ -61,7 +63,7 @@ function sales(){
   el.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const x=b.dataset.sx;if(x==='mine'){mineOnly=!mineOnly;sales();return}let n=0;
     upd((d,g)=>{const cntOf=w=>[...g.co].filter(c=>c===w).length;CK.forEach((_,k)=>{if(g.co[k]!=='-'||isOn(g,k))return;n++;const w=x==='take'?myC:(cntOf('a')<=cntOf('b')?'a':'b');g.co=setCh(g.co,k,w)})});
     ptoast(n?(x==='take'?`You took ${n} open task${n>1?'s':''}.`:'Open tasks split evenly.'):'Nothing open to take.')});
-  el.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{if(!twoTap(b,'Tap again: they drove off'))return;const id2=+b.dataset.dv;act(()=>{const d=S.post[id2];if(d){addLog(`${short(d.cu)} drove off · ${first(d.sp)}`);delete S.post[id2];S.pull.forEach(p=>{if(p.pid===id2){p.ok=1;p.by=p.by||me}})}});ptoast('Delivered. Nice work.');spSel=null});
+  el.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{if(!twoTap(b,'Tap again: they drove off'))return;const id2=+b.dataset.dv;act(()=>droveOff(id2,me));ptoast('Delivered. Nice work.');spSel=null});
 }
 
 function showQR(d,me){const p=$('pop');p.innerHTML=`<div class="qrfull" role="dialog" aria-label="Review QR code"><small style="font-weight:900;letter-spacing:.14em">THANK YOU, ${esc(first(d.cu).toUpperCase())}</small><b>Scan to review<br>Impex on Google</b><div class="q">${qrOf(reviewURL())}</div>

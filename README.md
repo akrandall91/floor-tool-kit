@@ -30,6 +30,7 @@ Setup links contain the key, so keep them inside the store.
 | Screen | Address ends in |
 |---|---|
 | Pick your screen (links to all of them) | `index.html` |
+| GM view (the whole floor, what's stuck, the day's numbers) | `gm.html` |
 | Desk | `desk.html` |
 | Guest sheet and deliveries (salespeople) | `guests.html`, `sales.html` |
 | Finance manager phones | `manager.html#1`, `manager.html#2`, ... |

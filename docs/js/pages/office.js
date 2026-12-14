@@ -20,6 +20,7 @@ function office(){
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><span class="cap">${sub(sel)}</span><span style="font-size:34px;font-weight:900;font-stretch:112%;line-height:1">${esc(nmOf(sel))}</span><span style="font-size:16px">${esc(d?(d.v||d.vn):sel.x.v)}</span></div>
     ${sel.st==='cur'||sel.x?`<span class="num" style="font-size:28px;font-weight:900;color:${sel.st==='cur'&&tm>=45?'var(--bad)':sel.st==='cur'&&tm>=30?'var(--warn)':'var(--mut)'}">${tm} min</span>`:''}</div>
     <div class="tags"><span class="pill ${tcl(tyOf(sel))}" style="font-size:13px">${TY(tyOf(sel))}</span>${d?`<span class="pill">Stock ${esc(d.sk)}</span><span class="pill">${DL[d.dl||'lot'].label}</span><span class="pill">Sales: ${esc(d.sp)}${d.sp2?' + '+esc(first(d.sp2)):''}</span>${d.sm?`<span class="pill">Desk: ${esc(d.sm)}</span>`:''}${d.sg?'<span class="pill pok">Signed '+clock(d.sg)+'</span>':''}`:`<span class="pill">Sales: ${esc(sel.x.s)}</span>`}</div>
+    ${sel.st==='cur'||sel.st==='wait'?jbar(sel.st==='wait'?3:d.sg?5:4):sel.st==='done'&&d?jbar(6):''}
     ${g?`<div style="background:var(--bg2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between"><b>Delivery checklist · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''}</b><b class="num" style="color:${dn===NCK?'var(--ok)':'var(--yel)'}">${dn} of ${NCK}</b></div>
       <div class="prog"><i style="width:${Math.round(dn/NCK*100)}%;background:${dn===NCK?'var(--ok)':'var(--yel)'}"></i></div>
       <div class="ckg">${CK.map((c,k)=>`<span class="${isOn(g,k)?'on':''}"><i>${isOn(g,k)?'✓':''}</i>${esc(ckLabel(k,d.dl))}</span>`).join('')}</div>
@@ -45,7 +46,8 @@ function office(){
     <div class="panel"><span class="cap">Next in the rotation</span><span>Cash: <b style="color:var(--cash)">${m.s!=='in'?'away':pc?"you're #"+pc:'–'}</b></span><span>Finance: <b style="color:var(--yel)">${m.s!=='in'?'away':pf?"you're #"+pf:'–'}</b></span></div>
     <div class="panel"><span class="cap">Today's pace</span><span class="num">Average deal <b>${avgMin(i)||'–'} min</b></span><span class="num">Longest wait in your line <b>${waits.length?Math.max(...waits)+' min':'–'}</b></span><span class="meta" style="font-size:12px">Staff only. Customers never see times.</span></div>
   </section></main>`;
-  const el=$('office');if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;
+  const el=$('office');const key=h+m.line[0]; // same customer sent again: new buttons
+  if(el.dataset.h===key)return;el.dataset.h=key;el.innerHTML=h;
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{offFilter=+b.dataset.f;office()});
   el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{offSel=+b.dataset.s;office()});
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const cid=m.line[0];mgrAct(b,i,cid)});

@@ -12,7 +12,7 @@ function demoStart(spd){
   const real=JSON.parse(JSON.stringify(S));delete real.demo;delete real.real;
   try{localStorage.setItem('impex-real-backup',JSON.stringify(real))}catch(e){}
   const D=JSON.parse(JSON.stringify(S));
-  D.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in';m.flash=0});D.deals={};D.post={};D.pull=[];D.alerts=[];D.td=[];D.log=[];D.over=[];D.durs=[];D.call=null;D.celeb=null;
+  D.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in';m.flash=0});D.deals={};D.post={};D.g={};D.gx=[];D.pull=[];D.alerts=[];D.td=[];D.log=[];D.over=[];D.durs=[];D.call=null;D.celeb=null;
   D.team.A.t=0;D.team.B.t=0;D.ptr={cash:0,finance:0};D.skip={cash:zn(D.m.length),finance:zn(D.m.length)};D.owed={cash:zn(D.m.length),finance:zn(D.m.length)};
   D.sp.forEach((x,k)=>{x.w=[0,1,2,3,4,5,6].map(j=>(hsh(k*7+j)%3===0)?1:0);x.w[6]=0;x.st=hsh(k)%4;x.pr=0});
   D.wk=[38,41,0,36,44,47,0];D.seq=Math.max(S.seq||1,1)+500;
@@ -20,11 +20,20 @@ function demoStart(spd){
   S=migrate(D);const r=rankMap();S.sp.forEach(x=>x.pr=r[x.n]);addLog('Demo started');
 }
 function demoStop(){if(!demoOn())return;const r=S.real||(()=>{try{return JSON.parse(localStorage.getItem('impex-real-backup'))}catch(e){return null}})();if(!r)return;S=migrate(r);delete S.demo;delete S.real}
-function demoArrive(t){
+/* pretend guests walk the lot, call the desk, and go to finance or leave */
+function demoGuest(t){const id=S.gseq++,src=rnd(['walk','walk','walk','phone','appt','back']),c=INV.length?rnd(INV):null;
+  S.g[id]={id,fn:rnd(DFN),ln:rnd(DLN),sp:rnd(S.sp).n,src,why:rnd(Object.keys(GWHY)),sk:c?c.sk:'',temp:rnd(['cold','warm','warm','hot']),notes:[],step:0,ts:{0:t},st:'lot',left:'',at:t,up:t,ask:null,calls:0}}
+function demoLot(t,sec){gLot().forEach(g=>{const h=hsh(g.id+3),step=Math.min(7,Math.floor((t-g.at)/sec(6+h%6)));
+  if(g.ask&&!g.ask.ok&&t-g.ask.at>sec(5+h%5))gAnswer(g,rnd(S.d).n);
+  if(step>g.step){g.step++;g.ts[g.step]=g.up=t;if(GSTEP[g.step][2]){g.ask={s:g.step,at:t,ok:0,by:''};g.calls++}}
+  else if(g.step>=4&&h%4===0&&t-g.up>sec(5)){g.st='gone';g.left=rnd(['back','look','pay','credit']);g.ask=null;g.end=g.up=t;addLog(`${short(gName(g))} left · ${GLEFT[g.left]} · ${first(g.sp)}`)}
+  else if(g.step===7&&t-g.ts[7]>sec(8))demoArrive(t,g)})}
+function demoArrive(t,g){
   const v=INV.length?rnd(INV):null,c=v?null:rnd(DCARS),spA=rnd(S.sp).n,split=Math.random()<.22,spB=split?rnd(S.sp.filter(x=>x.n!==spA)).n:'';const dm=rnd(S.d);
   const d={cu:rnd(DFN)+' '+rnd(DLN),sm:dm.n,team:dm.t,sp:spA,sp2:spB,sk:v?v.sk:'D'+(1000+S.seq),v:v?vtxt(v):c.join(' ').replace(/ (\w+)$/,' · $1'),vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):c.slice(0,3).join(' '),
     t:Math.random()<.58?'finance':'cash',hide:Math.random()<.05,dl:(r=>r<.6?'lot':r<.85?'express':'home')(Math.random()),req:-1,id:S.seq++};
-  d.cd='0'.repeat(NCK);d.co=defOwners(d);if(assign(d)<0)S.seq--;
+  if(g){d.gid=g.id;d.cu=gName(g);d.sp=g.sp;if(d.sp2===d.sp)d.sp2=''}
+  d.cd='0'.repeat(NCK);d.co=defOwners(d);if(assign(d)<0)S.seq--;else guestSent(d);
 }
 function demoPrep(d,t,sec,cap,start){ // the salesperson (or partners) work down the checklist while the customer is with finance
   const g=ckGet(d),noTrade=hsh(d.id||1)%5<3;let n=Math.min(cap,Math.floor((t-start)/sec(6+hsh((d.id||1)+3)%4)));let cd=g.cd,co=g.co;
@@ -33,7 +42,8 @@ function demoPrep(d,t,sec,cap,start){ // the salesperson (or partners) work down
 function demoStep(){
   const D=S.demo;if(!D||!D.on)return;const t=now(),sp=D.spd||1,sec=x=>x*1000/sp;
   const inF=S.m.reduce((a,m)=>a+m.line.length,0),open=S.m.filter((m,i)=>avail(i)).length;
-  if(t>=(D.na||0)){if(inF<Math.max(5,Math.min(14,open*2)))demoArrive(t);D.na=t+sec(12+Math.random()*14)}
+  if(t>=(D.na||0)){if(S.sp.length&&inF&&gLot().length<7&&Math.random()<.65)demoGuest(t);else if(S.sp.length&&inF<Math.max(5,Math.min(14,open*2)))demoArrive(t);D.na=t+sec(12+Math.random()*14)}
+  demoLot(t,sec);
   S.m.forEach((m,i)=>{
     m.line.forEach((id,k)=>{const d=S.deals[id];if(d)demoPrep(d,t,sec,k?6:11,d.at)});
     const id=m.line[0],d=S.deals[id];
@@ -45,7 +55,7 @@ function demoStep(){
   });
   Object.entries(S.post).forEach(([pid,p])=>{const age=t-p.at;
     S.pull.forEach(x=>{if(x.pid==pid&&!x.ok&&age>sec(7)){x.ok=1;x.by=x.sp}});
-    demoPrep(p,t,sec,15,p.at-sec(66));if(age>sec(45)){addLog(`${short(p.cu)} drove off · ${first(p.sp)}`);delete S.post[pid]}});
+    demoPrep(p,t,sec,15,p.at-sec(66));if(age>sec(45))droveOff(+pid,first(p.sp))});
   if(Math.random()<.008*sp&&!S.alerts.some(a=>!a.ok)){const b=S.m.filter(m=>m.line.length);if(b.length){const m=rnd(b);S.alerts.push({mgr:m.n,at:t});addLog(m.n+' asked for the desk')}}
   S.alerts.forEach(a=>{if(!a.ok&&t-a.at>sec(9))a.ok=1});S.alerts=S.alerts.filter(a=>t-a.at<sec(22));
   D.hb=t;
@@ -56,7 +66,7 @@ function demoTick(){ // only the Demo page that started it drives it. It checks 
   try{S=JSON.parse(before);demoStep();delete S.demo.hb;const a=JSON.stringify(S);S=JSON.parse(before);delete S.demo.hb;changed=a!==JSON.stringify(S)}catch(e){console.error(e)}finally{S=keep}
   if(changed||now()-(S.demo.hb||0)>8000)act(demoStep);
 }
-const DSCREENS=[['Desk tablet','desk','',1280,820,'Send a deal by hand while the demo runs'],['Customer TV','tv','full',1280,720,'Celebrations, your turn, car prep'],['Sales board','board','full',1280,720,'SOLD, leaderboard, momentum'],
+const DSCREENS=[['GM view','gm','',1400,900,'The whole floor, live'],['Desk tablet','desk','',1280,820,'Send a deal by hand while the demo runs'],['Customer TV','tv','full',1280,720,'Celebrations, your turn, car prep'],['Sales board','board','full',1280,720,'SOLD, leaderboard, momentum'],
   ['Manager phone','manager','1',420,860,'Rings, Signed, Deal done'],['Office screen','office','1',1280,800,'Checklist and fairness'],['Salesperson phone','sales','follow',420,860,'Follows the newest customer’s salesperson']];
 function demoPanel(){
   if(!unlocked)return lockBox('demo','Demo',demoPanel);
@@ -70,7 +80,7 @@ function demoPanel(){
       <p class="meta" style="margin-top:8px">Anything you do on the screens during the demo (sending a deal, renaming someone) is thrown away when it stops.</p>`
     :`<label style="margin-top:0">Speed</label><div class="seg"><button type="button" data-sp="1" aria-pressed="true">Presentation</button><button type="button" data-sp="3" aria-pressed="false">Fast</button></div>
       <div class="meta" style="font-size:13px;margin-top:6px">Presentation: a new customer about every 20 seconds, about 1½ minutes with finance. Fast is 3× that.</div>
-      ${S.m.some(m=>m.line.length)?`<div class="toast warn">There are real customers in line right now. Finish or remove them before a demo.</div>`:`<button type="button" class="go" id="dstart" style="margin-top:14px">▶ Start demo</button>`}
+      ${S.m.some(m=>m.line.length)||gLot().length?`<div class="toast warn">There are real customers on the lot or in line right now. Finish with them before a demo.</div>`:`<button type="button" class="go" id="dstart" style="margin-top:14px">▶ Start demo</button>`}
       ${(()=>{try{return localStorage.getItem('impex-real-backup')?'<p class="meta" style="margin-top:10px">A copy of the real board from the last demo is kept on this screen too.</p>':''}catch(e){return ''}})()}`}
   </div>
   <div class="card"><h3>Open the screens</h3><p class="meta">Each opens in its own window. Drag them where you want them. ${WEB?'Connected phones and TVs show the demo too.':'Running from this computer: every window here shares the same pretend store.'}</p>

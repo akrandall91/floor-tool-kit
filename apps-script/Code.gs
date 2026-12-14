@@ -117,8 +117,9 @@ function save_(p, now) {
     const c = cache_();
     if (txt.length < 95000) c.putAll({ v: String(nv), s: txt }, 21600);
     else { c.put('v', String(nv), 21600); c.remove('s'); }
-    try { logDeliveries_(p.s); } catch (e) { console.error(e); }
-    try { logGuests_(prev, p.s); } catch (e) { console.error(e); }
+    const demo = p.s.demo || (prev && prev.demo);   // pretend customers never reach the reports
+    if (!demo) try { logDeliveries_(p.s); } catch (e) { console.error(e); }
+    if (!demo) try { logGuests_(prev, p.s); } catch (e) { console.error(e); }
     try { pwPeople_(prev, p.s); } catch (e) { console.error(e); }
     return out_({ status: 200, v: nv, now: now });
   } finally {
@@ -142,6 +143,7 @@ const PW_SCREENS = [
   ['Finance office screens (shared)', 'Office screens, for anyone without their own below', 'screen:office'],
   ['Customer TV', 'Customer TV. Blank = no password', 'screen:tv'],
   ['Sales board', 'Sales board. Blank = no password', 'screen:board'],
+  ['GM view', 'The whole floor. Blank = the Fairness, Admin and Demo password, or the PIN', 'screen:gm'],
   ['Fairness, Admin and Demo', 'All three. Blank = the PIN from Admin', 'screen:admin']];
 // key, the board's list of names, what their password opens
 const PW_PEOPLE = [['finance', 'm', 'Their finance phone and office screen'], ['desk', 'd', 'Desk page'], ['sales', 'sp', 'Their guests and deliveries']];
@@ -191,6 +193,7 @@ function pwAdd_(sh, list) {
 // Gives everyone on the board a row. Returns how many were added. People who left keep theirs; delete those rows by hand.
 function pwSync_(sh, s) {
   let n = 0;
+  if (!pwRows_(sh).some(r => r.key === 'screen:gm')) pwAdd_(sh, PW_SCREENS.filter(x => x[2] === 'screen:gm').map(([name, opens, key]) => [name, '', false, opens, key]));
   if (s) PW_PEOPLE.forEach(([key, list, opens]) => {
     const have = new Set(pwRows_(sh).map(r => pwKey_(r.key, r.name))), add = [];
     (s[list] || []).forEach(x => {
@@ -233,6 +236,7 @@ function passwords_() {
   }
   const o = {};
   pwRows_(sh).forEach(r => { if (r.key) o[r.key.indexOf('screen:') === 0 ? r.key : pwKey_(r.key, r.name)] = r.pw; });
+  if (!('screen:gm' in o)) o['screen:gm'] = '';   // a tab made before the GM view existed: falls back to the PIN, never open
   PW_SCREENS.forEach(([name, , key]) => {   // a deleted row must not unlock a screen
     if (!(key in o)) throw new Error('The Passwords tab is missing the row "' + name + '". Delete the tab and it is made again.');
   });
@@ -258,6 +262,7 @@ function gate_(p) {
   // passwords that work here: [password, whose]. The desk is one shared screen, so any desk manager's opens it.
   let ok;
   if (scr === 'desk') ok = [[shared, '']].concat(Object.keys(all).filter(k => k.indexOf('desk|') === 0).map(k => [all[k], k.slice(5)]));
+  else if (scr === 'gm') ok = [[shared || all['screen:admin'] || String((readState_().s || {}).pin || ''), '']];
   else ok = [[(role && all[pwKey_(role, p.who)]) || shared, '']];
   ok = ok.filter(x => x[0]);
   if (!ok.length) return out_(scr === 'admin' ? { status: 200, open: false, pin: true } : { status: 200, open: true, tok: '' });
