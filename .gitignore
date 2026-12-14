@@ -1,0 +1,13 @@
+# Firmware and flash images (the full flash copy holds the store Wi-Fi password)
+*.bin
+build/
+data-previous/
+
+# Live board state: staff names, the admin PIN and customer names
+data/state.json
+backup/state-*.json
+state-before-*.json
+
+# Anything with passwords or keys
+.env
+*.key

@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="build" content="dev"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impex F&amp;I Board</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, simple, family dealership: "Car Buying Made Simple."
+   IDEA: the open road from the Impex logo: navy asphalt, yellow lane dashes
+   PICTURE: the live system: desk, manager phone, TV board, ARXI door panels
+   COLOUR/TYPE: Impex navy #1b2e5f, Impex yellow #f8d43b, blue for cash; Archivo extended like the wordmark
+   LAYOUT: white logo header, navy road strip with tabs, one working view at a time */
+:root{color-scheme:light dark;--navy:#1b2e5f;--yel:#f8d43b;--bg:light-dark(#f5f6f9,#0e1938);--card:light-dark(#fff,#16244d);--ink:light-dark(#1b2e5f,#eef1f8);--mut:light-dark(#5b6584,#a3adc9);--line:light-dark(#dfe3ec,#2a3a6b);--cash:#3f8ee0;--fin:#f8d43b;--acc:#d93a2b;--ok:#2fb565}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo",system-ui,sans-serif;overflow-x:clip}
+header{background:#fff;color:var(--navy)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px max(5vw,16px)}
+.brand img{height:clamp(40px,7vw,58px);width:auto;display:block}
+.brand .t{text-align:right}
+.road{background:var(--navy);padding:0 max(5vw,16px);position:relative}
+.road::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(90deg,var(--yel) 0 26px,transparent 26px 44px)}
+h1{font:800 clamp(19px,3vw,28px)/1.05 "Archivo",sans-serif;font-stretch:118%;margin:0 0 2px;color:var(--navy)}
+.sub{color:#5b6584;font-size:14px;margin:0}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#d5dcef;text-decoration:none;padding:12px 14px;border-radius:10px 10px 0 0;font-weight:700;font-size:15px}
+nav a.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 -4px 0 var(--yel)}
+main{padding:24px max(5vw,16px) 48px;max-width:1240px;margin:0 auto}
+section{display:none}section.on{display:block}
+h2{font:800 24px/1.1 "Archivo",sans-serif;font-stretch:112%;margin:0 0 6px}
+h3{font:800 19px/1.2 "Archivo",sans-serif;margin:0 0 8px}
+p.note{color:var(--mut);margin:0 0 18px;font-size:15px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input,select{width:100%;font:16px "Archivo",sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0 8px 0 0;vertical-align:middle}
+input[type=file]{padding:9px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--fin);outline-offset:1px}
+.chk{display:flex;align-items:center;font-weight:500;min-height:44px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.seg button{border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg button.on[data-t=cash]{border-color:var(--cash);background:color-mix(in srgb,var(--cash) 18%,var(--bg))}
+.seg button.on[data-t=finance]{border-color:var(--fin);background:color-mix(in srgb,var(--fin) 18%,var(--bg))}
+button{font:700 16px "Archivo",sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:0;cursor:pointer}
+.go{background:var(--yel);color:#1b2e5f;width:100%;margin-top:16px}
+.go:hover{filter:brightness(.95)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.toast{margin-top:12px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.toast.warn{background:color-mix(in srgb,var(--fin) 22%,var(--card))}
+.alert{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;margin-bottom:12px}
+.alert button{background:#fff;color:var(--acc)}
+.rot{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:8px}
+.rot:last-of-type{border:0}
+.pill{font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pc{background:color-mix(in srgb,var(--cash) 22%,transparent)}.pf{background:color-mix(in srgb,var(--fin) 25%,transparent)}
+.next{outline:2px solid var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.meta{color:var(--mut);font-size:14px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.log{font-size:14px;color:var(--mut);max-height:240px;overflow:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* easy selects */
+.cb{position:relative}
+.cbl{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;max-height:340px;overflow:auto;padding:4px}
+.cbl button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);font-weight:500;font-size:15px;padding:9px 10px;min-height:44px;border-radius:8px}
+.cbl button.hi,.cbl button:hover{background:color-mix(in srgb,var(--fin) 24%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chips:empty{display:none}
+.chips button{background:var(--bg);color:var(--ink);border:2px solid var(--line);font-size:15px;min-height:44px;padding:8px 14px;font-weight:600}
+.chips button[aria-pressed=true]{border-color:light-dark(var(--navy),var(--yel));background:light-dark(var(--navy),color-mix(in srgb,var(--yel) 22%,var(--bg)));color:light-dark(#fff,var(--ink))}
+#sprecent{margin-top:8px}#sprecent button{min-height:38px;padding:5px 11px;font-size:14px}
+.veh{margin-top:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--cash) 13%,var(--card));font-size:15px}
+.veh.miss{background:color-mix(in srgb,var(--fin) 18%,var(--card))}
+.conn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:#eef1f8;color:#1b2e5f;margin-top:6px}
+.conn i{width:9px;height:9px;border-radius:50%;background:#888}
+.conn.live i{background:var(--ok)}.conn.bad{background:#fde3e0}.conn.bad i{background:var(--acc)}
+.links .rot{flex-wrap:wrap}.links code{font-size:13px;word-break:break-all;color:var(--mut)}
+/* phone */
+.taps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.taps button{width:auto;margin:0}
+.taps[hidden]{display:none}
+.phone{max-width:380px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px 18px}
+.now{font:800 30px/1.1 "Archivo",sans-serif;margin:4px 0}
+.big{width:100%;margin-top:10px;font-size:18px;min-height:56px}
+.done{background:var(--navy);color:#fff;box-shadow:inset 0 -4px 0 var(--yel)}
+ol.line{padding-left:20px;margin:8px 0}
+/* TV */
+.tv{position:relative;overflow:hidden;background:#0e1938;color:#fff;border-radius:16px;padding:clamp(14px,2.6vw,30px);aspect-ratio:16/9;display:flex;flex-direction:column;border:10px solid #111}
+.tvh{display:flex;justify-content:space-between;align-items:baseline;font:800 clamp(15px,2.4vw,28px) "Archivo",sans-serif;margin-bottom:1.6%}
+.tvh span{font:500 clamp(11px,1.3vw,16px) "Archivo",sans-serif;color:#a3adc9}
+.tvh img{height:clamp(22px,3.4vw,44px);background:#fff;border-radius:6px;padding:3px 6px;vertical-align:middle;margin-right:2%}
+.tvh .l{display:flex;align-items:center;font-stretch:115%;white-space:nowrap}
+.cols{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.4%}
+.col{background:var(--navy);border-top:4px solid var(--yel);border-radius:10px;padding:8% 7%;display:flex;flex-direction:column}
+.col h4{font:800 clamp(11px,1.6vw,21px) "Archivo",sans-serif;margin:0 0 8%}
+.serve{font-size:clamp(8px,.95vw,12px);color:#9aa4c8}
+.cn{font:700 clamp(10px,1.45vw,19px)/1.15 "Archivo",sans-serif;margin-bottom:2%}
+.cn.cur{color:var(--fin);margin-bottom:8%}
+.eta{font-size:clamp(8px,.9vw,12px);color:#9aa4c8;margin-bottom:6%}
+.away{color:#9aa4c8;font-style:italic;font-size:clamp(10px,1.3vw,16px)}
+.idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.idle b{font:800 clamp(22px,4.2vw,52px)/1.05 "Archivo",sans-serif;font-stretch:120%}
+.idle img{width:min(46%,420px);background:#fff;border-radius:12px;padding:2% 3%;margin-bottom:3%}
+.lane{width:60%;height:6px;margin:3% 0;background:repeating-linear-gradient(90deg,var(--yel) 0 34px,transparent 34px 58px);animation:drive 1.2s linear infinite}
+@keyframes drive{to{background-position:58px 0}}
+.idle .tag{font:800 clamp(16px,2.6vw,32px) "Archivo",sans-serif;font-stretch:115%;color:var(--yel);animation:fade .8s}
+.idle span{color:#9aa4c8;font-size:clamp(12px,1.6vw,20px);margin-top:1%}
+.callbar{position:absolute;left:0;right:0;bottom:0;background:var(--fin);color:#0b1433;font:800 clamp(14px,2.4vw,30px) "Archivo",sans-serif;padding:2.2% 3%;text-align:center;animation:up .5s ease-out}
+.celeb{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#2a4590,#0e1938 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:fade .6s}
+.celeb b{font:800 clamp(24px,5vw,64px)/1.05 "Archivo",sans-serif;font-stretch:118%}
+.celeb span{color:#cfd6f0;font-size:clamp(12px,1.7vw,22px);margin-top:1.5%;line-height:1.45}
+.conf{position:absolute;width:10px;height:16px;top:-20px;animation:fall 3.5s linear infinite}
+@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
+@keyframes fall{to{transform:translateY(120vh) rotate(540deg)}}
+@media(max-width:700px){.tv{aspect-ratio:auto;min-height:420px}.cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tv{padding-bottom:70px}}
+body.kiosk header,body.kiosk footer,body.kiosk .tvnote{display:none}
+body.kiosk main{max-width:none;padding:0}
+body.kiosk .tv{border:0;border-radius:0;height:100vh;aspect-ratio:auto;cursor:none}
+/* fairness */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mut)}
+.barw{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:60px}.barw i{display:block;height:100%;background:var(--navy)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
+:root:not([data-theme=light]) .barw i{background:light-dark(var(--navy),var(--yel))}
+.ln{border-bottom:1px solid var(--line)}.ln:last-child{border:0}
+.ln summary{justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ln .body{padding:0 0 12px}
+.pull{padding:14px;border-radius:12px;background:var(--fin);color:#1b2e5f;font-weight:800;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pull button{background:#1b2e5f;color:#fff}
+.cust{padding:12px 0;border-bottom:1px solid var(--line)}.cust:last-child{border:0}
+.cust b{font-size:18px}
+.rank{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.5em;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.rank .r{font-weight:800;color:var(--mut)}.rank .u{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.rank.top{background:color-mix(in srgb,var(--fin) 16%,transparent);border-radius:8px}
+.rank.me{outline:2px solid var(--ink);border-radius:8px}
+.cols3{columns:2 320px;column-gap:24px}.cols3 .rank{break-inside:avoid}
+.sprow{display:grid;grid-template-columns:minmax(0,1fr) 6em 44px;gap:6px;margin-bottom:6px;align-items:center}
+.x{background:transparent;border:1px solid var(--line);color:var(--ink);padding:0;min-height:44px}
+.tick{margin-top:1.4%;text-align:center;color:var(--yel);font:700 clamp(11px,1.5vw,19px) "Archivo",sans-serif;font-stretch:112%}
+.cv{font-size:clamp(8px,1vw,13px);color:#cfd6f0;margin:-1% 0 3%}
+.snd{position:fixed;right:14px;bottom:14px;z-index:50;background:var(--yel);color:#0b1433;border:0;border-radius:99px;font:800 14px "Archivo",sans-serif;padding:10px 16px;box-shadow:0 4px 14px #0005;cursor:pointer}
+body.kiosk .snd{font-size:clamp(14px,1.6vw,22px)}
+button.sure{background:var(--acc)!important;color:#fff!important}
+.ring{animation:ring 1s ease-in-out 3}
+@keyframes ring{50%{box-shadow:0 0 0 8px #f8d43b88}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header>
+<div class="brand"><img src="logo.png" alt="Impex Auto Sales"><div class="t"><h1>F&amp;I Board</h1><p class="sub">6 finance managers · one fair rotation</p><span class="conn" id="conn" role="status"><i></i>Starting…</span></div></div>
+<div class="road"><nav id="nav"><a href="#desk">Desk</a><a href="#manager">Manager tap</a><a href="#tv">TV board</a><a href="#fairness">Fairness</a><a href="#sales">Salesperson</a><a href="#board">Sales board</a><a href="#admin">Admin</a></nav></div>
+</header>
+<main>
+<section id="s-desk">
+<div id="alerts"></div>
+<h2>Send a deal to finance</h2>
+<p class="note">Type the customer, pick the car and the salesperson, tap Cash or Finance. The hub picks the next finance manager in that deal type's rotation.</p>
+<div class="grid">
+<form class="card" id="f" autocomplete="off">
+<label for="cu">Customer</label><input id="cu" required placeholder="Maria Gonzalez" autocapitalize="words">
+<label for="sk">Stock #</label>
+<div class="cb"><input id="sk" required placeholder="Stock #, last of VIN, make or model" autocapitalize="characters" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="skl" aria-expanded="false"><div class="cbl" id="skl" role="listbox" hidden></div></div>
+<div id="vinfo" aria-live="polite"></div>
+<label for="sp">Salesperson</label><select id="sp" required></select>
+<div class="chips" id="sprecent" aria-label="Recent salespeople"></div>
+<label>Deal type</label>
+<div class="seg"><button type="button" data-t="cash">Cash</button><button type="button" data-t="finance">Finance</button></div>
+<label>Delivery</label><div class="chips" id="dlc"></div>
+<div class="meta">Delivery never changes who's next. Cash and finance each have their own rotation.</div>
+<label for="sm">Desk manager</label><select id="sm"></select>
+<div class="meta" id="team"></div>
+<details><summary>More options</summary>
+<label for="sp2">Split with (half a unit each)</label><select id="sp2"></select>
+<label>Customer asked for</label><div class="chips" id="reqc"></div>
+<div class="meta">A request counts as that manager's turn and is logged.</div>
+<label class="chk"><input type="checkbox" id="hide">Hide name on the TV (shows "Guest")</label>
+</details>
+<button class="go">Send to finance</button>
+<div id="toast"></div>
+</form>
+<div class="card"><h3>Who's up</h3><div id="rots"></div>
+<p class="meta" style="margin:10px 0 0">Outlined = next up for that type. Counts are today.</p>
+<details><summary>Today's log</summary><div class="log" id="log"></div></details>
+<p class="meta" style="margin:12px 0 0">Names, teams, inventory and settings live in <a href="#admin">Admin</a>.</p>
+</div></div>
+<div class="card" style="margin-top:16px"><h3>All lines</h3><p class="meta" style="margin:0 0 6px">Tap a customer to move, fix or remove them.</p><div id="lines"></div></div>
+</section>
+
+<section id="s-manager">
+<h2>Finance manager page</h2>
+<p class="note" id="mnote">Each door has an NFC sticker. A manager taps it with their phone and their page opens. Pick a door below.</p>
+<div class="taps" id="taps"></div>
+<div class="phone" id="phone"></div>
+</section>
+
+<section id="s-tv">
+<div class="tv" id="tv"></div>
+<p class="note tvnote" style="margin-top:12px">Customers see first name and last initial only. Deal type and stock # never appear. For the lobby TV, open <a href="#tv/full">the full-screen TV link</a> and tap once to turn on sound.</p>
+</section>
+
+
+
+<section id="s-sales">
+<h2>My customers</h2>
+<p class="note">For salespeople, on any phone. Pick your name once; this phone remembers it. See where each customer is in finance and get a heads-up to pull the car up.</p>
+<div class="phone"><label for="spme" style="margin-top:0">I am</label><select id="spme"></select><div id="spview"></div></div>
+</section>
+<section id="s-board"><div id="board"></div></section>
+<section id="s-fairness"><div id="fair"></div></section>
+<section id="s-admin"><div id="admin"></div></section>
+</main>
+<footer>Impex Auto Sales · 3518 S Holden Rd, Greensboro, NC 27407 · Sales 336-271-5987 (9am–8pm) · Service 336-355-5333 (9am–6pm)<br>Powered by ARXI Systems</footer>
+<script>
+{
+const KEY='impex-fi-v1',PKEY='impex-fi-prefs',IKEY='impex-fi-inv',LOGO='logo.png';
+const DL={lot:{label:'On the lot',sp:'Pull the car up!',tv:'Your car is being pulled up front now.'},express:{label:'Express Pickup',sp:'Express Pickup: stage the car.',tv:'Your car will be ready for Express Pickup.'},home:{label:'Home delivery',sp:'Home delivery: get it scheduled.',tv:'We will deliver it right to your door.'}};
+const DLK=['lot','express','home'];
+const TAGS=['Car Buying Made Simple.','7-Day Money Back Guarantee','Nationwide Home Delivery Available','Buy From Home · Express Pickup','We buy cars. Ask about your trade-in.','Ask about the LoJack recovery system','Serving Greensboro, Winston-Salem and Charlotte','Service & Parts 9am–6pm · 336-355-5333'];
+const ROSTER=[["Ali Hamze", 20], ["Juan Suarez", 19], ["Nour Ibrahim", 18], ["Casey Smith", 17.5], ["Kimi Eichel", 17], ["Brandon Helms", 16], ["Cristhian Serna", 15], ["Gaige Hawotte", 15], ["Ruben Garcia", 15], ["Geoffrey Taylor", 14], ["Quintinn Phillips", 13.5], ["Bryan Gomez", 13.5], ["Samuel Batts", 12], ["Shafan Asif", 11], ["Shaun Ball", 10], ["Christian Burke", 10], ["Preston McKinnon", 10], ["Trey Clark", 10], ["Michael Allen", 9], ["Jacob Nigh", 9], ["Kelvin Alexander", 8], ["Gus Fuentes", 8], ["Joshua Parrish", 8], ["Rick Lanier", 7.5], ["Justin Parrish", 7.5], ["Nicholas Craven", 6.5], ["Andrew Randall", 6.5], ["Javan Waden", 6], ["Jose Jimenez", 5.5], ["Rouhi Alameddine", 5], ["Ken Mobley", 0], ["Erika Amador", 0]];
+const FIN=['Devin','Priya','Jordan','Alexis','Sam','Renee'];
+const DESK=[['Carla','A'],['Mike','A'],['Tony','A'],['Dana','B'],['Luis','B'],['Beth','B']];
+const z6=()=>[0,0,0,0,0,0];
+const fresh=()=>({m:FIN.map(n=>({n,s:'in',line:[],c:0,f:0,mc:0,mf:0,flash:0})),d:DESK.map(([n,t])=>({n,t})),
+  ptr:{cash:0,finance:0},skip:{cash:z6(),finance:z6()},deals:{},seq:1,log:[],over:[],durs:[],
+  team:{A:{t:0,mo:0},B:{t:0,mo:0}},alerts:[],call:null,celeb:null,off:0,thr:20,sp:ROSTER.map(([n,u])=>({n,u})),owed:{cash:z6(),finance:z6()},pull:[],store:'Impex Auto Sales',pin:'1234',open:9,close:20,day:'',mon:''});
+function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return fresh();const f=fresh();for(const k in f)if(s[k]==null)s[k]=f[k];return s}
+
+/* per-device preferences: which door this phone is, which salesperson, which desk, recent picks */
+let P={};try{P=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
+if(!Array.isArray(P.recent))P.recent=[];if(P.me==null)P.me=0;if(P.spme==null)P.spme='';
+const saveP=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
+let S;try{S=migrate(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=fresh()}
+if(S.me!=null){P.me=S.me;delete S.me}if(S.spme!=null){if(!P.spme)P.spme=S.spme;delete S.spme}saveP();
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short=n=>{const p=String(n).trim().split(/\s+/);return p.length>1?p[0]+' '+p[p.length-1][0]+'.':p[0]};
+const tvName=d=>d.hide?'Guest':short(d.cu);
+const tvCar=d=>d.hide?'':(d.vn||'');
+
+/* sound: browsers only allow it after one tap, so screens that need it show a button until then */
+let AC=null,soundOn=false;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(seq,vol){const a=audio();if(!a||a.state!=='running')return false;const t0=a.currentTime;
+  seq.forEach(([f,at,len])=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+at);g.gain.exponentialRampToValueAtTime(vol||.2,t0+at+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+at+len);o.connect(g).connect(a.destination);o.start(t0+at);o.stop(t0+at+len+.05)});return true}
+const SOUNDS={call:[[660,0,.5],[880,.22,.5]],deal:[[523,0,.35],[659,.15,.35],[784,.3,.6]],desk:[[880,0,.25],[880,.3,.25],[880,.6,.25]],pull:[[784,0,.3],[988,.18,.5]],
+  celeb:[[523,0,.25],[659,.18,.25],[784,.36,.25],[1047,.54,.9],[784,.9,.25],[1047,1.08,1.2]]};
+function ping(k,buzz){tone(SOUNDS[k]);if(buzz&&navigator.vibrate)try{navigator.vibrate(buzz)}catch(e){}}
+const SOUNDVIEWS=['desk','manager','tv','sales'];
+function sndBtn(){let b=document.getElementById('snd');const need=SOUNDVIEWS.includes(curView)&&!soundOn;
+  if(need&&!b){b=document.createElement('button');b.id='snd';b.className='snd';b.type='button';b.textContent='🔔 Tap to turn on alerts';document.body.appendChild(b)}
+  else if(!need&&b)b.remove()}
+function unlockSound(){const a=audio();if(!a)return;const ok=()=>{soundOn=a.state==='running';sndBtn()};if(a.state==='running')ok();else a.resume().then(ok).catch(()=>{})}
+document.addEventListener('pointerdown',unlockSound,{capture:true});document.addEventListener('keydown',unlockSound,{capture:true});
+function chime(){ping('call')}
+
+/* keep screens awake (TV, doors, manager phones, desk) */
+let wake=null;
+async function keepAwake(){if(!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
+  const want=['tv','manager','desk'].includes(curView);
+  try{if(want&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!want&&wake){wake.release();wake=null}}catch(e){}}
+
+/* new page on the hub: reload by itself when nobody is typing */
+const BUILD=(document.querySelector('meta[name=build]')||{}).content||'';
+let newBuild=false;
+async function checkBuild(){if(!HUB||!BUILD||BUILD==='dev')return;
+  try{const r=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();
+    const m=t.match(/<meta name="build" content="([^"]*)"/);if(m&&m[1]!==BUILD)newBuild=true}catch(e){}
+  tryReload()}
+function tryReload(){if(!newBuild||pend.length||inflight)return;const a=document.activeElement;
+  if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.value)return;newBuild=false;
+  // refresh the browser's cached copy first, so the reload can't bring back the old page
+  fetch(location.pathname,{cache:'reload'}).catch(()=>{}).finally(()=>location.reload())}
+
+
+/* sync with the ESP32 hub (falls back to this-device-only simulator) */
+let HUB=false,V=0,remoteV=0,skew=0,pend=[],inflight=false,connOk=true;
+const rt=()=>Date.now()+(HUB?skew:0);           // real time, agreed across devices
+const now=()=>HUB?rt():Date.now()+S.off;         // board time (simulator can run fast)
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function act(fn){
+  try{fn()}catch(e){console.error(e)}
+  if(S.log.length>40)S.log.length=40;if(S.over.length>60)S.over.length=60;if(S.pull.length>20)S.pull.length=20;
+  if(!HUB){saveLocal();render();return}
+  pend.push(fn);render();flush();
+}
+async function flush(){
+  if(inflight||!pend.length)return;inflight=true;const n=pend.length;
+  try{
+    const r=await fetch('api/state?base='+V,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});
+    if(r.ok){V=(await r.json()).v;pend.splice(0,n);setConn(true)}
+    else if(r.status===409){const j=await r.json();V=j.v;S=migrate(j.s);pend.forEach(f=>{try{f()}catch(e){console.error(e)}});setConn(true);render()}
+    else if(r.status===413){pend=[];inflight=false;toast('The board is too full to save. Ask the admin to clear old history.',1);pull();return}
+    else{inflight=false;setConn(false);setTimeout(flush,800+Math.random()*1500);return}  // hub busy: keep the change and try again
+  }catch(e){inflight=false;setConn(false);setTimeout(flush,3000);return}
+  inflight=false;if(pend.length)flush();else if(remoteV>V)pull();
+}
+async function pull(){
+  if(inflight||pend.length)return;
+  try{const t0=Date.now(),r=await fetch('api/state',{cache:'no-store'}),t1=Date.now();if(!r.ok)throw 0;
+    const x=+r.headers.get('X-Now');if(x)skew=x-(t0+t1)/2;const j=await r.json();
+    if(inflight||pend.length)return;
+    V=j.v;remoteV=Math.max(remoteV,V);setConn(true);
+    if(j.s){S=migrate(j.s);render()}else{clearDay();act(()=>{})}   // first boot: seed the hub with this device's names
+  }catch(e){setConn(false);clearTimeout(retryT);retryT=setTimeout(pull,1500+Math.random()*3000)}
+}
+let retryT=0;
+/* Live updates. The hub can hold only about 15 connections, so only screens that need instant
+   updates (desk, manager, TV, doors, admin) keep one open. Salesperson and sales-board screens,
+   and any screen the hub turns away when it is full, check a tiny version number every 3 seconds. */
+const LIVE=['desk','manager','tv','fairness','admin'];
+let es=null,esFull=0,lastInv=0;
+function events(){
+  const want=HUB&&LIVE.includes(curView)&&Date.now()>esFull;
+  if(want&&!es){try{es=new EventSource('events');
+    es.addEventListener('v',e=>{remoteV=+e.data;if(remoteV>V)setTimeout(pull,['desk','manager'].includes(curView)?0:Math.random()*900)});
+    es.addEventListener('inv',()=>loadInv().then(()=>{vinfo();invStatus()}));
+    es.addEventListener('full',()=>{esFull=Date.now()+120000;if(es){es.close();es=null}});
+    es.onopen=()=>setConn(true);
+    es.onerror=()=>{if(es&&es.readyState===2){es.close();es=null;setConn(false)}}}catch(e){es=null}}
+  else if(!want&&es){es.close();es=null}
+}
+async function poll(){
+  if(!HUB||(es&&es.readyState===1)||inflight||pend.length)return;
+  try{const r=await fetch('api/v',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();setConn(true);
+    if(j.v>V)setTimeout(pull,Math.random()*2500);if(j.inv!==lastInv){if(lastInv)loadInv().then(()=>{vinfo();invStatus()});lastInv=j.inv}}
+  catch(e){setConn(false)}
+}
+function startEvents(){
+  events();
+  setTimeout(()=>setInterval(()=>{events();poll()},5000),Math.random()*5000);events();
+  // safety refresh: version checks already catch every change, so this is only a backstop (it was the biggest load on a full store)
+  let sr=0;setInterval(()=>{sr++;if(!inflight&&!pend.length&&(LIVE.includes(curView)||sr%2===0))pull()},30000);
+}
+let connFails=0;
+function setConn(ok){connFails=ok?0:connFails+1;if(!ok&&connFails<3)return; // one slow answer on a busy Saturday isn't an outage
+  connOk=ok;const c=$('conn');
+  c.className='conn '+(HUB?(ok?'live':'bad'):'');
+  c.innerHTML='<i></i>'+(HUB?(ok?'Live on the hub':'Reconnecting… changes will send when it is back'):'Simulator · this device only')}
+
+const clock=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const mins=ms=>Math.max(0,Math.floor(ms/60000));
+const isOpen=()=>{const h=new Date(now()).getHours();return h>=S.open&&h<S.close};
+const hr=h=>(h%12||12)+(h<12?'am':'pm');
+const avail=i=>S.m[i].s==='in';
+const addLog=t=>{S.log.unshift(clock(now())+' · '+t);S.log.length=Math.min(S.log.length,40)};
+let lastCeleb,lastTv='',lastDoors='',type='',speed=1,unlocked=false,undo=null,dlv='lot',reqv=-1,adminDirty=false,doorLocked=false,curView='desk',lastCall;
+
+/* inventory: pulled from the website by the hub, or loaded from a CSV export */
+let INV=[],IMAP=new Map(),invMeta=null;
+function parseCSV(txt){const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x.trim()))rows.push(row);return rows}
+const COLS={sk:/stock/i,y:/^(model ?)?year$|^yr$/i,mk:/^make$/i,md:/^model$|^model ?name$/i,tr:/^trim|^series/i,c:/ext.*col|^colou?r$|^exterior/i,mi:/mile|odom/i,pr:/price|internet|retail|asking/i,vin:/^vin/i};
+function normInv(rows){if(!rows.length)return [];const h=rows[0].map(x=>x.trim().replace(/^\uFEFF/,''));const ix={};
+  for(const k in COLS)ix[k]=h.findIndex(x=>COLS[k].test(x));if(ix.sk<0)return null;
+  return rows.slice(1).map(r=>{const g=k=>ix[k]>=0?String(r[ix[k]]||'').trim():'';
+    return{sk:g('sk').toUpperCase(),y:g('y'),mk:g('mk'),md:g('md'),tr:g('tr'),c:g('c'),mi:g('mi').replace(/[^\d]/g,''),pr:g('pr').replace(/[^\d.]/g,''),vin:g('vin').toUpperCase()}}).filter(v=>v.sk)}
+const INVH='stock,year,make,model,trim,color,miles,price,vin';
+const toCSV=list=>INVH+'\n'+list.map(v=>[v.sk,v.y,v.mk,v.md,v.tr,v.c,v.mi,v.pr,v.vin].map(x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x).join(',')).join('\n')+'\n';
+function setInv(list){INV=list;IMAP=new Map(list.map(v=>[v.sk,v]))}
+async function loadInv(){let txt='';
+  if(HUB){try{const r=await fetch('inventory.csv',{cache:'no-store'});if(r.ok)txt=await r.text()}catch(e){}
+    try{const r=await fetch('api/inventory/status',{cache:'no-store'});if(r.ok)invMeta=await r.json()}catch(e){}}
+  else{try{txt=localStorage.getItem(IKEY)||''}catch(e){}}
+  setInv(normInv(parseCSV(txt))||[]);if(!HUB)invMeta={n:INV.length,src:INV.length?'upload':'none'}}
+const vname=v=>[v.y,v.mk,v.md,v.tr].filter(Boolean).join(' ');
+const vtxt=v=>vname(v)+(v.c?' · '+v.c:'');
+function stockFind(q){q=q.toUpperCase().trim();if(!q)return [];const w=q.split(/\s+/),out=[];
+  for(const v of INV){const hay=(v.sk+' '+v.y+' '+v.mk+' '+v.md+' '+v.tr+' '+v.c+' '+v.vin.slice(-8)).toUpperCase();
+    if(w.every(x=>hay.includes(x))){out.push(v);if(out.length>=60)break}}
+  out.sort((a,b)=>(b.sk.startsWith(q)-a.sk.startsWith(q))||a.sk.localeCompare(b.sk));
+  return out.slice(0,8).map(v=>({v:v.sk,h:`<b>${esc(v.sk)}</b> ${esc(vname(v))}${v.c?` <span class="meta">· ${esc(v.c)}</span>`:''}`}))}
+function vinfo(){const sk=$('sk').value.trim().toUpperCase(),el=$('vinfo');if(!sk){el.innerHTML='';return}const v=IMAP.get(sk);
+  el.innerHTML=v?`<div class="veh"><b>${esc(vtxt(v))}</b>${v.mi?` · ${(+v.mi).toLocaleString()} mi`:''}${v.pr?` · $${(+v.pr).toLocaleString()}`:''}</div>`
+    :INV.length?'<div class="veh miss">Not on the inventory list. Check the number, or send it anyway.</div>':''}
+
+/* type-to-search dropdown */
+function combo(inp,box,source,onPick){let items=[],ix=-1;
+  const close=()=>{box.hidden=true;ix=-1;inp.setAttribute('aria-expanded','false')};
+  const show=()=>{items=source(inp.value);if(!items.length){close();return}
+    box.innerHTML=items.map((it,k)=>`<button type="button" role="option" tabindex="-1" data-k="${k}" class="${k===ix?'hi':''}">${it.h}</button>`).join('');
+    box.hidden=false;inp.setAttribute('aria-expanded','true')};
+  const choose=k=>{inp.value=items[k].v;close();if(onPick)onPick(items[k])};
+  inp.addEventListener('input',()=>{ix=-1;show();if(onPick)onPick(null)});
+  inp.addEventListener('focus',show);
+  inp.addEventListener('keydown',e=>{if(box.hidden)return;
+    if(e.key==='ArrowDown'){ix=Math.min(ix+1,items.length-1);show();e.preventDefault()}
+    else if(e.key==='ArrowUp'){ix=Math.max(ix-1,0);show();e.preventDefault()}
+    else if(e.key==='Enter'&&ix>=0){e.preventDefault();choose(ix)}
+    else if(e.key==='Escape')close()});
+  box.addEventListener('mousedown',e=>e.preventDefault());
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)choose(+b.dataset.k)});
+  inp.addEventListener('blur',()=>setTimeout(close,150))}
+/* one-tap choice buttons */
+function chips(el,opts,val,on){el.innerHTML=opts.map(o=>`<button type="button" aria-pressed="${o.v===val}" data-v="${esc(o.v)}">${esc(o.l)}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>on(b.dataset.v))}
+
+/* fairness: +1 = this manager got a deal of type t outside their turn (they skip their next one),
+   -1 = they lost one (they get the next one). Keeps cash and finance equal for every manager. */
+function credit(t,i,k){if(k>0){if(S.owed[t][i]>0)S.owed[t][i]--;else S.skip[t][i]++}else{if(S.skip[t][i]>0)S.skip[t][i]--;else S.owed[t][i]++}}
+function pick(t,consume){
+  const sk=consume?S.skip[t]:S.skip[t].slice(),n=S.m.length;
+  if(!S.m.some((_,i)=>avail(i)))return -1;
+  // catch-up turns go first, but never stack a line: only to someone whose line is as short as anyone's
+  const minLine=Math.min(...S.m.map((m,i)=>avail(i)?m.line.length:99));
+  for(let k=0;k<n;k++){const i=(S.ptr[t]+k)%n;if(avail(i)&&S.owed[t][i]>0&&S.m[i].line.length<=minLine){if(consume)S.owed[t][i]--;return i}}
+  for(let k=0;k<n*6;k++){const i=(S.ptr[t]+k)%n;if(!avail(i)){if(consume&&S.m[i].s!=='out')credit(t,i,-1);continue}if(sk[i]>0){sk[i]--;continue}
+    if(consume)S.ptr[t]=(i+1)%n;return i}
+  return -1;
+}
+
+function call(i){const d=S.deals[S.m[i].line[0]];if(!d)return;d.startAt=now();S.call={name:tvName(d),mgr:S.m[i].n,at:rt()}}
+
+function assign(d){
+  const t=d.t,before={skip:S.skip[t].slice(),owed:S.owed[t].slice(),ptr:S.ptr[t]};let i,overTxt='';
+  if(d.req>=0&&avail(d.req)){i=d.req;credit(t,i,1);d.over=true;
+    overTxt=`${clock(now())} · ${short(d.cu)} requested ${S.m[i].n} (${t}), counted as their turn · desk: ${d.sm}`;S.over.unshift(overTxt)}
+  else i=pick(t,true);
+  if(i<0)return -1;
+  d.at=now();S.deals[d.id]=d;const m=S.m[i];m.line.push(d.id);
+  if(t==='cash'){m.c++;m.mc++}else{m.f++;m.mf++}
+  S.team[d.team].t++;S.team[d.team].mo++;m.flash=rt();
+  addLog(`${short(d.cu)} (${d.sk}, ${t}) → ${m.n}${d.over?' · requested':''} · desk ${d.sm}`);
+  if(m.line.length===1)call(i);
+  undo={id:d.id,i,t,team:d.team,overTxt,until:rt()+60000,ptr:before.ptr,ptrAfter:S.ptr[t],
+    dskip:before.skip.map((x,k)=>x-S.skip[t][k]),dowed:before.owed.map((x,k)=>x-S.owed[t][k])};
+  return i;
+}
+function undoIt(u){const m=S.m[u.i],d=S.deals[u.id];if(!d||!m.line.includes(u.id))return false;
+  const wasCur=m.line[0]===u.id;m.line=m.line.filter(x=>x!==u.id);cnt(m,d.t,-1);
+  S.team[u.team].t=Math.max(0,S.team[u.team].t-1);S.team[u.team].mo=Math.max(0,S.team[u.team].mo-1);
+  if(S.ptr[d.t]===u.ptrAfter)S.ptr[d.t]=u.ptr;
+  u.dskip.forEach((x,k)=>S.skip[d.t][k]+=x);u.dowed.forEach((x,k)=>S.owed[d.t][k]+=x);
+  if(u.overTxt){const k=S.over.indexOf(u.overTxt);if(k>=0)S.over.splice(k,1)}
+  delete S.deals[u.id];if(wasCur){if(S.call&&S.call.mgr===m.n)S.call=null;if(m.line.length)call(u.i)}
+  addLog(`Desk undid ${short(d.cu)} → ${m.n}`);return true}
+
+/* desk */
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b))});
+combo($('sk'),$('skl'),stockFind,()=>vinfo());
+$('sk').addEventListener('change',vinfo);
+function deskChips(){
+  chips($('dlc'),DLK.map(k=>({v:k,l:DL[k].label})),dlv,v=>{dlv=v;deskChips()});
+  chips($('reqc'),[{v:'-1',l:'Use the rotation'},...S.m.map((m,i)=>({v:String(i),l:m.n+(avail(i)?'':' (away)')}))],String(reqv),v=>{reqv=+v;deskChips()});
+  chips($('sprecent'),P.recent.filter(n=>S.sp.some(x=>x.n===n)).map(n=>({v:n,l:n})),$('sp').value,v=>{$('sp').value=v;deskChips()});
+}
+function deskOpts(){
+  const busy=['sm','sp','sp2'].includes(document.activeElement&&document.activeElement.id);
+  if(!busy){
+    const g=t=>`<optgroup label="Team ${t}">`+S.d.map((d,i)=>d.t===t?`<option value="${i}">${esc(d.n)}</option>`:'').join('')+'</optgroup>';
+    const v=$('sm').value;$('sm').innerHTML=g('A')+g('B');
+    if(v&&S.d[+v])$('sm').value=v;else{const k=S.d.findIndex(d=>d.n===P.desk);if(k>=0)$('sm').value=String(k)}
+    const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));
+    const o=sorted.map(n=>`<option>${esc(n)}</option>`).join('');
+    const rec=P.recent.filter(n=>sorted.includes(n));
+    const a1=$('sp').value,a2=$('sp2').value;
+    $('sp').innerHTML='<option value="">Pick salesperson</option>'+(rec.length?`<optgroup label="Recent">${rec.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup><optgroup label="Everyone">${o}</optgroup>`:o);$('sp').value=a1;
+    $('sp2').innerHTML='<option value="">No split</option>'+o;$('sp2').value=a2;
+  }
+  $('team').textContent='Team '+(S.d[+$('sm').value||0]||S.d[0]).t+' · this device remembers your name';
+  deskChips();
+}
+$('sm').onchange=()=>{const d=S.d[+$('sm').value];if(d){P.desk=d.n;saveP()}deskOpts()};
+$('sp').onchange=deskChips;
+function toast(html,warn){$('toast').innerHTML=`<div class="toast ${warn?'warn':''}">${html}</div>`}
+function send(base){
+  act(()=>{const d={...base,id:S.seq++};const i=assign(d);
+    if(i<0){S.seq--;toast('No finance manager is in right now.',1);return}
+    const m=S.m[i];
+    toast(`<b>${esc(short(d.cu))}</b> goes to <b>${esc(m.n)}</b> (${m.line.length===1?'up now':'#'+m.line.length+' in line'}). <button type="button" class="ghost sm" id="undo">Undo</button>`);
+    $('undo').onclick=()=>{const u=undo;if(!u||rt()>u.until){toast('Undo window has passed (60 seconds).',1);return}
+      let ok=false;act(()=>{ok=undoIt(u)});undo=null;toast(ok?'Undone.':'That customer already moved or finished. Use All lines below.',!ok)}});
+  $('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;$('sp2').value='';vinfo();deskChips();
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  if(!type){toast('Pick Cash or Finance.',1);return}
+  if(!$('sp').value){toast('Pick the salesperson.',1);return}
+  const di=+$('sm').value||0,sk=$('sk').value.trim().toUpperCase(),v=IMAP.get(sk),sp=$('sp').value,s2=$('sp2').value;
+  const d={cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv};
+  P.recent=[sp,...P.recent.filter(x=>x!==sp)].slice(0,5);P.desk=d.sm;saveP();
+  const dup=Object.values(S.deals).find(x=>x.sk===d.sk&&S.m.some(m=>m.line.includes(x.id)));
+  if(dup){toast(`Stock ${esc(d.sk)} is already in line with ${esc(short(dup.cu))}. <button type="button" class="ghost sm" id="anyway">Send anyway</button>`,1);
+    $('anyway').onclick=()=>send(d);return}
+  send(d);
+};
+
+let seenAlerts;
+function rots(){
+  const na=S.alerts.length;if(seenAlerts!==undefined&&na>seenAlerts&&curView==='desk')ping('desk',[200,100,200]);seenAlerts=na;
+  const nc=pick('cash',false),nf=pick('finance',false);
+  $('rots').innerHTML=S.m.map((m,i)=>`<div class="rot"><div><span class="dot" style="background:${m.s==='in'?'var(--ok)':'#888'}"></span><b>${esc(m.n)}</b> <span class="meta">${m.s==='in'?m.line.length+' in line':m.s}</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill pc ${nc===i?'next':''}">Cash ${m.c}</span><span class="pill pf ${nf===i?'next':''}">Fin ${m.f}</span></div></div>`).join('');
+  $('log').innerHTML=S.log.length?S.log.map(l=>`<div>${esc(l)}</div>`).join(''):'Nothing yet today.';
+  $('alerts').innerHTML=S.alerts.map(a=>`<div class="alert"><span>${esc(a.mgr)} needs the desk · ${clock(a.at)}</span><button class="sm" data-at="${a.at}" data-mg="${esc(a.mgr)}">Got it</button></div>`).join('');
+  document.querySelectorAll('#alerts button').forEach(b=>b.onclick=()=>{const at=+b.dataset.at,mg=b.dataset.mg;act(()=>{S.alerts=S.alerts.filter(a=>!(a.at===at&&a.mgr===mg))})});
+  deskOpts();
+}
+function lockBox(id,title,next){
+  $(id).innerHTML=`<div class="card" style="max-width:380px"><h2>${title}</h2><p class="note">Behind the manager PIN. Default PIN: 1234 (change it in Admin).</p>
+  <form class="pf"><label for="pin-${id}">PIN</label><input id="pin-${id}" inputmode="numeric" type="password"><button class="go">Open</button><div class="meta pe"></div></form></div>`;
+  $(id).querySelector('form').onsubmit=e=>{e.preventDefault();if($('pin-'+id).value===S.pin){unlocked=true;next()}else $(id).querySelector('.pe').textContent='Wrong PIN.'};
+}
+function clearDay(){S.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in'});S.deals={};S.team.A.t=0;S.team.B.t=0;S.log=[];S.alerts=[];S.call=S.celeb=null;S.durs=[]}
+function clearMonth(){S.m.forEach(m=>{m.mc=0;m.mf=0});S.team.A.mo=0;S.team.B.mo=0;S.over=[];S.sp.forEach(x=>x.u=0);S.owed={cash:z6(),finance:z6()};S.skip={cash:z6(),finance:z6()}}
+const dayKey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function roll(){const k=dayKey(now());if(S.day===k)return;if(S.day&&S.m.some(m=>m.line.length))return;
+  act(()=>{const k2=dayKey(now());if(S.day===k2)return;
+    if(S.day){const nm=S.mon!==k2.slice(0,7);if(nm)clearMonth();clearDay();addLog('New day started automatically'+(nm?' · new month':''))}
+    S.day=k2;S.mon=k2.slice(0,7)})}
+const ago=s=>{const m=Math.round((Date.now()/1000-s)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
+function invStatus(){const el=$('invst');if(!el)return;const mt=invMeta||{};
+  el.innerHTML=`<b>${INV.length} vehicles</b> on the list`+(mt.src==='website'?' · from the website':mt.src==='upload'?' · from a CSV file':'')+(mt.at?' · updated '+ago(mt.at):'')
+    +(mt.busy?' · <b>pulling now…</b>':'')+(mt.err?`<br><span style="color:var(--acc)">${esc(mt.err)}</span>`:'')}
+const invToast=(t,w)=>{const el=$('invt');if(el)el.innerHTML=`<div class="toast ${w?'warn':''}">${t}</div>`};
+async function pinPost(url,body,ct){return fetch(url,{method:'POST',headers:{'Content-Type':ct,'X-Pin':S.pin},body})}
+function admin(){
+  if(!unlocked)return lockBox('admin','Admin',()=>{admin();fair()});
+  const st=v=>['in','lunch','off'].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x==='in'?'In':x==='lunch'?'Lunch':'Out today'}</option>`).join('');
+  const base=HUB?location.origin+location.pathname:'http://impex-board.local/';
+  $('admin').innerHTML=`<h2>Admin</h2><p class="note">Change names and teams here. Changes show on the desk, TV and manager pages as soon as you save.</p>
+  <form id="af"><div class="grid">
+  <div class="card"><h3>Finance managers</h3>
+    <table><thead><tr><th>Name</th><th>Status</th></tr></thead><tbody>
+    ${S.m.map((m,i)=>`<tr><td><input aria-label="Finance manager ${i+1} name" data-f="${i}" value="${esc(m.n)}"></td><td style="width:42%"><select aria-label="Finance manager ${i+1} status" data-fs="${i}">${st(m.s)}</select></td></tr>`).join('')}
+    </tbody></table>
+    <p class="meta">Each row is a door. Renaming row 3 renames that door's panel and NFC page.</p></div>
+  <div class="card"><h3>Desk managers</h3>
+    <table><thead><tr><th>Name</th><th>Team</th></tr></thead><tbody>
+    ${S.d.map((d,i)=>`<tr><td><input aria-label="Desk manager ${i+1} name" data-d="${i}" value="${esc(d.n)}"></td><td style="width:34%"><select aria-label="Desk manager ${i+1} team" data-dt="${i}"><option ${d.t==='A'?'selected':''}>A</option><option ${d.t==='B'?'selected':''}>B</option></select></td></tr>`).join('')}
+    </tbody></table></div>
+  <div class="card"><h3>Store settings</h3>
+    <label for="store">Dealership name (TV idle screen)</label><input id="store" value="${esc(S.store)}">
+    <div class="two"><div><label for="oh">Sales opens</label><select id="oh">${[7,8,9,10].map(v=>`<option value="${v}" ${S.open===v?'selected':''}>${hr(v)}</option>`).join('')}</select></div><div><label for="ch">Sales closes</label><select id="ch">${[18,19,20,21].map(v=>`<option value="${v}" ${S.close===v?'selected':''}>${hr(v)}</option>`).join('')}</select></div></div>
+    <div class="meta">After hours the TV says when sales opens.</div>
+    <label for="thr">Flag a customer as waiting long after</label><select id="thr">${[10,15,20,30].map(v=>`<option ${S.thr===v?'selected':''} value="${v}">${v} minutes</option>`).join('')}</select>
+    <label for="npin">Change PIN (leave blank to keep)</label><input id="npin" inputmode="numeric" type="password" placeholder="New PIN"></div>
+  </div>
+  <details class="card" style="margin-top:16px"><summary><h3 style="margin:0">Salespeople (${S.sp.length})</h3></summary>
+    <p class="meta">Name and month-to-date units. Units also go up on their own when finance taps Deal done.</p>
+    ${S.sp.map((x,k)=>`<div class="sprow"><input aria-label="Salesperson ${k+1} name" data-spn="${k}" value="${esc(x.n)}"><input aria-label="${esc(x.n)} units" data-spu="${k}" type="number" step="0.5" min="0" value="${x.u}"><button type="button" class="x" aria-label="Remove ${esc(x.n)}" data-spx="${esc(x.n)}">✕</button></div>`).join('')}
+    <div class="sprow" style="margin-top:10px"><input id="spadd" placeholder="Add a salesperson" aria-label="New salesperson name"><span></span><button type="button" class="x" id="spaddb" aria-label="Add">+</button></div>
+  </details>
+  <button class="go" style="max-width:380px">Save changes</button><div id="atoast"></div></form>
+  <div class="grid" style="margin-top:20px">
+  <div class="card"><h3>Inventory</h3><div class="meta" id="invst"></div>
+    ${HUB?'<button type="button" class="ghost" id="invr" style="width:100%;margin-top:12px">Pull from the website now</button>':''}
+    <label for="invf">Or load a CSV export from the DMS</label><input type="file" id="invf" accept=".csv,text/csv">
+    <div class="meta">Needs a Stock # column. Year, Make, Model, Trim, Color, Miles, Price and VIN are picked up if present.</div>
+    ${HUB?`<details><summary>Website connection</summary>
+      <p class="meta">The hub reads the impexautosales.com inventory search. See the README for where to find these three values.</p>
+      <label for="ia">Algolia app ID</label><input id="ia" spellcheck="false" value="${esc(invMeta&&invMeta.app||'')}">
+      <label for="ik">Search-only API key</label><input id="ik" spellcheck="false" placeholder="${invMeta&&invMeta.key?'Saved (leave blank to keep)':''}">
+      <label for="ii">Index name</label><input id="ii" spellcheck="false" value="${esc(invMeta&&invMeta.idx||'')}">
+      <button type="button" class="go" id="invs">Save and pull</button></details>`:''}
+    <div id="invt"></div></div>
+  <div class="card links"><h3>Screen links</h3><p class="meta">${HUB?'Open these on each screen.':'Once the hub is running, these are the links.'} Write each door's link to its NFC sticker.</p>
+    ${[['Desk','#desk'],['Lobby TV','#tv/full'],['Salespeople','#sales'],['Sales board','#board'],...S.m.map((m,i)=>[m.n+"'s door",'#manager/'+(i+1)])].map(([n,h])=>`<div class="rot"><b>${esc(n)}</b><code>${esc(base+h)}</code></div>`).join('')}
+    ${HUB&&invMeta&&invMeta.ip?`<p class="meta">Hub address: ${esc(invMeta.ip)}. If a phone can't open impex-board.local, use this number instead.</p>`:''}</div>
+  <div class="card"><h3>Day and month</h3>
+    <div class="two"><button type="button" class="ghost" id="nday">New day</button><button type="button" class="ghost" id="nmon">New month</button></div>
+    <p class="meta">Both happen on their own after midnight. New day clears lines and today's counts; turn order carries over. New month also zeroes sales units.</p>
+    ${HUB?'':`<label for="spd">Simulator clock</label><select id="spd"><option value="1">Real time</option><option value="30" ${speed===30?'selected':''}>30× fast (1 sec = 30 sec)</option></select>`}
+    <button type="button" class="ghost" id="rall" style="width:100%;margin-top:12px">Reset everything</button></div></div>
+  ${reportsBox()}
+  <button class="ghost" style="margin-top:16px" id="alock">Lock</button>`;
+  $('rper').onchange=e=>{repPeriod=e.target.value;admin()};
+  document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>reports(b.dataset.rep));
+  $('af').addEventListener('input',()=>{adminDirty=true});
+  $('af').onsubmit=e=>{e.preventDefault();
+    const q=s=>[...document.querySelectorAll(s)];
+    const fm=q('[data-f]').map(x=>x.value.trim()),fs=q('[data-fs]').map(x=>x.value),dn=q('[data-d]').map(x=>x.value.trim()),dt=q('[data-dt]').map(x=>x.value);
+    const spn=q('[data-spn]').map(x=>x.value.trim()),spu=q('[data-spu]').map(x=>Math.max(0,parseFloat(x.value)||0));
+    const store=$('store').value.trim()||'Impex Auto Sales',thr=+$('thr').value,op=+$('oh').value,cl=+$('ch').value,np=$('npin').value.trim();
+    const meK=S.sp.findIndex(x=>x.n===P.spme);
+    adminDirty=false;
+    act(()=>{
+      fm.forEach((n,i)=>{if(S.m[i])S.m[i].n=n||'Manager '+(i+1)});fs.forEach((s,i)=>{if(S.m[i])S.m[i].s=s});
+      dn.forEach((n,i)=>{if(S.d[i])S.d[i].n=n||'Desk '+(i+1)});dt.forEach((t,i)=>{if(S.d[i])S.d[i].t=t});
+      spn.forEach((nn,k)=>{const r=S.sp[k];if(!r)return;nn=nn||r.n;
+        if(nn!==r.n){Object.values(S.deals).forEach(d=>{if(d.sp===r.n)d.sp=nn;if(d.sp2===r.n)d.sp2=nn});S.pull.forEach(p=>{if(p.sp===r.n)p.sp=nn});r.n=nn}});
+      spu.forEach((u,k)=>{if(S.sp[k])S.sp[k].u=u});
+      S.store=store;S.thr=thr;S.open=op;S.close=cl;if(np)S.pin=np;addLog('Admin saved names and settings')});
+    if(meK>=0&&S.sp[meK]){P.spme=S.sp[meK].n;saveP()}
+    admin();$('atoast').innerHTML='<div class="toast">Saved.'+(np?' PIN changed.':'')+'</div>'};
+  if($('spd'))$('spd').onchange=()=>{speed=+$('spd').value};
+  document.querySelectorAll('[data-spx]').forEach(b=>b.onclick=()=>{const n=b.dataset.spx;adminDirty=false;act(()=>{const k=S.sp.findIndex(x=>x.n===n);if(k>=0)S.sp.splice(k,1)})});
+  $('spaddb').onclick=()=>{const n=$('spadd').value.trim();if(n&&!S.sp.some(x=>x.n===n)){adminDirty=false;act(()=>{if(!S.sp.some(x=>x.n===n))S.sp.push({n,u:0})})}};
+  $('nday').onclick=()=>act(()=>{clearDay();addLog('New day started by admin')});
+  $('nmon').onclick=()=>act(()=>{clearMonth();addLog('New month started by admin')});
+  $('rall').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){act(()=>{S=fresh();S.day=dayKey(now());S.mon=S.day.slice(0,7)})}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Reset everything'}},5000)}};
+  $('alock').onclick=()=>{unlocked=false;adminDirty=false;admin();fair()};
+  invStatus();
+  $('invf').onchange=async()=>{const f=$('invf').files[0];if(!f)return;
+    const list=normInv(parseCSV(await f.text()));
+    if(!list){invToast('That file has no Stock # column.',1);return}if(!list.length){invToast('No vehicles found in that file.',1);return}
+    const csv=toCSV(list);
+    if(HUB){try{const r=await pinPost('api/inventory',csv,'text/csv');if(!r.ok){invToast('The hub refused the file ('+r.status+').',1);return}}catch(e){invToast('Could not reach the hub.',1);return}}
+    else{try{localStorage.setItem(IKEY,csv)}catch(e){invToast('That file is too big for this browser.',1);return}}
+    await loadInv();invStatus();vinfo();invToast(`Loaded ${list.length} vehicles.`)};
+  const waitInv=async()=>{for(let k=0;k<40;k++){await new Promise(r=>setTimeout(r,3000));await loadInv();invStatus();if(invMeta&&!invMeta.busy)break}
+    invToast(invMeta&&invMeta.err?'The pull did not finish. See the message above.':`Done: ${INV.length} vehicles.`,invMeta&&invMeta.err)};
+  if($('invr'))$('invr').onclick=async()=>{try{const r=await pinPost('api/inventory/refresh','','text/plain');if(!r.ok)throw 0;invToast('Pulling from the website…');waitInv()}catch(e){invToast('Could not reach the hub.',1)}};
+  if($('invs'))$('invs').onclick=async()=>{const b=new URLSearchParams({app:$('ia').value.trim(),key:$('ik').value.trim(),idx:$('ii').value.trim()});
+    try{const r=await pinPost('api/inventory/settings',b.toString(),'application/x-www-form-urlencoded');if(!r.ok)throw 0;invToast('Saved. Pulling from the website…');waitInv()}catch(e){invToast('Could not save to the hub.',1)}};
+}
+
+/* reports: the desk and admin screens keep a deal history on this device and export it as CSV */
+const HKEY='impex-history';let HIST=null,hSnap=null;
+function hLoad(){if(HIST)return HIST;try{HIST=JSON.parse(localStorage.getItem(HKEY)||'[]')}catch(e){HIST=[]}return HIST}
+function hSave(){try{localStorage.setItem(HKEY,JSON.stringify(HIST.slice(-5000)))}catch(e){}}
+function record(){
+  if(!['desk','admin','fairness'].includes(curView))return;
+  hLoad();const t=now(),open={},byId=new Map(HIST.filter(h=>!h.end).map(h=>[h.id+'@'+h.sent,h]));
+  S.m.forEach(m=>m.line.forEach((id,k)=>{const d=S.deals[id];if(d)open[id]={d,mgr:m.n,cur:k===0}}));
+  let changed=false;
+  Object.entries(open).forEach(([id,{d,mgr}])=>{
+    const key=id+'@'+(d.at||0);let h=byId.get(key);
+    if(!h){h={id:+id,sent:d.at||t,day:dayKey(d.at||t),cu:d.cu,sk:d.sk||'',car:d.v||'',type:d.t,firstType:d.t,dl:d.dl||'lot',sp:d.sp||'',sp2:d.sp2||'',desk:d.sm||'',team:d.team||'',mgr,firstMgr:mgr,req:!!d.over,start:d.startAt||0,end:0,out:''};HIST.push(h);byId.set(key,h);changed=true}
+    if(h.type!==d.t){h.type=d.t;changed=true}
+    if(h.mgr!==mgr){h.mgr=mgr;changed=true}
+    if(d.startAt&&h.start!==d.startAt){h.start=d.startAt;changed=true}});
+  if(hSnap)Object.keys(hSnap).forEach(id=>{if(open[id])return;const {d}=hSnap[id];const h=byId.get(id+'@'+(d.at||0));if(!h)return;
+    const done=S.pull.some(p=>p.sk===(d.sk||'')&&p.cu===short(d.cu)&&Math.abs(p.at-t)<600000);
+    const undone=S.log.some(l=>l.includes('undid '+short(d.cu)));
+    if(undone){HIST.splice(HIST.indexOf(h),1)}else{if(d.startAt)h.start=d.startAt;h.end=t;h.out=done?'Delivered':'Left';}changed=true});
+  hSnap=open;if(changed)hSave();
+}
+const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function download(name,rows){const txt=rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+let repPeriod='month';
+function inPeriod(h){const d=new Date(h.sent),n=new Date(now()),k=dayKey(h.sent);
+  if(repPeriod==='today')return k===dayKey(now());
+  if(repPeriod==='week'){const w=new Date(n);w.setHours(0,0,0,0);w.setDate(w.getDate()-((w.getDay()+6)%7));return d>=w}
+  if(repPeriod==='month')return k.slice(0,7)===dayKey(now()).slice(0,7);
+  if(repPeriod==='last'){const l=new Date(n.getFullYear(),n.getMonth()-1,1);return k.slice(0,7)===dayKey(l.getTime()).slice(0,7)}
+  return true}
+const minsOf=h=>h.start&&h.end?Math.round((h.end-h.start)/60000):'';
+const waitOf=h=>h.start&&h.sent?Math.max(0,Math.round((h.start-h.sent)/60000)):'';
+const totalOf=h=>h.end&&h.sent?Math.round((h.end-Math.min(h.sent,h.start||h.sent))/60000):'';
+const avgOf=(r,f)=>{const v=r.map(f).filter(x=>x!=='');return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):''};
+function reports(kind){hLoad();const rows=HIST.filter(inPeriod),tag=repPeriod+'-'+dayKey(now());
+  if(kind==='deals')return download(`impex-deals-${tag}.csv`,[['Date','Sent to finance','Customer','Stock #','Vehicle','Type','Started as','Delivery','Salesperson','Split with','Desk manager','Team','Finance manager','First assigned to','Requested','Called in','Finished','Minutes waiting','Minutes with finance','Total minutes','Outcome']].concat(rows.map(h=>[h.day,clock(h.sent),h.cu,h.sk,h.car,h.type,h.firstType,DL[h.dl]?DL[h.dl].label:h.dl,h.sp,h.sp2,h.desk,h.team,h.mgr,h.firstMgr,h.req?'Yes':'',h.start?clock(h.start):'',h.end?clock(h.end):'',waitOf(h),minsOf(h),totalOf(h),h.out||'In progress'])));
+  if(kind==='managers')return download(`impex-finance-managers-${tag}.csv`,[['Finance manager','Cash','Finance','Total','Delivered','Left','Switched type','Requested','Average minutes waiting','Average minutes with finance','Average total minutes','Cash this month (board)','Finance this month (board)','Owed cash turns','Owed finance turns']].concat(S.m.map((m,i)=>{const r=rows.filter(h=>h.mgr===m.n),dm=r.filter(h=>minsOf(h)!=='');
+    return [m.n,r.filter(h=>h.type==='cash').length,r.filter(h=>h.type==='finance').length,r.length,r.filter(h=>h.out==='Delivered').length,r.filter(h=>h.out==='Left').length,r.filter(h=>h.type!==h.firstType).length,r.filter(h=>h.req).length,avgOf(r,waitOf),avgOf(r,minsOf),avgOf(r,totalOf),m.mc,m.mf,S.owed.cash[i]||0,S.owed.finance[i]||0]})));
+  if(kind==='sales')return download(`impex-salespeople-${tag}.csv`,[['Salesperson','Deals sent to finance','Delivered','Cash','Finance','Home delivery','Express pickup','Units this month (board)']].concat(S.sp.map(x=>{const r=rows.filter(h=>h.sp===x.n||h.sp2===x.n);
+    return [x.n,r.length,r.filter(h=>h.out==='Delivered').length,r.filter(h=>h.type==='cash').length,r.filter(h=>h.type==='finance').length,r.filter(h=>h.dl==='home').length,r.filter(h=>h.dl==='express').length,Math.round(x.u*10)/10]})));
+  if(kind==='daily'){const days=[...new Set(rows.map(h=>h.day))].sort();return download(`impex-daily-${tag}.csv`,[['Date','Deals','Cash','Finance','Delivered','Left','On the lot','Express pickup','Home delivery','Average minutes waiting','Average minutes with finance','Average total minutes','Longest wait']].concat(days.map(k=>{const r=rows.filter(h=>h.day===k),dm=r.filter(h=>minsOf(h)!=='');
+    return [k,r.length,r.filter(h=>h.type==='cash').length,r.filter(h=>h.type==='finance').length,r.filter(h=>h.out==='Delivered').length,r.filter(h=>h.out==='Left').length,r.filter(h=>h.dl==='lot').length,r.filter(h=>h.dl==='express').length,r.filter(h=>h.dl==='home').length,avgOf(r,waitOf),avgOf(r,minsOf),avgOf(r,totalOf),Math.max(0,...r.map(waitOf).filter(x=>x!==''))]})))}
+}
+function reportsBox(){hLoad();const n=HIST.filter(inPeriod).length,first=HIST.length?dayKey(HIST[0].sent):'';
+  const opt=(v,l)=>`<option value="${v}" ${repPeriod===v?'selected':''}>${l}</option>`;
+  return `<div class="card" style="margin-top:16px"><h3>Reports</h3>
+  <label for="rper">Period</label><select id="rper">${opt('today','Today')}${opt('week','This week')}${opt('month','This month')}${opt('last','Last month')}${opt('all','Everything saved')}</select>
+  <div class="meta">${n} deal${n===1?'':'s'} in this period${first?` · history on this device since ${first}`:''}. Files open in Excel or Google Sheets.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+  <button type="button" class="ghost" data-rep="deals">Every deal</button><button type="button" class="ghost" data-rep="managers">Finance managers</button>
+  <button type="button" class="ghost" data-rep="sales">Salespeople</button><button type="button" class="ghost" data-rep="daily">Day by day</button></div>
+  <div class="meta" style="margin-top:8px">The desk tablet keeps the history, so leave it on the desk page during the day. Export at least once a month as a backup.</div></div>`}
+
+/* manager */
+function done(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const d=S.deals[id];if(!d)return;
+  if(d.startAt&&now()-d.startAt>120000){S.durs.push(now()-d.startAt);S.durs=S.durs.slice(-20)}
+  S.celeb={name:tvName(d),car:tvCar(d),dl:d.dl||'lot',at:rt()};addLog(`${m.n} finished ${short(d.cu)}`);
+  const sps=d.sp2?[d.sp,d.sp2]:[d.sp];sps.forEach(n=>{const r=S.sp.find(x=>x.n===n);if(r)r.u+=1/sps.length;S.pull.unshift({sp:n,cu:short(d.cu),mgr:m.n,sk:d.sk,v:d.v||'',dl:d.dl||'lot',at:now()})});
+  S.pull=S.pull.filter(x=>!x.ok||now()-x.at<3600000).slice(0,20);delete S.deals[id];
+  if(m.line.length)call(i)}
+function setStatus(i,s){S.m[i].s=s;addLog(`${S.m[i].n} ${s==='in'?'back in':s==='lunch'?'at lunch':'out for the day'}`)}
+function flip(i,id){const m=S.m[i],d=S.deals[id];if(!d||m.line[0]!==id)return;
+  const was=d.t;if(d.t==='cash'){d.t='finance';m.c--;m.mc--;m.f++;m.mf++}else{d.t='cash';m.f--;m.mf--;m.c++;m.mc++}
+  credit(was,i,-1);credit(d.t,i,1);
+  addLog(`${short(d.cu)} switched to ${d.t} (stays with ${m.n}, rotation evened out)`)}
+function cnt(m,t,k){if(t==='cash'){m.c+=k;m.mc+=k}else{m.f+=k;m.mf+=k}}
+function left(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const d=S.deals[id];if(!d)return;
+  cnt(m,d.t,-1);credit(d.t,i,-1);delete S.deals[id];
+  addLog(`${short(d.cu)} left / deal fell apart with ${m.n} · ${m.n} gets the next ${d.t} deal`);
+  if(m.line.length)call(i)}
+function place(id,from,to,why,byRotation){const d=S.deals[id],a=S.m[from],b=S.m[to];
+  a.line=a.line.filter(x=>x!==id);cnt(a,d.t,-1);b.line.push(id);cnt(b,d.t,1);b.flash=rt();
+  credit(d.t,from,-1);if(!byRotation)credit(d.t,to,1);
+  if(b.line.length===1)call(to);if(a.line.length&&!S.deals[a.line[0]].startAt)call(from);addLog(why)}
+function handoff(i){const m=S.m[i],rest=m.line.slice(1),keep=m.s;m.s='handoff';
+  let moved=0;rest.forEach(id=>{const d=S.deals[id],j=pick(d.t,true);if(j>=0){place(id,i,j,`${short(d.cu)} handed off from ${m.n} to ${S.m[j].n}`,true);moved++}});
+  m.s=keep;return moved}
+function lines(){
+  if($('lines').contains(document.activeElement))return;
+  const open=new Set([...document.querySelectorAll('#lines details[open]')].map(x=>x.dataset.id));
+  const all=[];S.m.forEach((m,i)=>m.line.forEach((id,k)=>{if(S.deals[id])all.push({d:S.deals[id],i,k})}));
+  $('lines').innerHTML=all.length?all.map(({d,i,k})=>`<details class="ln" data-id="${d.id}" ${open.has(String(d.id))?'open':''}><summary><span><b>${esc(d.cu)}</b> <span class="meta">· ${d.t} · ${esc(d.sk)}${d.v?' · '+esc(d.v):''}</span></span><span class="meta">${esc(S.m[i].n)} · ${k?'#'+(k+1)+' in line':'with them now'}</span></summary>
+    <div class="body"><div class="meta">Sales: ${esc(d.sp)}${d.sp2?' + '+esc(d.sp2):''} · Desk: ${esc(d.sm)}</div>
+    <div class="two"><div><label for="ec${d.id}">Customer</label><input id="ec${d.id}" value="${esc(d.cu)}"></div><div><label for="es${d.id}">Stock #</label><input id="es${d.id}" value="${esc(d.sk)}" autocapitalize="characters"></div></div>
+    <label for="mv${d.id}">Move to</label><select id="mv${d.id}">${S.m.map((m,j)=>`<option value="${j}" ${j===i?'selected':''}>${esc(m.n)}${avail(j)?'':' (away)'}</option>`).join('')}</select>
+    <div class="two" style="margin-top:10px"><button type="button" class="go" style="margin:0" data-sv="${d.id}">Save</button><button type="button" class="ghost" data-rm="${d.id}">Remove</button></div></div></details>`).join(''):'<p class="meta">No one is in finance right now.</p>';
+  document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const id=+b.dataset.sv,cu=$('ec'+id).value.trim(),sk=$('es'+id).value.trim().toUpperCase(),to=+$('mv'+id).value;
+    b.blur();act(()=>{const d=S.deals[id],i=S.m.findIndex(m=>m.line.includes(id));if(!d||i<0)return;
+      d.cu=cu||d.cu;if(sk&&sk!==d.sk){d.sk=sk;const v=IMAP.get(sk);d.v=v?vtxt(v):'';d.vn=v?[v.y,v.mk,v.md].filter(Boolean).join(' '):''}
+      if(to!==i){place(id,i,to,`Desk moved ${short(d.cu)} from ${S.m[i].n} to ${S.m[to].n}`);S.over.unshift(`${clock(now())} · Desk moved ${short(d.cu)} (${d.t}) from ${S.m[i].n} to ${S.m[to].n}`)}
+      else addLog(`Desk edited ${short(d.cu)}`)})});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm;b.blur();
+    act(()=>{const i=S.m.findIndex(m=>m.line.includes(id)),d=S.deals[id];if(i<0||!d)return;const m=S.m[i],wasCur=m.line[0]===id;
+      m.line=m.line.filter(x=>x!==id);cnt(m,d.t,-1);delete S.deals[id];addLog(`Desk removed ${short(d.cu)} from ${m.n}`);if(wasCur&&m.line.length)call(i)})});
+}
+function dense(){const us=[...new Set(S.sp.map(x=>x.u))].sort((a,b)=>b-a);return n=>us.indexOf(n)+1}
+const fu=u=>Number.isInteger(u)?String(u):u.toFixed(1);
+let seenPull=null;
+function sales(){
+  const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));
+  if(document.activeElement!==$('spme'))$('spme').innerHTML='<option value="">Pick your name</option>'+sorted.map(n=>`<option>${esc(n)}</option>`).join('');
+  $('spme').value=sorted.includes(P.spme)?P.spme:'';const me=$('spme').value;
+  if(!me){$('spview').innerHTML='<p class="meta" style="margin-top:14px">Your customers, their place in line and your units will show here.</p>';return}
+  const r=S.sp.find(x=>x.n===me)||{u:0},rk=dense()(r.u),t=now();
+  const mine=[];S.m.forEach(m=>m.line.forEach((id,k)=>{const d=S.deals[id];if(d&&(d.sp===me||d.sp2===me))mine.push({d,m,k})}));
+  const pulls=S.pull.filter(p=>p.sp===me&&!p.ok);
+  {const k=pulls.map(p=>p.at);if(seenPull&&seenPull.me===me&&curView==='sales'&&k.some(x=>!seenPull.k.includes(x)))ping('pull',[400,150,400]);seenPull={me,k}}
+  $('spview').innerHTML=`<div class="meta" style="margin-top:12px">Month: <b>${fu(r.u)} units</b> · rank ${rk} of ${S.sp.length}</div>
+  ${S.pull.filter(p=>p.sp===me&&p.ok&&p.by&&p.by!==me&&now()-p.at<900000).map(p=>`<div class="meta" style="margin-top:10px">${esc(p.by)} is on it: ${esc(p.cu)}'s car.</div>`).join('')}
+  ${pulls.map(p=>`<div class="pull"><span>${esc(p.cu)} is done with ${esc(p.mgr)}. ${DL[p.dl||'lot'].sp} <span style="font-weight:500">(${p.v?esc(p.v)+' · ':''}${esc(p.sk)})</span></span><button class="sm" data-ok="${p.at}">On it</button></div>`).join('')}
+  ${mine.length?mine.map(({d,m,k})=>`<div class="cust"><b>${esc(d.cu)}</b><div class="meta">${k?`Waiting for ${esc(m.n)} · #${k+1} in line · ${mins(t-d.at)} min`:`With ${esc(m.n)} now · ${mins(t-(d.startAt||d.at))} min`} · ${d.t} · ${esc(d.sk)}${d.v?' · '+esc(d.v):''}${d.sp2?` · split with ${esc(d.sp===me?d.sp2:d.sp)}`:''}</div></div>`).join(''):'<p class="meta" style="margin-top:14px">None of your customers are in finance right now.</p>'}`;
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const at=+b.dataset.ok,mine=S.pull.find(p=>p.at===at&&p.sp===me);act(()=>{S.pull.forEach(p=>{if(Math.abs(p.at-at)<50&&mine&&p.cu===mine.cu&&p.sk===mine.sk){p.ok=1;p.by=me}})})});
+}
+function board(){
+  const rk=dense(),list=S.sp.slice().sort((a,b)=>b.u-a.u||a.n.localeCompare(b.n)),tot=S.sp.reduce((a,x)=>a+x.u,0);
+  $('board').innerHTML=`<h2>Sales board</h2><p class="note">Month-to-date units. Updates when finance taps Deal done; split deals count half to each. For the sales floor, not the customer TV.</p>
+  <div class="card"><div class="meta" style="margin-bottom:8px">${fu(tot)} units · ${S.sp.length} salespeople</div><div class="cols3">
+  ${list.map(x=>`<div class="rank ${rk(x.u)<=3&&x.u>0?'top':''} ${x.n===P.spme?'me':''}"><span class="r">${rk(x.u)}</span><span>${esc(x.n)}</span><span class="u">${fu(x.u)}</span></div>`).join('')}</div></div>`;
+}
+let seenLine=null;
+function phone(){
+  if(P.me>=S.m.length)P.me=0;
+  {const key=P.me+':'+S.m[P.me].line.join(',');const ids=S.m[P.me].line;
+   if(seenLine&&seenLine.me===P.me&&curView==='manager'){const fresh=ids.filter(x=>!seenLine.ids.includes(x));if(fresh.length)ping(ids[0]===fresh[0]?'call':'deal',[300,120,300])}
+   seenLine={me:P.me,ids:ids.slice()}}
+  $('taps').hidden=doorLocked;
+  $('mnote').textContent=doorLocked?'This phone is set to this door. Bookmark it or tap the door sticker any time.':'Each door has an NFC sticker. A manager taps it with their phone and their page opens. Pick a door below.';
+  $('taps').innerHTML=S.m.map((m,i)=>`<button class="${i===P.me?'go':'ghost'}" data-i="${i}">${esc(m.n)}'s door</button>`).join('');
+  document.querySelectorAll('#taps button').forEach(b=>b.onclick=()=>{P.me=+b.dataset.i;saveP();phone()});
+  const i=P.me,m=S.m[i],cid=m.line[0],cur=S.deals[cid],rest=m.line.slice(1).map(id=>S.deals[id]).filter(Boolean),t=now();
+  let h=`<div class="meta">${esc(m.n)} · today: cash ${m.c}, finance ${m.f}</div>`;
+  if(m.s!=='in')h+=`<div class="now" style="margin-top:14px">${m.s==='lunch'?'At lunch':'Out today'}</div><p class="meta">You're skipped in both rotations until you're back.</p><button class="big go" data-a="in">I'm back</button>`;
+  else if(cur)h+=`<div class="meta" style="margin-top:14px">With you now · ${mins(t-(cur.startAt||cur.at))} min</div><div class="now">${esc(cur.cu)}</div>
+    <div class="meta">${cur.t==='cash'?'Cash':'Finance'} · Stock ${esc(cur.sk)}${cur.v?'<br>'+esc(cur.v):''}<br>Sales: ${esc(cur.sp)}${cur.sp2?' + '+esc(cur.sp2):''} · Desk: ${esc(cur.sm)} (Team ${cur.team})${cur.hide?'<br>Name hidden on TV':''}<br>Delivery: ${DL[cur.dl||'lot'].label}</div>
+    <button class="big done" data-a="done">Deal done</button>
+    <button class="ghost sm" style="margin-top:8px;width:100%" data-a="left">Customer left / deal fell apart</button>
+    <button class="ghost sm" style="margin-top:8px;width:100%" data-a="flip">Customer switched to ${cur.t==='cash'?'finance':'cash'}</button>`;
+  else h+=`<div class="now" style="margin-top:14px">Open</div><p class="meta">No one waiting. You'll get the next deal when it's your turn.</p>`;
+  if(m.s==='in'&&rest.length)h+=`<div class="meta" style="margin-top:16px">Waiting</div><ol class="line">${rest.map(d=>`<li>${esc(d.cu)} <span class="meta">· ${d.t} · ${esc(d.sk)} · ${mins(t-d.at)} min</span></li>`).join('')}</ol>`;
+  if(m.s==='in')h+=`<button class="ghost big" style="font-size:16px;min-height:48px" data-a="desk">Need the desk</button>
+    ${rest.length?'<button class="ghost" style="width:100%;margin-top:8px" data-a="hand">Hand off my waiting customers</button>':''}
+    ${m.line.length?'<p class="meta">Lunch and Out unlock when your line is empty. The desk can move your current customer.</p>':'<div class="two" style="margin-top:10px"><button class="ghost" data-a="lunch">Lunch</button><button class="ghost" data-a="off">Out today</button></div>'}`;
+  if($('phone').dataset.h===h)return;$('phone').dataset.h=h; // don't rebuild buttons under someone's thumb
+  $('phone').innerHTML=h;
+  document.querySelectorAll('#phone [data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+    if((a==='done'||a==='left')&&!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');const t0=b.textContent;b.textContent=a==='done'?'Tap again to finish '+short(cur.cu):'Tap again: customer left';
+      setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.classList.remove('sure');b.textContent=t0}},4000);return}
+    if(a==='done')act(()=>done(i,cid));else if(a==='flip')act(()=>flip(i,cid));else if(a==='left')act(()=>left(i,cid));
+    else if(a==='hand'){let n=0;act(()=>{n=handoff(i)});if(!n)b.textContent='No one else is in to take them'}
+    else if(a==='desk'){act(()=>{S.alerts.push({mgr:m.n,at:now()});addLog(`${m.n} asked for the desk`)});const nb=document.querySelector('#phone [data-a=desk]');if(nb)nb.textContent='Desk notified'}
+    else act(()=>setStatus(i,a))});
+}
+
+/* tv */
+function avgDur(){return S.durs.length?S.durs.reduce((a,b)=>a+b,0)/S.durs.length:25*60000}
+function tv(){
+  const t=now(),avg=avgDur(),busy=S.m.some(m=>m.line.length);
+  if(S.call&&S.call.at!==lastCall){const first=lastCall===undefined;lastCall=S.call.at;if(!first&&rt()-S.call.at<15000&&(curView==='tv'||!HUB))chime()}
+  else if(!S.call&&lastCall===undefined)lastCall=null;
+  const ca=S.celeb&&S.celeb.at;if(ca!==lastCeleb){const first=lastCeleb===undefined;lastCeleb=ca;if(!first&&ca&&rt()-ca<20000&&(curView==='tv'||!HUB))ping('celeb')}
+  let h=`<div class="tvh"><span class="l" style="color:#fff;font-size:inherit;font-weight:800">${busy?`<img src="${LOGO}" alt="">Your finance specialist`:''}</span> <span>${clock(t)}</span></div>`;
+  const tags=TAGS,ti=Math.floor(Date.now()/7000)%tags.length;
+  if(!busy)h+=`<div class="idle"><img src="${LOGO}" alt="${esc(S.store)}"><b>Welcome to ${esc(S.store)}</b><div class="lane"></div><div class="tag" data-ti="${ti}">${tags[ti]}</div><span>${isOpen()?'Your finance specialist will appear here.':`Thanks for visiting. Sales opens at ${hr(S.open)} · 336-271-5987`}</span></div>`;
+  else h+=`<div class="cols">`+S.m.map(m=>{
+    const ds=m.line.map(id=>S.deals[id]).filter(Boolean);
+    if(!ds.length)return `<div class="col"><h4>${esc(m.n)}</h4><div class="away">${m.s==='in'?'Ready':'Not available'}</div></div>`;
+    const left=Math.max(5*60000,avg-(t-(ds[0].startAt||ds[0].at)));
+    return `<div class="col"><h4>${esc(m.n)}</h4><div class="serve">Now serving</div><div class="cn cur">${esc(tvName(ds[0]))}</div>${tvCar(ds[0])?`<div class="cv">${esc(tvCar(ds[0]))}</div>`:''}`+
+      (ds.length>1?`<div class="serve">Up next</div>`+ds.slice(1).map((d,k)=>`<div class="cn">${esc(tvName(d))}</div><div class="eta">${k===0?'Next up':'#'+(k+1)+' in line'}</div>`).join(''):'')+`</div>`}).join('')+`</div><div class="tick">${tags[ti]}</div>`;
+  if(S.call&&rt()-S.call.at<15000)h+=`<div class="callbar">${esc(S.call.name)}, ${esc(S.call.mgr)} is ready for you</div>`;
+  if(S.celeb&&rt()-S.celeb.at<20000){
+    const cols=['#f8d43b','#ffffff','#3f8ee0','#f8d43b','#ffffff'];
+    h+=`<div class="celeb">${Array.from({length:28},(_,k)=>`<i class="conf" style="left:${(k*37)%100}%;background:${cols[k%5]};animation-delay:${(k%7)*.45}s"></i>`).join('')}<b>Congratulations, ${esc(S.celeb.name)}!</b>${S.celeb.car?`<span style="color:#f8d43b;font-weight:800;font-size:clamp(16px,2.6vw,34px)">Enjoy your ${esc(S.celeb.car)}</span>`:''}<span>Welcome to the Impex family. ${DL[S.celeb.dl||'lot'].tv}<br>Your 7-Day Money Back Guarantee starts today.</span></div>`}
+  if(h!==lastTv){$('tv').innerHTML=h;lastTv=h}
+}
+
+/* doors */
+function doors(){
+  const t=now();
+  const dh=S.m.map(m=>{
+    const ds=m.line.map(id=>S.deals[id]).filter(Boolean),waits=ds.slice(1).map(d=>t-d.at),late=waits.some(w=>w>S.thr*60000);
+    const col=m.s!=='in'&&!ds.length?'#777':late?'#ff3b30':ds.length?'#f5a623':'#2ee66b';
+    const top=m.s!=='in'&&!ds.length?(m.s==='lunch'?'LUNCH':'OUT'):late?'WAIT '+mins(Math.max(...waits))+'M':ds.length?'WITH CUSTOMER':'OPEN';
+    const nm=d=>tvName(d).toUpperCase();
+    const third=ds.length>1?'NEXT '+nm(ds[1])+(ds.length>2?' +'+(ds.length-2):''):ds.length?nm(ds[0]):'';
+    return `<div class="door"><div class="plate">${esc(m.n)} · Finance</div>
+    <div class="panel ${rt()-m.flash<3000?'flash':''} ${isOpen()?'':'dim'}">
+      <div class="led" style="color:${col}">${esc(m.n.toUpperCase())}</div>
+      <div class="led" style="color:#fff">${esc(top)}</div>
+      <div class="led" style="color:#f8d43b">${esc(third)}</div>
+      <div class="st" style="background:${col}"></div></div></div>`}).join('');
+  if(dh!==lastDoors){$('doors').innerHTML=dh;lastDoors=dh}
+}
+
+/* fairness */
+function fair(){
+  if(!unlocked)return lockBox('fair','Fairness',()=>{fair();admin()});
+  const max=Math.max(1,...S.m.map(m=>m.mc+m.mf));
+  $('fair').innerHTML=`<h2>Fairness</h2><p class="note">Turn order carries over day to day, so judge by month to date.</p>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Finance manager</th><th>Cash today</th><th>Fin today</th><th>Cash month</th><th>Fin month</th><th>Month total</th><th></th></tr></thead><tbody>
+  ${S.m.map(m=>`<tr><td><b>${esc(m.n)}</b></td><td>${m.c}</td><td>${m.f}</td><td>${m.mc}</td><td>${m.mf}</td><td>${m.mc+m.mf}</td><td><div class="barw"><i style="width:${(m.mc+m.mf)/max*100}%"></i></div></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="grid" style="margin-top:16px">
+  <div class="card"><h3>Deals by desk team</h3>${['A','B'].map(t=>`<div class="rot"><b>Team ${t}</b><span class="meta">${S.d.filter(d=>d.t===t).map(d=>esc(d.n)).join(', ')}</span><span><span class="pill pc">Today ${S.team[t].t}</span> <span class="pill pf">Month ${S.team[t].mo}</span></span></div>`).join('')}</div>
+  <div class="card"><h3>Overrides</h3><div class="log">${S.over.length?S.over.map(o=>`<div>${esc(o)}</div>`).join(''):'No overrides this month.'}</div></div></div>
+  <button class="ghost" style="margin-top:16px" id="lock">Lock</button>`;
+  $('lock').onclick=()=>{unlocked=false;fair();admin()};
+}
+
+$('spme').onchange=()=>{P.spme=$('spme').value;saveP();sales();board()};
+const views=['desk','manager','tv','sales','board','fairness','admin'];
+function route(){const h=location.hash.slice(1).split('/'),v=views.includes(h[0])?h[0]:'desk';curView=v;
+  doorLocked=false;if(v==='manager'&&h[1]){const n=+h[1]-1;if(n>=0&&n<S.m.length){P.me=n;saveP();doorLocked=true}}
+  document.body.classList.toggle('kiosk',v==='tv'&&h[1]==='full');
+  views.forEach(x=>$('s-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  events();phone();sndBtn();keepAwake()}
+document.addEventListener('click',()=>{if(document.body.classList.contains('kiosk')&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
+function render(){try{record()}catch(e){console.error(e)}rots();lines();phone();sales();board();tv();fair();
+  if(!adminDirty&&(!unlocked||!document.activeElement||!$('admin').contains(document.activeElement)))admin()}
+window.addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(HUB){pull();events()}}});
+let last=Date.now(),ticks=0;
+async function boot(){
+  if(location.protocol.startsWith('http')){try{const r=await fetch('api/state',{cache:'no-store'});HUB=r.ok&&(r.headers.get('content-type')||'').includes('json')}catch(e){}}
+  setConn(true);
+  if(HUB){await pull();startEvents()}
+  await loadInv();route();render();roll();
+  setInterval(()=>{const r=Date.now();if(!HUB){S.off+=(speed-1)*(r-last);if(speed>1)saveLocal()}last=r;tv();
+    if(++ticks%30===0){roll();phone();sales();if(!$('lines').contains(document.activeElement))lines()}
+    if(HUB&&ticks%600===0)loadInv();if(HUB&&ticks%120===5)checkBuild();if(newBuild&&ticks%5===0)tryReload()},1000);
+}
+boot();
+}
+</script>
+</body></html>
