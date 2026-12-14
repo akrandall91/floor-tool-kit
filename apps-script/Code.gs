@@ -233,7 +233,7 @@ function writeInv_(csv, src, err) {
   props_().setProperty('invV', String(Date.now()));
 }
 
-// Pulls the vehicle list from the dealer website's Algolia search (same settings the ESP32 used).
+// Pulls the vehicle list from the dealer website's Algolia search.
 function pullWebsite_() {
   const app = props_().getProperty('algApp'), key = props_().getProperty('algKey'), idx = props_().getProperty('algIdx');
   if (!app || !key || !idx) { writeInv_('', 'website', 'Website connection is not set up (app ID, key and index).'); return; }

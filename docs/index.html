@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="build" content="dev"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1433">
 <title>Impex Floor Tool Kit</title>
 <link rel="icon" href="logo.png">
@@ -401,6 +401,7 @@ body.spt .sptab{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;m
 <section class="v" id="s-admin"><div class="wrap" id="admin"></div></section>
 <section class="v" id="s-demo"><div class="wrap" id="demo"></div></section>
 <div id="demotag" hidden></div>
+<p class="note" id="wait" role="status" style="padding:24px;text-align:center">Connecting to the board…</p>
 <div id="pop"></div>
 <script>
 {
@@ -484,44 +485,33 @@ async function keepAwake(){if(!('wakeLock' in navigator)||document.visibilitySta
   const want=['tv','manager','desk','board','office'].includes(curView);
   try{if(want&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!want&&wake){wake.release();wake=null}}catch(e){}}
 
-/* new page on the hub: reload by itself when nobody is typing */
-const BUILD=(document.querySelector('meta[name=build]')||{}).content||'';
+/* new version on GitHub Pages: reload by itself when nobody is typing */
+const PAGE_AT=Date.parse(document.lastModified);
 let newBuild=false;
-async function checkBuild(){if(!HUB||!BUILD||BUILD==='dev')return;
-  try{const r=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();
-    const m=t.match(/<meta name="build" content="([^"]*)"/);if(m&&m[1]!==BUILD)newBuild=true}catch(e){}
+async function checkBuild(){
+  try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});if(r.ok&&Date.parse(r.headers.get('Last-Modified'))>PAGE_AT+1000)newBuild=true}catch(e){}
   tryReload()}
 function tryReload(){if(!newBuild||pend.length||inflight)return;const a=document.activeElement;
   if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.value)return;newBuild=false;
   fetch(location.pathname,{cache:'reload'}).catch(()=>{}).finally(()=>location.reload())}
 
-/* sync with the ESP32 hub (falls back to this-device-only simulator) */
-let HUB=false,V=0,remoteV=0,skew=0,pend=[],inflight=false,connOk=true;
-/* Website version: the board lives in a Google Sheet, reached through a Google Apps Script web app.
-   Each device is connected once by opening a setup link (?c=...). Admin > Screen links gives links that already carry it. */
+let V=0,remoteV=0,skew=0,pend=[],inflight=false,connOk=true;
+/* The board lives in a Google Sheet, reached through a Google Apps Script web app.
+   Each device is connected once by opening a setup link (?c=...). Admin > Screen links gives links that already carry it.
+   Without a setup link (WEB is null) the page is in practice mode: everything stays in this browser. */
 const WKEY='impex-web',WQ=new URLSearchParams(location.search);
 let WEB=null;try{WEB=JSON.parse(localStorage.getItem(WKEY)||'null')}catch(e){}
 if(WQ.get('c')){try{const c=JSON.parse(atob(WQ.get('c').replace(/-/g,'+').replace(/_/g,'/')));if(c&&c.u&&c.k){WEB=c;localStorage.setItem(WKEY,JSON.stringify(c))}}catch(e){}
   WQ.delete('c');history.replaceState(null,'',location.pathname+(WQ.toString()?'?'+WQ:'')+location.hash)}
 const webLink=()=>WEB?'?c='+btoa(JSON.stringify(WEB)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';
-async function hubFetch(url,init){
-  if(!WEB)return fetch(url,init);
-  init=init||{};const u=new URL(url,'http://x/'),path=u.pathname.slice(1),method=(init.method||'GET').toUpperCase();
-  let a=path.replace(/^api\//,'');if(path==='inventory.csv')a='inv';else if(a==='inventory/status')a='invstatus';
-  const q={k:WEB.k,a};let r;
-  if(method==='GET')r=await fetch(WEB.u+'?'+new URLSearchParams(q),{cache:'no-store'});
-  else{const h=init.headers||{},body=Object.assign({},q);if(h['X-Pin'])body.pin=h['X-Pin'];
-    if(a==='state'){body.base=+u.searchParams.get('base')||0;body.s=JSON.parse(init.body)}
-    else if(a==='inventory')body.csv=init.body;
-    else if(a==='inventory/settings')Object.assign(body,Object.fromEntries(new URLSearchParams(init.body)));
-    r=await fetch(WEB.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})}
-  if(!r.ok)return new Response('',{status:r.status});
-  const j=await r.json(),st=j.status||200;delete j.status;
-  if(a==='inv')return new Response(j.csv||'',{status:st,headers:{'Content-Type':'text/csv'}});
-  const hd={'Content-Type':'application/json'};if(j.now)hd['X-Now']=String(j.now);
-  return new Response(JSON.stringify(j),{status:st,headers:hd})}
-const rt=()=>Date.now()+(HUB?skew:0);
-const now=()=>HUB?rt():Date.now()+S.off;
+/* one call to the Apps Script: a = action, body = what to save (leave out to read). The answer carries its own status. */
+async function api(a,body){
+  const q={k:WEB.k,a};
+  const r=body?await fetch(WEB.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,...q})})
+    :await fetch(WEB.u+'?'+new URLSearchParams(q),{cache:'no-store'});
+  return r.ok?r.json():{status:r.status}}
+const rt=()=>Date.now()+(WEB?skew:0);
+const now=()=>WEB?rt():Date.now()+S.off;
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function trim(hard){const n=hard?12:30;if(S.log.length>n)S.log.length=n;if(S.over.length>(hard?10:30))S.over.length=hard?10:30;if(S.pull.length>(hard?8:20))S.pull.length=hard?8:20;
   if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);
@@ -529,16 +519,16 @@ function trim(hard){const n=hard?12:30;if(S.log.length>n)S.log.length=n;if(S.ove
 function act(fn){
   try{fn()}catch(e){console.error(e)}
   trim(false);
-  if(!HUB){saveLocal();render();return}
+  if(!WEB){saveLocal();render();return}
   pend.push(fn);render();flush();
 }
 let trimmed=0;
 async function flush(){
   if(inflight||!pend.length)return;inflight=true;const n=pend.length;
   try{
-    const r=await hubFetch('api/state?base='+V,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});
-    if(r.ok){V=(await r.json()).v;pend.splice(0,n);setConn(true);trimmed=0}
-    else if(r.status===409){const j=await r.json();V=j.v;S=migrate(j.s);pend.forEach(f=>{try{f()}catch(e){console.error(e)}});trim(false);setConn(true);render();inflight=false;setTimeout(flush,60+Math.random()*240);return}
+    const r=await api('state',{base:V,s:S});
+    if(r.status===200){V=r.v;pend.splice(0,n);setConn(true);trimmed=0}
+    else if(r.status===409){V=r.v;S=migrate(r.s);pend.forEach(f=>{try{f()}catch(e){console.error(e)}});trim(false);setConn(true);render();inflight=false;setTimeout(flush,60+Math.random()*240);return}
     else if(r.status===413){inflight=false;if(trimmed<1){trimmed++;trim(true);setTimeout(flush,200);return} // too big: drop old history lists, then try again
       pend=[];trimmed=0;deskToast('The board is too full to save. Ask the admin to start a new day.',1);pull();return}
     else{inflight=false;setConn(false);setTimeout(flush,800+Math.random()*1500);return}
@@ -547,51 +537,42 @@ async function flush(){
 }
 async function pull(){
   if(inflight||pend.length)return;
-  try{const t0=Date.now(),r=await hubFetch('api/state',{cache:'no-store'}),t1=Date.now();if(!r.ok)throw 0;
-    const x=+r.headers.get('X-Now');if(x)skew=x-(t0+t1)/2;const j=await r.json();
+  try{const t0=Date.now(),j=await api('state'),t1=Date.now();
+    if(j.status===403&&$('wait'))$('wait').textContent='This screen’s setup link no longer works. Open a new one from Admin > Screen links.';
+    if(j.status!==200)throw 0;
+    if(j.now)skew=j.now-(t0+t1)/2;
     if(inflight||pend.length)return;
     V=j.v;remoteV=Math.max(remoteV,V);setConn(true);
     if(j.s){S=migrate(j.s);render()}else{if(Array.isArray(j.seed)&&j.seed.length)S.sp=j.seed.map(([n,u])=>spRow(n,+u||0));clearDay();act(()=>{})}
+    loaded();
   }catch(e){setConn(false);clearTimeout(retryT);retryT=setTimeout(pull,1500+Math.random()*3000)}
 }
-let retryT=0;
-/* Live updates. The hub holds about 15 connections, so only the desk, manager phones and the TV keep one open.
-   Salespeople with nobody in finance check every 10 seconds instead of 5, so 30+ tablets stay light on the hub.
-   Everything else checks a tiny version number every 5 seconds. */
+let retryT=0,loaded;
+const firstLoad=new Promise(r=>{loaded=r});
+/* Live updates: each screen checks a tiny version number and loads the board only when it changed.
+   Desk, finance phones and TVs check every 3 s; other screens 6 s; salespeople with nobody in finance 12 s; hidden pages not at all. */
 const LIVE=['desk','manager','tv'];
-let es=null,esFull=0,lastInv=0;
-function events(){
-  const want=HUB&&!WEB&&LIVE.includes(curView)&&Date.now()>esFull;
-  if(want&&!es){try{es=new EventSource('events');
-    es.addEventListener('v',e=>{remoteV=+e.data;if(remoteV>V)setTimeout(pull,['desk','manager'].includes(curView)?0:Math.random()*900)});
-    es.addEventListener('inv',()=>loadInv().then(()=>{vinfo();invStatus()}));
-    es.addEventListener('full',()=>{esFull=Date.now()+120000;if(es){es.close();es=null}});
-    es.onopen=()=>setConn(true);
-    es.onerror=()=>{if(es&&es.readyState===2){es.close();es=null;setConn(false)}}}catch(e){es=null}}
-  else if(!want&&es){es.close();es=null}
-}
+let lastInv=0;
 let pollN=0;
 async function poll(){
-  if(!HUB||(es&&es.readyState===1)||inflight||pend.length||document.visibilityState==='hidden')return;
+  if(inflight||pend.length||document.visibilityState==='hidden')return;
   const idleSales=curView==='sales'&&!(P.spme&&(myDeals(P.spme).length||S.pull.some(p=>p.sp===P.spme&&!p.ok)));pollN++;
-  if(WEB){const waiting=curView==='guests'&&!!P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok);if(!LIVE.includes(curView)&&!waiting&&pollN%(idleSales?4:2))return} // website: desk, finance phones, TVs every 3 s; others 6 s; idle salespeople 12 s
-  else if(idleSales&&pollN%2)return;
-  try{const r=await hubFetch('api/v',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();setConn(true);remoteV=Math.max(remoteV,+j.v||0);
+  const waiting=curView==='guests'&&!!P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok);if(!LIVE.includes(curView)&&!waiting&&pollN%(idleSales?4:2))return;
+  try{const j=await api('v');if(j.status!==200)throw 0;setConn(true);remoteV=Math.max(remoteV,+j.v||0);
     if(j.v>V)setTimeout(pull,Math.random()*(curView==='sales'?4000:2500));if(j.inv!==lastInv){if(lastInv)loadInv().then(()=>{vinfo();invStatus()});lastInv=j.inv}}
   catch(e){setConn(false)}
 }
-function startEvents(){
-  events();
-  setTimeout(()=>setInterval(()=>{events();poll()},WEB?3000:5000),Math.random()*3000);events();
-  let sr=0;setInterval(()=>{sr++;if(inflight||pend.length||document.visibilityState==='hidden')return;if((LIVE.includes(curView)&&!WEB)||remoteV>V||sr%10===0)pull()},30000);
+function startPolling(){
+  setTimeout(()=>setInterval(poll,3000),Math.random()*3000);
+  let sr=0;setInterval(()=>{sr++;if(inflight||pend.length||document.visibilityState==='hidden')return;if(remoteV>V||sr%10===0)pull()},30000);
 }
 let connFails=0;
 function setConn(ok){connFails=ok?0:connFails+1;if(!ok&&connFails<3)return;
   const was=connOk;connOk=ok;const c=$('conn');
-  c.className='conn '+(HUB?(ok?'live':'bad'):'');
-  c.innerHTML='<i></i>'+(HUB?(ok?(WEB?'Live':'Live on the hub'):'Reconnecting… changes will send when it is back'):(/github\.io$/.test(location.hostname)?'Not connected · open this screen’s setup link from Admin':'Simulator · this device only'));
+  c.className='conn '+(WEB?(ok?'live':'bad'):'');
+  c.innerHTML='<i></i>'+(WEB?(ok?'Live':'Reconnecting… changes will send when it is back'):'Practice mode · not connected. Open this screen’s setup link from Admin');
   if(was!==ok&&typeof render==='function'&&S)try{phone();sales()}catch(e){}}
-const liveDot=()=>HUB?(connOk?'<span class="conn live"><i></i>Live</span>':'<span class="conn bad"><i></i>Reconnecting</span>'):'<span class="conn"><i></i>Simulator</span>';
+const liveDot=()=>WEB?(connOk?'<span class="conn live"><i></i>Live</span>':'<span class="conn bad"><i></i>Reconnecting</span>'):'<span class="conn"><i></i>Practice mode</span>';
 
 const clock=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const mins=ms=>Math.max(0,Math.floor(ms/60000));
@@ -609,7 +590,7 @@ let myId=(()=>{try{let v=sessionStorage.getItem('impex-id');if(!v){v=Math.random
 const demoOn=()=>!!(S&&S.demo&&S.demo.on);
 let type='',speed=1,unlocked=false,undo=null,dlv='lot',reqv=-1,adminDirty=false,doorLocked=false,curView='desk',hashArg='';
 
-/* inventory: pulled from the website by the hub, or loaded from a CSV export */
+/* inventory: pulled from the dealer website by the Apps Script, or loaded from a CSV export */
 let INV=[],IMAP=new Map(),invMeta=null;
 function parseCSV(txt){const rows=[];let row=[],f='',q=false;
   for(let i=0;i<txt.length;i++){const c=txt[i];
@@ -627,10 +608,10 @@ const INVH='stock,year,make,model,trim,color,miles,price,vin';
 const toCSV=list=>INVH+'\n'+list.map(v=>[v.sk,v.y,v.mk,v.md,v.tr,v.c,v.mi,v.pr,v.vin].map(x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x).join(',')).join('\n')+'\n';
 function setInv(list){INV=list;IMAP=new Map(list.map(v=>[v.sk,v]))}
 async function loadInv(){let txt='';
-  if(HUB){try{const r=await hubFetch('inventory.csv',{cache:'no-store'});if(r.ok)txt=await r.text()}catch(e){}
-    try{const r=await hubFetch('api/inventory/status',{cache:'no-store'});if(r.ok)invMeta=await r.json()}catch(e){}}
+  if(WEB){try{const r=await api('inv');if(r.status===200)txt=r.csv}catch(e){}
+    try{const r=await api('invstatus');if(r.status===200)invMeta=r}catch(e){}}
   else{try{txt=localStorage.getItem(IKEY)||''}catch(e){}}
-  setInv(normInv(parseCSV(txt))||[]);if(!HUB)invMeta={n:INV.length,src:INV.length?'upload':'none'}}
+  setInv(normInv(parseCSV(txt))||[]);if(!WEB)invMeta={n:INV.length,src:INV.length?'upload':'none'}}
 const vname=v=>[v.y,v.mk,v.md,v.tr].filter(Boolean).join(' ');
 const vtxt=v=>vname(v)+(v.c?' · '+v.c:'');
 function stockFind(q){q=q.toUpperCase().trim();if(!q)return [];const w=q.split(/\s+/),out=[];
@@ -835,14 +816,14 @@ function roll(){if(demoOn())return;const k=dayKey(now());if(S.day===k)return;if(
 const ago=s=>{const m=Math.round((Date.now()/1000-s)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 function invStatus(){const el=$('invst');if(!el)return;const mt=invMeta||{};
   el.innerHTML=`<b>${INV.length} vehicles</b> on the list`+(mt.src==='website'?' · from the website':mt.src==='upload'?' · from a CSV file':'')+(mt.at?' · updated '+ago(mt.at):'')
-    +(mt.busy?' · <b>pulling now…</b>':'')+(mt.err?`<br><span style="color:var(--bad)">${esc(mt.err)}</span>`:'')}
+    +(mt.err?`<br><span style="color:var(--bad)">${esc(mt.err)}</span>`:'')}
 const invToast=(t,w)=>{const el=$('invt');if(el)el.innerHTML=`<div class="toast ${w?'warn':''}">${t}</div>`};
-async function pinPost(url,body,ct){return hubFetch(url,{method:'POST',headers:{'Content-Type':ct,'X-Pin':S.pin},body})}
+const pinPost=(a,body)=>api(a,{...body,pin:S.pin});
 const reviewURL=()=>S.rev||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Impex Auto Sales 3518 S Holden Rd Greensboro NC');
 function admin(){
   if(!unlocked)return lockBox('admin','Admin',()=>{admin();fair()});
   const st=v=>['in','lunch','off'].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x==='in'?'In':x==='lunch'?'Lunch':'Out today'}</option>`).join('');
-  const base=location.origin+location.pathname+(WEB?webLink():'');
+  const base=location.origin+location.pathname+webLink();
   $('admin').innerHTML=`<h2 style="font-size:26px;font-weight:900">Admin</h2><p class="note">Changes show on every screen as soon as you save.</p>
   <form id="af"><div class="grid">
   <div class="card"><h3>Finance managers</h3>
@@ -881,22 +862,22 @@ function admin(){
   <button class="go" style="max-width:380px;margin-top:16px">Save changes</button><div id="atoast"></div></form>
   <div class="grid" style="margin-top:20px">
   <div class="card"><h3>Inventory</h3><div class="meta" id="invst"></div>
-    ${HUB?'<button type="button" class="ghost" id="invr" style="width:100%;margin-top:12px">Pull from the website now</button>':''}
+    ${WEB?'<button type="button" class="ghost" id="invr" style="width:100%;margin-top:12px">Pull from the website now</button>':''}
     <label for="invf">Or load a CSV export from the DMS</label><input type="file" id="invf" accept=".csv,text/csv">
     <div class="meta" style="font-size:12px">Needs a Stock # column. Year, Make, Model, Trim, Color, Miles and VIN are picked up if present.</div>
-    ${HUB?`<details><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:800">Website connection</summary>
+    ${WEB?`<details><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:800">Website connection</summary>
       <label for="ia">Algolia app ID</label><input id="ia" spellcheck="false" value="${esc(invMeta&&invMeta.app||'')}">
       <label for="ik">Search-only API key</label><input id="ik" spellcheck="false" placeholder="${invMeta&&invMeta.key?'Saved (leave blank to keep)':''}">
       <label for="ii">Index name</label><input id="ii" spellcheck="false" value="${esc(invMeta&&invMeta.idx||'')}">
       <button type="button" class="go" id="invs" style="margin-top:10px">Save and pull</button></details>`:''}
     <div id="invt"></div></div>
-  <div class="card links"><h3>Screen links</h3><p class="meta">${WEB?'Open each link once on its screen. It connects that device to the board; after that the plain address works too. Keep these links inside the store.':HUB?'Open these on each screen.':'Once the hub is running, these are the links.'} Write each manager's phone link to their door's NFC sticker.</p>
+  <div class="card links"><h3>Screen links</h3><p class="meta">${WEB?'Open each link once on its screen. It connects that device to the board; after that the plain address works too. Keep these links inside the store.':'This device is not connected yet, so these links only open practice mode. Open the setup link from the Apps Script first.'} Write each manager's phone link to their door's NFC sticker.</p>
     ${[['Desk','#desk'],['Lobby TV','#tv/full'],['Sales board','#board/full'],['Salespeople (guest sheet + deliveries)','#guests'],...S.m.map((m,i)=>[m.n+"'s phone",'#manager/'+(i+1)]),...S.m.map((m,i)=>[m.n+"'s office screen",'#office/'+(i+1)])].map(([n,h])=>`<div class="rowk" style="flex-wrap:wrap"><b>${esc(n)}</b><code>${esc(base+h)}</code></div>`).join('')}
     </div>
   <div class="card"><h3>Day and month</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="ghost" id="nday">New day</button><button type="button" class="ghost" id="nmon">New month</button></div>
     <p class="meta">Both happen on their own after midnight. New day clears lines and today's counts; turn order carries over. New month also zeroes sales units.</p>
-    ${HUB?'':`<label for="spd">Simulator clock</label><select id="spd"><option value="1">Real time</option><option value="30" ${speed===30?'selected':''}>30× fast (1 sec = 30 sec)</option></select>`}
+    ${WEB?'':`<label for="spd">Practice clock</label><select id="spd"><option value="1">Real time</option><option value="30" ${speed===30?'selected':''}>30× fast (1 sec = 30 sec)</option></select>`}
     <button type="button" class="ghost" id="rall" style="width:100%;margin-top:12px">Reset everything</button></div></div>
   ${reportsBox()}
   <button class="ghost" style="margin-top:16px" id="alock">Lock</button>`;
@@ -942,14 +923,15 @@ function admin(){
     const list=normInv(parseCSV(await f.text()));
     if(!list){invToast('That file has no Stock # column.',1);return}if(!list.length){invToast('No vehicles found in that file.',1);return}
     const csv=toCSV(list);
-    if(HUB){try{const r=await pinPost('api/inventory',csv,'text/csv');if(!r.ok){invToast('The board refused the file ('+r.status+').',1);return}}catch(e){invToast('Could not reach the board.',1);return}}
+    if(WEB){try{const r=await pinPost('inventory',{csv});if(r.status!==200){invToast('The board refused the file ('+r.status+').',1);return}}catch(e){invToast('Could not reach the board.',1);return}}
     else{try{localStorage.setItem(IKEY,csv)}catch(e){invToast('That file is too big for this browser.',1);return}}
     await loadInv();invStatus();vinfo();invToast(`Loaded ${list.length} vehicles.`)};
-  const waitInv=async()=>{for(let k=0;k<40;k++){await new Promise(r=>setTimeout(r,3000));await loadInv();invStatus();if(invMeta&&!invMeta.busy)break}
+  const pullInv=async(a,body,fail)=>{invToast('Pulling from the website…');
+    try{if((await pinPost(a,body)).status!==200)throw 0}catch(e){invToast(fail,1);return}
+    await loadInv();invStatus();vinfo();
     invToast(invMeta&&invMeta.err?'The pull did not finish. See the message above.':`Done: ${INV.length} vehicles.`,invMeta&&invMeta.err)};
-  if($('invr'))$('invr').onclick=async()=>{try{const r=await pinPost('api/inventory/refresh','','text/plain');if(!r.ok)throw 0;invToast('Pulling from the website…');waitInv()}catch(e){invToast('Could not reach the board.',1)}};
-  if($('invs'))$('invs').onclick=async()=>{const b=new URLSearchParams({app:$('ia').value.trim(),key:$('ik').value.trim(),idx:$('ii').value.trim()});
-    try{const r=await pinPost('api/inventory/settings',b.toString(),'application/x-www-form-urlencoded');if(!r.ok)throw 0;invToast('Saved. Pulling from the website…');waitInv()}catch(e){invToast('Could not save to the board.',1)}};
+  if($('invr'))$('invr').onclick=()=>pullInv('inventory/refresh',{},'Could not reach the board.');
+  if($('invs'))$('invs').onclick=()=>pullInv('inventory/settings',{app:$('ia').value.trim(),key:$('ik').value.trim(),idx:$('ii').value.trim()},'Could not save to the board.');
 }
 
 /* reports: the desk and admin screens keep a deal history on this device and export it as CSV */
@@ -1613,7 +1595,7 @@ function demoPanel(){
       ${S.m.some(m=>m.line.length)?`<div class="toast warn">There are real customers in line right now. Finish or remove them before a demo.</div>`:`<button type="button" class="go" id="dstart" style="margin-top:14px">▶ Start demo</button>`}
       ${(()=>{try{return localStorage.getItem('impex-real-backup')?'<p class="meta" style="margin-top:10px">A copy of the real board from the last demo is kept on this screen too.</p>':''}catch(e){return ''}})()}`}
   </div>
-  <div class="card"><h3>Open the screens</h3><p class="meta">Each opens in its own window. Drag them where you want them. ${HUB?'Phones and TVs on the store Wi-Fi can open the same links.':'Running from this computer: every window here shares the same pretend store.'}</p>
+  <div class="card"><h3>Open the screens</h3><p class="meta">Each opens in its own window. Drag them where you want them. ${WEB?'Connected phones and TVs show the demo too.':'Running from this computer: every window here shares the same pretend store.'}</p>
     <div class="dlinks">${DSCREENS.map(([n,hs,w,ht,sub],k)=>`<button type="button" data-open="${k}"><b>${n}</b><span>${sub}</span></button>`).join('')}</div>
     <p class="meta" style="margin-top:10px">The window that pressed Start runs the pretend customers. Keep it open (it can sit behind the others).</p></div></div>`;
   const el=$('demo');if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;
@@ -1642,7 +1624,7 @@ function routeNow(){const h=location.hash.slice(1).split('/'),v=views.includes(h
   views.forEach(x=>$('s-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   $('menu').hidden=v==='guests'||v==='sales'||['desk','fairness','admin','demo'].includes(v)||(v==='manager'&&doorLocked)||(v==='office'&&hashArg)||h[1]==='full';
   ['office','phone','spv','gv'].forEach(id=>{const e=$(id);if(e)e.dataset.h=''});
-  events();render();sndBtn();keepAwake();fit();if(v==='tv')weather().then(tv)}
+  render();sndBtn();keepAwake();fit();if(v==='tv')weather().then(tv)}
 document.addEventListener('click',()=>{if(document.body.classList.contains('kiosk')&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(fit).catch(()=>{})});
 function render(){try{record()}catch(e){console.error(e)}
   const run=f=>{try{f()}catch(e){console.error(e)}};
@@ -1651,22 +1633,22 @@ function render(){try{record()}catch(e){console.error(e)}
   if(curView==='fairness')run(fair);
   run(demoTag);if(curView==='demo')run(demoPanel);
   if(curView==='admin'&&!adminDirty&&(!unlocked||!document.activeElement||!$('admin').contains(document.activeElement)))run(admin)}
-window.addEventListener('hashchange',route);
-/* simulator: windows of the same browser share one board, so a demo can run across several windows without the hub */
-window.addEventListener('storage',e=>{if(HUB||e.key!==KEY||!e.newValue)return;try{S=migrate(JSON.parse(e.newValue));render()}catch(x){}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(HUB){pull();events()}}});
+window.addEventListener('hashchange',()=>{if(booted)route()});
+/* practice mode: windows of the same browser share one board, so a demo can run across several windows */
+window.addEventListener('storage',e=>{if(WEB||e.key!==KEY||!e.newValue)return;try{S=migrate(JSON.parse(e.newValue));render()}catch(x){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(WEB)pull()}});
 let last=Date.now(),ticks=0;
 async function boot(){
-  if(location.protocol.startsWith('http')){try{const r=await hubFetch('api/state',{cache:'no-store'});HUB=r.ok&&(r.headers.get('content-type')||'').includes('json')}catch(e){}}
   setConn(true);
-  if(HUB){await pull();startEvents()}
+  if(WEB){pull();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode
+  $('wait').remove();
   await loadInv();if(!window.qrcode&&document.readyState!=='complete')await new Promise(r=>{addEventListener('load',r,{once:true});setTimeout(r,3000)});qrCache={};
   route();roll();
-  setInterval(()=>{const r=Date.now();if(!HUB){S.off+=(speed-1)*(r-last);if(speed>1)saveLocal()}last=r;tvTickFn();
+  setInterval(()=>{const r=Date.now();if(!WEB){S.off+=(speed-1)*(r-last);if(speed>1)saveLocal()}last=r;tvTickFn();
     if(ticks%2===0)demoTick();
     if(++ticks%30===0){roll();if(curView==='desk'){deskSide();floor();lot()}if(curView==='guests')guests();if(curView==='office')office();phone();sales()}
     if(ticks%20===0&&curView==='board')board();
-    if(HUB&&ticks%600===0)loadInv();if(HUB&&ticks%120===5)checkBuild();if(newBuild&&ticks%5===0)tryReload()},1000);
+    if(WEB&&ticks%600===0)loadInv();if(WEB&&ticks%120===5)checkBuild();if(newBuild&&ticks%5===0)tryReload()},1000);
 }
 boot();
 }
