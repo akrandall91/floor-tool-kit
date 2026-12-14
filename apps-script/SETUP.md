@@ -25,7 +25,7 @@ GitHub Pages from a **private** repo needs a paid GitHub plan (Pro or Team). On 
 
 ## 4. Connect every screen
 
-Open the site with the setup link, go to **#admin** and unlock it with the PIN (it starts as 1234, so change it). Under **Screen links**, each link already carries the connection. Open each one once on its device, or write it to the NFC sticker. After that the device remembers it.
+Open the setup link. It goes to the **Admin** page; unlock it with the PIN (it starts as 1234, so change it). Under **Screen links**, each link already carries the connection. Open each one once on its device, or write it to the NFC sticker. After that the device remembers it.
 
 ## What you get in the Sheet
 

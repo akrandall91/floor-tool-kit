@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1433">
+<title>Desk · Impex Floor Tool Kit</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head><body data-page="desk" class="chrome">
+<section class="v"><div class="wrap">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px">
+<div><span class="cap">The desk</span><h2 style="font-size:26px;font-weight:900;font-stretch:112%" id="dwho">Send a deal to finance</h2></div>
+<div class="stats" id="dstats"></div></div>
+<div class="card lot" id="lot"></div>
+<div class="desk">
+<form class="card" id="f" autocomplete="off">
+<label for="cu" style="margin-top:0">Customer</label><input id="cu" required placeholder="Maria Gonzalez" autocapitalize="words">
+<label for="sk">Stock #</label>
+<div class="cb"><input id="sk" required placeholder="Stock #, last of VIN, make or model" autocapitalize="characters" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="skl" aria-expanded="false"><div class="cbl" id="skl" role="listbox" hidden></div></div>
+<div id="vinfo" aria-live="polite"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div><label for="sp">Salesperson</label><select id="sp" required></select></div>
+<div><label for="sp2">Split with</label><select id="sp2"></select></div></div>
+<div class="chips" id="sprecent" aria-label="Recent salespeople"></div>
+<label>Deal type</label>
+<div class="seg" id="seg"><button type="button" data-t="cash" aria-pressed="false">Cash</button><button type="button" data-t="finance" aria-pressed="false">Finance</button></div>
+<label>Delivery</label><div class="chips" id="dlc"></div>
+<div class="meta" style="font-size:12px;margin-top:4px">Delivery never changes who's next.</div>
+<label for="sm">Desk manager</label><select id="sm"></select>
+<details class="more"><summary>Requested manager, hide name</summary>
+<label>Customer asked for</label><div class="chips" id="reqc"></div>
+<div class="meta" style="font-size:12px;margin-top:4px">A request counts as that manager's turn and is logged.</div>
+<label class="chk"><input type="checkbox" id="hide">Show as "Guest" on the TV</label>
+</details>
+<div class="goes" id="goes"></div>
+<button class="go" style="margin-top:12px">Send to finance</button>
+<div id="toast"></div>
+</form>
+<div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h3 style="font-size:20px;font-weight:900">Finance floor</h3><span class="meta">Tap a customer to move, fix or remove them</span></div>
+<div class="floor" id="floor"></div></div>
+<div class="side">
+<div id="alerts"></div>
+<div class="card"><span class="cap">Up next</span><div id="upnext" style="margin-top:6px"></div></div>
+<div class="card" style="margin-top:14px"><span class="cap">Today · cash / finance</span><div id="even" style="margin-top:6px"></div></div>
+<div class="card" style="margin-top:14px"><span class="cap">Activity</span><div class="log" id="log" style="margin-top:8px"></div></div>
+</div></div></div></section>
+<script src="js/core.js"></script>
+<script src="js/deals.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/history.js"></script>
+<script src="js/guest-steps.js"></script>
+<script src="js/pages/desk.js"></script>
+</body></html>

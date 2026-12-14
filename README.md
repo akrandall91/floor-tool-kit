@@ -27,18 +27,22 @@ Setup links contain the key, so keep them inside the store.
 
 | Screen | Address ends in |
 |---|---|
-| Desk | `#desk` |
-| Guest sheet and deliveries (salespeople) | `#guests`, `#sales` |
-| Finance manager phones | `#manager/1`, `#manager/2`, ... |
-| Finance office screens | `#office/1`, `#office/2`, ... |
-| Customer TV | `#tv/full` |
-| Sales board | `#board/full` |
-| Fairness, Admin, Demo | `#fairness`, `#admin`, `#demo` |
+| Pick your screen (links to all of them) | `index.html` |
+| Desk | `desk.html` |
+| Guest sheet and deliveries (salespeople) | `guests.html`, `sales.html` |
+| Finance manager phones | `manager.html#1`, `manager.html#2`, ... |
+| Finance office screens | `office.html#1`, `office.html#2`, ... |
+| Customer TV | `tv.html#full` |
+| Sales board | `board.html#full` |
+| Fairness, Admin, Demo | `fairness.html`, `admin.html`, `demo.html` |
+
+Older links such as `#manager/2` still work: they forward to the new page.
 
 Tap a screen once to turn on its sound.
 
 ## Making changes
 
+- **Where things are:** each screen has its own page in `docs/` and its own script in `docs/js/pages/`. `docs/js/core.js` holds saving, live updates and start-up; `docs/js/deals.js` holds the rotation and checklist rules; `docs/css/app.css` is the look of every page.
 - **Screens:** open `docs/index.html` on your computer. Without a setup link it runs in practice mode, which stays in that browser and never touches the real board. Once a change is on `main`, GitHub Pages publishes it and connected screens reload by themselves when nobody is typing.
 - **Back end:** paste the new `Code.gs` into Apps Script, then use **Deploy > Manage deployments > Edit > New version**. The address stays the same, so no screen needs a new link.
 - **Inventory:** load a CSV export or pull from the dealer website in **Admin > Inventory**.

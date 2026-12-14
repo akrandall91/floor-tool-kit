@@ -1,0 +1,122 @@
+/* The finance floor, shared by every screen: rotation and fairness, the delivery checklist, finishing deals, and the new day. */
+'use strict';
+const DL={lot:{label:'On the lot',sp:'Pull the car up!',tv:'Your car is being pulled up front now.',pill:'Driving home today',head:'KEYS IN HAND · CONGRATULATIONS',line:'Your car is out front. Drive safe, and welcome to the family.',last:'Out front'},
+  express:{label:'Express Pickup',sp:'Express Pickup: stage the car.',tv:'Your car will be ready for Express Pickup.',pill:'Express Pickup',head:'ALL SET · CONGRATULATIONS',line:'Your car will be waiting for you at Express Pickup.',last:'Staged'},
+  home:{label:'Home delivery',sp:'Home delivery: get it scheduled.',tv:'We will deliver it right to your door.',pill:'Home delivery',head:'ALL SIGNED · CONGRATULATIONS',line:'We’ll bring it right to your door. Watch for our call or text.',last:'Scheduled'}};
+const DLK=['lot','express','home'];
+/* delivery checklist: id, label, group, default owner (a = salesperson, p = porter, - = open), action */
+const CK=[['detail','Cleanup / detail','car','p'],['gas','Gas filled','car','-'],['keys','Two keys / fobs','car','a'],['tag','Plates or temp tag on','car','a'],['mats','Floor mats and owner’s manual in','car','a'],['walk','Final walk-around for dings','car','a'],
+  ['binder','Insurance binder','cust','a','Mark sent'],['dl','Driver’s license copy','cust','a'],['trade','Trade title or payoff info','cust','a'],['tkeys','Trade keys and registration','cust','a'],
+  ['pair','Pair their phone','hand','a'],['tour','Show 3 favorite features','hand','a'],['photo','Delivery photo and review ask','hand','a','Show QR'],['svc','Book the first service','hand','a'],['last','','hand','a']];
+const NCK=CK.length,CAR=[0,1,2,3,4,5],GRPN={car:'The car',cust:'From the customer',hand:'At delivery'};
+const LASTL={lot:'Car parked out front, running and cool',express:'Stage the car at Express Pickup',home:'Set the home delivery time'};
+const ckLabel=(k,dl)=>k===NCK-1?LASTL[dl||'lot']:CK[k][1];
+let undo=null;
+
+/* fairness: +1 = this manager got a deal of type t outside their turn (they skip their next one),
+   -1 = they lost one (they get the next one). Keeps cash and finance equal for every manager. */
+function credit(t,i,k){if(k>0){if(S.owed[t][i]>0)S.owed[t][i]--;else S.skip[t][i]++}else{if(S.skip[t][i]>0)S.skip[t][i]--;else S.owed[t][i]++}}
+function pick(t,consume){
+  const sk=consume?S.skip[t]:S.skip[t].slice(),n=S.m.length;
+  if(!S.m.some((_,i)=>avail(i)))return -1;
+  const minLine=Math.min(...S.m.map((m,i)=>avail(i)?m.line.length:99));
+  for(let k=0;k<n;k++){const i=(S.ptr[t]+k)%n;if(avail(i)&&S.owed[t][i]>0&&S.m[i].line.length<=minLine){if(consume)S.owed[t][i]--;return i}}
+  for(let k=0;k<n*6;k++){const i=(S.ptr[t]+k)%n;if(!avail(i)){if(consume&&S.m[i].s!=='off'&&onShift(i))credit(t,i,-1);continue}if(sk[i]>0){sk[i]--;continue}
+    if(consume)S.ptr[t]=(i+1)%n;return i}
+  return -1;
+}
+/* where manager i sits in the upcoming order for type t (1 = next). Runs the real picker on a scratch copy. */
+function placeInLine(t,i){if(!avail(i))return 0;const keep=JSON.stringify({p:S.ptr,s:S.skip,o:S.owed,l:S.m.map(m=>m.line),c:S.m.map(m=>[m.c,m.f,m.mc,m.mf])});let pos=0;
+  try{for(let k=1;k<=12;k++){const j=pick(t,true);if(j<0)break;if(j===i){pos=k;break}S.m[j].line=S.m[j].line.concat([-1])}}finally{const o=JSON.parse(keep);S.ptr=o.p;S.skip=o.s;S.owed=o.o;S.m.forEach((m,k)=>{m.line=o.l[k];[m.c,m.f,m.mc,m.mf]=o.c[k]})}
+  return pos}
+
+function call(i){const d=S.deals[S.m[i].line[0]];if(!d)return;d.startAt=now();S.call={name:tvName(d),mgr:S.m[i].n,o:S.m[i].o,at:rt()}}
+
+function assign(d){
+  const t=d.t,before={skip:S.skip[t].slice(),owed:S.owed[t].slice(),ptr:S.ptr[t]};let i,overTxt='';
+  if(d.req>=0&&avail(d.req)){i=d.req;credit(t,i,1);d.over=true;
+    overTxt=`${clock(now())} · ${short(d.cu)} requested ${S.m[i].n} (${t}), counted as their turn · desk: ${d.sm}`;S.over.unshift(overTxt)}
+  else i=pick(t,true);
+  if(i<0)return -1;
+  d.at=now();S.deals[d.id]=d;const m=S.m[i];m.line.push(d.id);
+  if(t==='cash'){m.c++;m.mc++}else{m.f++;m.mf++}
+  S.team[d.team].t++;S.team[d.team].mo++;m.flash=rt();
+  addLog(`${short(d.cu)} (${d.sk}, ${t}) → ${m.n}${d.over?' · requested':''} · desk ${d.sm}`);
+  if(m.line.length===1)call(i);
+  undo={id:d.id,i,t,team:d.team,overTxt,until:rt()+60000,ptr:before.ptr,ptrAfter:S.ptr[t],
+    dskip:before.skip.map((x,k)=>x-S.skip[t][k]),dowed:before.owed.map((x,k)=>x-S.owed[t][k])};
+  return i;
+}
+function undoIt(u){const m=S.m[u.i],d=S.deals[u.id];if(!d||!m.line.includes(u.id))return false;
+  const wasCur=m.line[0]===u.id;m.line=m.line.filter(x=>x!==u.id);cnt(m,d.t,-1);
+  S.team[u.team].t=Math.max(0,S.team[u.team].t-1);S.team[u.team].mo=Math.max(0,S.team[u.team].mo-1);
+  if(S.ptr[d.t]===u.ptrAfter)S.ptr[d.t]=u.ptr;
+  u.dskip.forEach((x,k)=>S.skip[d.t][k]+=x);u.dowed.forEach((x,k)=>S.owed[d.t][k]+=x);
+  if(u.overTxt){const k=S.over.indexOf(u.overTxt);if(k>=0)S.over.splice(k,1)}
+  delete S.deals[u.id];if(wasCur){if(S.call&&S.call.mgr===m.n)S.call=null;if(m.line.length)call(u.i)}
+  addLog(`Desk undid ${short(d.cu)} → ${m.n}`);return true}
+
+/* delivery checklist, stored on each deal as two short strings: cd = done (0/1), co = owner (a sp, b split partner, p porter, - open, x not needed) */
+const defOwners=d=>CK.map(c=>c[3]==='p'?'p':c[3]==='-'?'-':(d.sp2?'-':'a')).join('');
+function ckGet(d){let cd=d.cd,co=d.co;if(typeof cd!=='string'||cd.length!==NCK)cd='0'.repeat(NCK);if(typeof co!=='string'||co.length!==NCK)co=defOwners(d);return {cd,co}}
+const setCh=(s,i,ch)=>s.slice(0,i)+ch+s.slice(i+1);
+const isOn=(g,k)=>g.cd[k]==='1'||g.co[k]==='x';
+const ckCount=(g,ks)=>(ks||CK.map((_,k)=>k)).filter(k=>isOn(g,k)).length;
+const carReady=d=>{const g=ckGet(d);return CAR.every(k=>isOn(g,k))};
+const ownerName=(d,c)=>c==='a'?first(d.sp):c==='b'?first(d.sp2):c==='p'?'Porter':c==='x'?'Not needed':'Open';
+const dealRef=id=>S.deals[id]||S.post[id];
+
+function clearDay(){S.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in'});S.deals={};S.team.A.t=0;S.team.B.t=0;S.log=[];S.alerts=[];S.call=S.celeb=null;S.durs=[];S.td=[];S.post={};S.pull=[];S.g={}}
+function clearMonth(){S.m.forEach(m=>{m.mc=0;m.mf=0});S.team.A.mo=0;S.team.B.mo=0;S.over=[];S.sp.forEach(x=>x.u=0);S.owed={cash:zn(S.m.length),finance:zn(S.m.length)};S.skip={cash:zn(S.m.length),finance:zn(S.m.length)}}
+const dayKey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const rankMap=()=>{const us=[...new Set(S.sp.map(x=>x.u))].sort((a,b)=>b-a);const r={};S.sp.forEach(x=>r[x.n]=us.indexOf(x.u)+1);return r};
+/* new day: shift the 7-day counts, keep streaks (a day the store sold nothing, like a closed Sunday, doesn't break one) */
+function shiftDays(fromKey,toKey){let n=Math.round((new Date(toKey+'T12:00')-new Date(fromKey+'T12:00'))/864e5);if(!(n>0))return;n=Math.min(n,7);
+  const storeSold=S.wk[6]>0;
+  S.sp.forEach(x=>{if(storeSold)x.st=x.w[6]>0?x.st+1:0;for(let k=0;k<n;k++){x.w.shift();x.w.push(0)}});
+  for(let k=0;k<n;k++){S.wk.shift();S.wk.push(0)}}
+function roll(){if(demoOn())return;const k=dayKey(now());if(S.day===k)return;if(S.day&&S.m.some(m=>m.line.length))return;
+  act(()=>{const k2=dayKey(now());if(S.day===k2)return;
+    if(S.day){const nm=S.mon!==k2.slice(0,7);shiftDays(S.day,k2);if(nm)clearMonth();clearDay();addLog('New day started automatically'+(nm?' · new month':''))}
+    const r=rankMap();S.sp.forEach(x=>x.pr=r[x.n]);
+    S.day=k2;S.mon=k2.slice(0,7)})}
+
+/* finance actions */
+const tdRow=r=>{['h','s2','v'].forEach(k=>{if(!r[k])delete r[k]});return r};
+function closeAlerts(m){S.alerts=S.alerts.filter(a=>a.mgr!==m.n)}
+function done(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const d=S.deals[id];if(!d)return;const t=now();
+  if(d.startAt&&t-d.startAt>120000){S.durs.push(t-d.startAt);S.durs=S.durs.slice(-20)}
+  S.celeb={name:tvName(d),car:tvCar(d),dl:d.dl||'lot',at:rt()};addLog(`${m.n} finished ${short(d.cu)}`);
+  const sps=d.sp2?[d.sp,d.sp2]:[d.sp];sps.forEach(n=>{const r=S.sp.find(x=>x.n===n);if(r){r.u+=1/sps.length;r.w[6]=Math.round((r.w[6]+1/sps.length)*10)/10}
+    S.pull.unshift({sp:n,cu:short(d.cu),mgr:m.n,sk:d.sk,v:d.v||'',dl:d.dl||'lot',at:t,pid:id})});
+  S.wk[6]++;
+  S.td.unshift(tdRow({id,c:short(d.cu),h:d.hide?1:0,m:i,t:d.t[0],o:'d',a:t,n:mins(t-(d.startAt||d.at)),s:d.sp,s2:d.sp2||'',v:String(d.vn||'').slice(0,28),tm:d.team}));
+  const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',cd:g.cd,co:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t};
+  S.pull=S.pull.filter(x=>!x.ok||t-x.at<3600000).slice(0,20);delete S.deals[id];closeAlerts(m);
+  if(m.line.length)call(i)}
+function removeMgr(i){const m=S.m[i];if(!m||m.line.length||S.m.length<2)return;const n=S.m.length;
+  S.m.splice(i,1);['skip','owed'].forEach(k=>['cash','finance'].forEach(t=>S[k][t].splice(i,1)));
+  ['cash','finance'].forEach(t=>{if(S.ptr[t]>i)S.ptr[t]--;S.ptr[t]=S.ptr[t]%(n-1)});
+  S.td.forEach(x=>{if(x.m>i)x.m--;else if(x.m===i)x.m=-1});S.alerts=S.alerts.filter(a=>a.mgr!==m.n);
+  addLog('Admin removed finance manager '+m.n)}
+function setStatus(i,s){S.m[i].s=s;addLog(`${S.m[i].n} ${s==='in'?'back in':s==='lunch'?'at lunch':'out for the day'}`)}
+function flip(i,id){const m=S.m[i],d=S.deals[id];if(!d||m.line[0]!==id)return;
+  const was=d.t;if(d.t==='cash'){d.t='finance';m.c--;m.mc--;m.f++;m.mf++}else{d.t='cash';m.f--;m.mf--;m.c++;m.mc++}
+  credit(was,i,-1);credit(d.t,i,1);
+  addLog(`${short(d.cu)} switched to ${d.t} (stays with ${m.n}, rotation evened out)`)}
+function cnt(m,t,k){if(t==='cash'){m.c+=k;m.mc+=k}else{m.f+=k;m.mf+=k}}
+function left(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const d=S.deals[id];if(!d)return;
+  cnt(m,d.t,-1);credit(d.t,i,-1);delete S.deals[id];closeAlerts(m);
+  S.td.unshift(tdRow({id,c:short(d.cu),h:d.hide?1:0,m:i,t:d.t[0],o:'l',a:now(),n:mins(now()-(d.startAt||d.at)),s:d.sp,s2:d.sp2||'',v:'',tm:d.team}));
+  addLog(`${short(d.cu)} left / deal fell apart with ${m.n} · ${m.n} gets the next ${d.t} deal`);
+  if(m.line.length)call(i)}
+function place(id,from,to,why,byRotation){const d=S.deals[id],a=S.m[from],b=S.m[to];
+  a.line=a.line.filter(x=>x!==id);cnt(a,d.t,-1);b.line.push(id);cnt(b,d.t,1);b.flash=rt();
+  credit(d.t,from,-1);if(!byRotation)credit(d.t,to,1);
+  if(b.line.length===1)call(to);if(a.line.length&&!S.deals[a.line[0]].startAt)call(from);addLog(why)}
+function handoff(i){const m=S.m[i],rest=m.line.slice(1),keep=m.s;m.s='handoff';
+  let moved=0;rest.forEach(id=>{const d=S.deals[id],j=pick(d.t,true);if(j>=0){place(id,i,j,`${short(d.cu)} handed off from ${m.n} to ${S.m[j].n}`,true);moved++}});
+  m.s=keep;return moved}
+function deskCall(m){const a=S.alerts.find(x=>x.mgr===m.n);if(a){S.alerts=S.alerts.filter(x=>x!==a);addLog(`${m.n} cancelled the desk call`)}else{S.alerts.push({mgr:m.n,at:now()});addLog(`${m.n} asked for the desk`)}}
+const fu=u=>Number.isInteger(u)?String(u):u.toFixed(1);
+const avgMin=i=>{const r=S.td.filter(x=>x.m===i&&x.o==='d'&&x.n>2);return r.length?Math.round(r.reduce((a,x)=>a+x.n,0)/r.length):0};

@@ -283,5 +283,5 @@ function setupLink() {
   if (!k) { console.log('Run makeKey first.'); return; }
   const u = ScriptApp.getService().getUrl();
   const c = Utilities.base64EncodeWebSafe(JSON.stringify({ u: u, k: k })).replace(/=+$/, '');
-  console.log('Open this on your computer, then go to #admin:\n' + PAGE_URL + '?c=' + c + '#admin');
+  console.log('Open this on your computer. It connects it and opens Admin:\n' + PAGE_URL + 'admin.html?c=' + c);
 }
