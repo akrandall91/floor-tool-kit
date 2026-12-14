@@ -1,0 +1,40 @@
+# Website version: one-time setup
+
+The screens run from GitHub Pages (`docs/`). The data lives in a Google Sheet that you own, reached through a Google Apps Script.
+
+## 1. The Google Sheet and script
+
+1. Create a new Google Sheet named **Impex Floor Tool Kit**.
+2. In the Sheet, click **Extensions > Apps Script**.
+3. Delete what's in `Code.gs` and paste in this folder's `Code.gs`. Use the copy with your roster filled in if you have it. That copy stays in your Google account, not on GitHub.
+4. Save. Pick **makeKey** in the function menu and click **Run**. Approve the permissions; it's your own script.
+
+## 2. Publish the script
+
+1. Click **Deploy > New deployment**, then the gear icon and **Web app**.
+2. Set **Execute as** to *Me* and **Who has access** to *Anyone*. The screens don't sign in to Google; the long key from makeKey is what keeps strangers out.
+3. Click **Deploy** and copy nothing. Run **setupLink** from the function menu instead, and open the link it prints on your computer.
+
+After you change `Code.gs`, use **Deploy > Manage deployments > Edit > New version**. That keeps the same address, so no screen needs a new link.
+
+## 3. Turn on the website
+
+On GitHub, go to the repo's **Settings > Pages** and set Source to **Deploy from a branch**, branch **main**, folder **/docs**. The site is then at https://akrandall91.github.io/floor-tool-kit/
+
+GitHub Pages from a **private** repo needs a paid GitHub plan (Pro or Team). On the free plan the repo has to be public. The page itself holds no names, keys or customer data, so that's OK. Those stay in the Sheet and in each device's setup link.
+
+## 4. Connect every screen
+
+Open the site with the setup link, go to **#admin** and unlock it with the PIN (it starts as 1234, so change it). Under **Screen links**, each link already carries the connection. Open each one once on its device, or write it to the NFC sticker. After that the device remembers it.
+
+## What you get in the Sheet
+
+- **Deliveries**: one row per customer as finance finishes them (day, time, customer, finance manager, cash or finance, minutes with finance, salesperson, split, vehicle, team). Ready for the weekly spreadsheet and month-end.
+- **Inventory**: the vehicle list (CSV upload in Admin, or *Pull from the website* using the Algolia settings).
+- **Board**: the live board. Don't edit it by hand.
+
+Optional: in Apps Script, go to **Triggers > Add trigger > refreshInventory**, time-driven, every hour.
+
+## Load
+
+Desk, finance phones and TVs check for changes every 3 seconds; other screens every 6; salespeople with nobody in finance every 12, and sleeping devices not at all. Checks hit Google's cache, not the Sheet. Saves are locked one at a time, and a screen whose save collides redoes its taps on top of the newer board.

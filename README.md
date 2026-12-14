@@ -1,3 +1,16 @@
+# Impex floor tool kit
+
+Two ways to run the same screens (desk, finance manager phones, office screens, salesperson checklist, customer TV, sales board):
+
+| Version | Folder | Where it runs | Data |
+|---|---|---|---|
+| **Website** | `docs/` + `apps-script/` | GitHub Pages: https://akrandall91.github.io/floor-tool-kit/ | A Google Sheet, through Google Apps Script |
+| ESP32 board | `data/` | The board on the store Wi-Fi (impex-board.local) | On the board |
+
+Website setup: **[apps-script/SETUP.md](apps-script/SETUP.md)**. Edit `docs/index.html` for the website; `data/index.html` is the ESP32 copy.
+
+---
+
 # Deal board (Impex F&I Board)
 
 Board: ESP32 (WROOM, 4MB), MAC 78:1c:3c:2d:57:dc. Address in the store: **http://impex-board.local**
