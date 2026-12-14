@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="build" content="dev"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1433">
-<title>Impex F&amp;I Board</title>
+<title>Impex Floor Tool Kit</title>
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -285,11 +285,70 @@ body.kiosk .snd{font-size:22px}
 .dlinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .dlinks button{border:1px solid var(--line2);text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px}.dlinks button span{font-weight:500;font-size:12px;color:var(--mut)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ===== motion system: every screen. New things rise in, changed things pulse once, nothing loops unless it needs you ===== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+button,.tile,.gc,.cu,.mg,.it .bx{transition:transform .12s var(--ease),background-color .25s,color .25s,border-color .25s,box-shadow .25s}
+button:active:not(:disabled){transform:scale(.96)}
+.m-in{animation:min .42s var(--spring) both}
+.m-chg{animation:mchg .9s var(--ease)}
+@keyframes min{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes mchg{0%{box-shadow:0 0 0 0 #f8d43b00}25%{box-shadow:0 0 0 5px #f8d43b88}100%{box-shadow:0 0 0 0 #f8d43b00}}
+.it.m-chg{animation:none}.it.m-chg .bx{animation:pop .38s var(--spring)}.it.on.m-chg .tx b{animation:strike .4s var(--ease)}
+@keyframes strike{from{text-decoration-color:transparent}to{text-decoration-color:currentColor}}
+.ctabs button.m-chg,.rowk.m-in{animation-duration:.35s}
+section.v.on{animation:vin .28s var(--ease)}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+.toast{animation:min .3s var(--spring)}
+@keyframes askp{0%,100%{box-shadow:0 0 0 0 #f8d43b00,inset 0 0 0 2px var(--yel)}50%{box-shadow:0 0 0 7px #f8d43b33,inset 0 0 0 2px var(--yel)}}
+@keyframes heat{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes fill{from{transform:scaleX(0)}to{transform:none}}
+/* guest sheet (salesperson) */
+.gc{background:var(--card2);border:1px solid var(--line2);border-left:5px solid var(--tc);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.gc.ask{animation:askp 1.8s ease-in-out infinite}
+.gch{display:flex;align-items:center;gap:10px;text-align:left;padding:0;min-height:48px;width:100%}
+.gn{flex:1;display:flex;flex-direction:column}.gn b{font-size:20px;font-weight:900;font-stretch:110%;line-height:1.15}.gn span{font-size:13px;color:var(--mut)}
+.gt{display:flex;flex-direction:column;align-items:center;line-height:1}.gt b{font-size:22px;font-weight:900}.gt small{font-size:11px;color:var(--mut)}
+.tdot{width:10px;height:10px;border-radius:50%;margin-bottom:4px}
+.gst{display:flex;gap:3px}.gst i{flex:1;height:6px;border-radius:99px;background:var(--line);transform-origin:left}
+.gst i.d{background:var(--ok)}.gst i.c{background:var(--yel);animation:fill .5s var(--ease)}.gst i.dk:not(.d):not(.c){background:repeating-linear-gradient(90deg,var(--line) 0 4px,var(--line2) 4px 8px)}
+.gsl{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}.gsl .wait{color:var(--yel);font-weight:800}.gsl .ok,.tile .ok{color:var(--ok);font-weight:800;font-size:13px}
+.gd{display:flex;flex-direction:column;gap:10px;padding-top:4px;animation:min .3s var(--ease)}
+.gsteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.gsteps button{border:1px solid var(--line2);display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font-size:15px;min-height:52px}
+.gsteps button small{font-size:11px;font-weight:700;color:var(--mut)}
+.gsteps button.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.gsteps button.dk{border-style:dashed}.gsteps button.dk:not(.on){color:var(--yel)}
+.gsteps button.yes{grid-column:1/-1;background:var(--yel);color:#0b1433;border-color:var(--yel)}.gsteps button.yes small{color:#0b1433aa}
+.gnote{display:flex;gap:6px}.gnote input{flex:1}
+.gnotes{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--soft)}.gnotes b{color:var(--mut);font-weight:800;margin-right:4px}
+.gleft{animation:min .25s var(--ease)}.gleft button{flex:1 0 40%}
+.gform{animation:min .35s var(--spring)}
+.gdone summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;flex-wrap:wrap}
+.sptab{display:none}
+body.spt .sptab{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:460px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom));gap:6px}
+.sptab a{flex:1;text-align:center;text-decoration:none;color:var(--mut);font-weight:900;padding:10px;border-radius:12px;position:relative}
+.sptab a.on{background:var(--yel);color:#0b1433}
+.sptab a i{position:absolute;top:4px;right:14px;min-width:18px;height:18px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 5px;animation:pop .35s var(--spring)}
+/* desk: on the lot */
+.lot{margin-bottom:16px}
+.lothd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}.lots{font-size:15px;color:var(--soft)}.lots b{font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tile{background:var(--card2);border:1px solid var(--line);border-top:4px solid var(--tc);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.tile.ask{animation:askp 1.8s ease-in-out infinite}.tile.yes{border-color:var(--yel)}
+.tile .tt{display:flex;justify-content:space-between;gap:8px}.tile .tt b{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile .tt span{font-weight:900;color:var(--soft)}
+.tile .tl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.tile .tl .pill{font-size:10px;padding:2px 7px}
+.tile q{font-size:13px;color:var(--soft);font-style:italic;quotes:"“" "”"}
+.gack{background:var(--yel);color:#0b1433;min-height:40px;font-size:14px}
+.gfin{background:var(--ok);color:#062417;min-height:40px;font-size:14px}
+.tile[style*="#ff8a6b"] .tt span{animation:heat 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.gc.ask,.tile.ask{animation:none;box-shadow:inset 0 0 0 2px var(--yel)}button:active:not(:disabled){transform:none}}
 </style></head><body class="chrome">
 <header class="top">
 <div class="logo"><img src="logo.png" alt="Impex Auto Sales"></div>
-<div class="t"><b>F&amp;I Board</b><span class="conn" id="conn" role="status"><i></i>Starting…</span></div>
-<nav id="nav"><a href="#desk">Desk</a><a href="#manager">Manager phone</a><a href="#office">Office</a><a href="#sales">Salesperson</a><a href="#tv">Customer TV</a><a href="#board">Sales board</a><a href="#fairness">Fairness</a><a href="#admin">Admin</a><a href="#demo" style="color:var(--yel)">▶ Demo</a></nav>
+<div class="t"><b>Floor Tool Kit</b><span class="conn" id="conn" role="status"><i></i>Starting…</span></div>
+<nav id="nav"><a href="#desk">Desk</a><a href="#manager">Manager phone</a><a href="#office">Office</a><a href="#guests">Guest sheet</a><a href="#sales">Salesperson</a><a href="#tv">Customer TV</a><a href="#board">Sales board</a><a href="#fairness">Fairness</a><a href="#admin">Admin</a><a href="#demo" style="color:var(--yel)">▶ Demo</a></nav>
 </header>
 <button id="menu" type="button" onclick="location.hash='#desk'">◂ Menu</button>
 
@@ -297,6 +356,7 @@ body.kiosk .snd{font-size:22px}
 <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px">
 <div><span class="cap">The desk</span><h2 style="font-size:26px;font-weight:900;font-stretch:112%" id="dwho">Send a deal to finance</h2></div>
 <div class="stats" id="dstats"></div></div>
+<div class="card lot" id="lot"></div>
 <div class="desk">
 <form class="card" id="f" autocomplete="off">
 <label for="cu" style="margin-top:0">Customer</label><input id="cu" required placeholder="Maria Gonzalez" autocapitalize="words">
@@ -332,7 +392,9 @@ body.kiosk .snd{font-size:22px}
 
 <section class="v" id="s-manager"><div class="doors" id="taps"></div><div class="ph" id="phone"></div></section>
 <section class="v" id="s-office"><div class="doors" id="otaps" style="max-width:none;justify-content:center;padding-bottom:10px;position:fixed;top:0;left:0;right:0;z-index:20;background:#070d24cc"></div><div class="stagebox" id="obox"><div class="stage" data-w="1280" data-h="800"><div class="off" id="office"></div></div></div></section>
+<section class="v" id="s-guests"><div class="ph" id="gv"></div></section>
 <section class="v" id="s-sales"><div class="ph" id="spv"></div></section>
+<nav class="sptab" id="sptab" aria-label="Salesperson"><a href="#guests">Guests</a><a href="#sales">Deliveries</a></nav>
 <section class="v" id="s-tv"><div class="stagebox"><div class="stage" data-w="1600" data-h="900"><div class="ctv" id="tv"></div></div></div></section>
 <section class="v" id="s-board"><div class="stagebox"><div class="stage" data-w="1600" data-h="900"><div class="hud" id="board"></div></div></div></section>
 <section class="v" id="s-fairness"><div class="wrap" id="fair"></div></section>
@@ -374,14 +436,14 @@ const newMgr=(n,i)=>({n,s:'in',line:[],c:0,f:0,mc:0,mf:0,flash:0,o:i+1,h:defHour
 const fresh=()=>({m:FIN.map(newMgr),d:DESK.map(([n,t])=>({n,t})),
   ptr:{cash:0,finance:0},skip:{cash:zn(FIN.length),finance:zn(FIN.length)},deals:{},seq:1,log:[],over:[],durs:[],
   team:{A:{t:0,mo:0},B:{t:0,mo:0}},alerts:[],call:null,celeb:null,off:0,thr:20,sp:ROSTER.map(([n,u])=>spRow(n,u)),owed:{cash:zn(FIN.length),finance:zn(FIN.length)},pull:[],store:'Impex Auto Sales',pin:'1234',open:9,close:20,day:'',mon:'',
-  td:[],post:{},wk:z7(),goal:500,rev:''});
+  td:[],post:{},wk:z7(),goal:500,rev:'',g:{},gseq:1});
 function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return fresh();const f=fresh();for(const k in f)if(s[k]==null)s[k]=f[k];
   s.m.forEach((m,i)=>{if(m.o==null)m.o=i+1;if(!Array.isArray(m.h)||m.h.length!==7)m.h=defHours(s.open,s.close);if(m.ov==null)m.ov=''});
   const n=s.m.length;['skip','owed'].forEach(k=>['cash','finance'].forEach(t=>{let a=Array.isArray(s[k][t])?s[k][t]:[];a=a.slice(0,n);while(a.length<n)a.push(0);s[k][t]=a}));
   ['cash','finance'].forEach(t=>{if(!(s.ptr[t]>=0&&s.ptr[t]<n))s.ptr[t]=0});
   if(!Array.isArray(s.d)||!s.d.length)s.d=f.d;
   s.sp.forEach(x=>{if(!Array.isArray(x.w)||x.w.length!==7)x.w=z7();if(x.st==null)x.st=0;if(x.pr==null)x.pr=0});
-  if(!Array.isArray(s.wk)||s.wk.length!==7)s.wk=z7();if(!Array.isArray(s.td))s.td=[];if(typeof s.post!=='object'||Array.isArray(s.post))s.post={};
+  if(!Array.isArray(s.wk)||s.wk.length!==7)s.wk=z7();if(!Array.isArray(s.td))s.td=[];if(typeof s.post!=='object'||Array.isArray(s.post))s.post={};if(typeof s.g!=='object'||Array.isArray(s.g))s.g={};
   return s}
 
 let P={};try{P=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
@@ -409,7 +471,7 @@ const SOUNDS={call:[[660,0,.5],[880,.22,.5]],deal:[[523,0,.35],[659,.15,.35],[78
   celeb:[[523,0,.25],[659,.18,.25],[784,.36,.25],[1047,.54,.9],[784,.9,.25],[1047,1.08,1.2]],accept:[[392,0],[523,.12],[659,.24],[784,.36],[1047,.5,.8]],signed:[[523,0],[784,.18],[1047,.36]],
   car:[[440,0],[440,.25],[660,.5],[880,.75,.7]],moment:[[784,0],[1047,.14]],tick:[[1047,0,.12]]};
 function ping(k,buzz){tone(SOUNDS[k],.2,k==='celeb'||k==='car'?'triangle':'sine');if(buzz&&navigator.vibrate)try{navigator.vibrate(buzz)}catch(e){}}
-const SOUNDVIEWS=['desk','manager','tv','sales','office'];
+const SOUNDVIEWS=['desk','manager','tv','sales','office','guests'];
 function sndBtn(){let b=$('snd');const need=SOUNDVIEWS.includes(curView)&&!soundOn;
   if(need&&!b){b=document.createElement('button');b.id='snd';b.className='snd';b.type='button';b.textContent='🔔 Tap to turn on sound';document.body.appendChild(b)}
   else if(!need&&b)b.remove()}
@@ -463,7 +525,7 @@ const now=()=>HUB?rt():Date.now()+S.off;
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function trim(hard){const n=hard?12:30;if(S.log.length>n)S.log.length=n;if(S.over.length>(hard?10:30))S.over.length=hard?10:30;if(S.pull.length>(hard?8:20))S.pull.length=hard?8:20;
   if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);
-  const t=now();for(const k in S.post)if(t-S.post[k].at>6*3600000)delete S.post[k]}
+  const t=now();for(const k in S.post)if(t-S.post[k].at>6*3600000)delete S.post[k];for(const k in S.g){const g=S.g[k];if(g.st!=='lot'&&t-(g.up||g.at)>(hard?3600000:4*3600000))delete S.g[k]}}
 function act(fn){
   try{fn()}catch(e){console.error(e)}
   trim(false);
@@ -512,7 +574,7 @@ let pollN=0;
 async function poll(){
   if(!HUB||(es&&es.readyState===1)||inflight||pend.length||document.visibilityState==='hidden')return;
   const idleSales=curView==='sales'&&!(P.spme&&(myDeals(P.spme).length||S.pull.some(p=>p.sp===P.spme&&!p.ok)));pollN++;
-  if(WEB){if(!LIVE.includes(curView)&&pollN%(idleSales?4:2))return} // website: desk, finance phones, TVs every 3 s; others 6 s; idle salespeople 12 s
+  if(WEB){const waiting=curView==='guests'&&!!P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok);if(!LIVE.includes(curView)&&!waiting&&pollN%(idleSales?4:2))return} // website: desk, finance phones, TVs every 3 s; others 6 s; idle salespeople 12 s
   else if(idleSales&&pollN%2)return;
   try{const r=await hubFetch('api/v',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();setConn(true);remoteV=Math.max(remoteV,+j.v||0);
     if(j.v>V)setTimeout(pull,Math.random()*(curView==='sales'?4000:2500));if(j.inv!==lastInv){if(lastInv)loadInv().then(()=>{vinfo();invStatus()});lastInv=j.inv}}
@@ -687,18 +749,18 @@ function deskToast(html,warn){const t=$('toast');if(t)t.innerHTML=`<div class="t
 function send(base){
   act(()=>{const d={...base,id:S.seq++};const i=assign(d);
     if(i<0){S.seq--;deskToast('No finance manager is in right now.',1);return}
-    const m=S.m[i];
+    const m=S.m[i];if(d.gid&&S.g[d.gid]){const g=S.g[d.gid];g.st='fin';g.ask=null;g.end=g.up=now();if(!g.ts)g.ts={};g.ts[7]=g.ts[7]||now();g.step=7}
     deskToast(`<b>${esc(short(d.cu))}</b> → <b>${esc(m.n)}</b>, ${m.line.length===1?'up now':'#'+m.line.length+' in line'}. ${esc(m.n)}’s phone is ringing. <button type="button" class="ghost" id="undo">Undo</button>`);
     $('undo').onclick=()=>{const u=undo;if(!u||rt()>u.until){deskToast('Undo window has passed (60 seconds).',1);return}
       let ok=false;act(()=>{ok=undoIt(u)});undo=null;deskToast(ok?'Undone.':'That customer already moved or finished. Tap them on the floor to fix it.',!ok)}});
-  $('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;$('sp2').value='';vinfo();deskChips();goes();
+  gPending=0;$('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;$('sp2').value='';vinfo();deskChips();goes();
 }
 $('f').onsubmit=e=>{
   e.preventDefault();
   if(!type){deskToast('Pick Cash or Finance.',1);return}
   if(!$('sp').value){deskToast('Pick the salesperson.',1);return}
   const di=+$('sm').value||0,sk=$('sk').value.trim().toUpperCase(),v=IMAP.get(sk),sp=$('sp').value,s2=$('sp2').value;
-  const d={cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv};
+  const d={gid:gPending&&S.g[gPending]&&S.g[gPending].st==='lot'&&gName(S.g[gPending])===$('cu').value.trim()?gPending:0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv};
   d.cd='0'.repeat(NCK);d.co=defOwners(d);
   P.recent=[sp,...P.recent.filter(x=>x!==sp)].slice(0,5);P.desk=d.sm;saveP();
   const dup=Object.values(S.deals).find(x=>x.sk===d.sk&&S.m.some(m=>m.line.includes(x.id)));
@@ -710,14 +772,14 @@ $('f').onsubmit=e=>{
 let seenAlerts,openEdit=null;
 function deskSide(){
   const live=S.alerts.filter(a=>!a.ok);const na=live.length;if(seenAlerts!==undefined&&na>seenAlerts&&curView==='desk')ping('desk',[200,100,200]);seenAlerts=na;
-  $('alerts').innerHTML=live.map(a=>{const m=S.m.find(x=>x.n===a.mgr),d=m&&S.deals[m.line[0]];return `<div class="alert" role="alert"><b>${esc(a.mgr)} needs the desk</b><span>${d?esc(d.cu)+' · ':''}${clock(a.at)}${m?' · office '+esc(m.o):''}</span><button type="button" data-at="${a.at}" data-mg="${esc(a.mgr)}">On my way</button></div>`}).join('');
+  $('alerts').innerHTML=live.map(a=>{const m=S.m.find(x=>x.n===a.mgr),d=m&&S.deals[m.line[0]];return `<div class="alert" role="alert" data-k="a${a.at}"><b>${esc(a.mgr)} needs the desk</b><span>${d?esc(d.cu)+' · ':''}${clock(a.at)}${m?' · office '+esc(m.o):''}</span><button type="button" data-at="${a.at}" data-mg="${esc(a.mgr)}">On my way</button></div>`}).join('');
   document.querySelectorAll('#alerts button').forEach(b=>b.onclick=()=>{const at=+b.dataset.at,mg=b.dataset.mg;act(()=>{S.alerts.forEach(a=>{if(a.at===at&&a.mgr===mg)a.ok=1});addLog('Desk heading to '+mg)})});
   const nc=pick('cash',false),nf=pick('finance',false);
   $('upnext').innerHTML=`<div class="rowk"><span class="pill pc">Cash</span><b>${nc<0?'Nobody in':esc(S.m[nc].n)}</b></div><div class="rowk"><span class="pill pf">Finance</span><b>${nf<0?'Nobody in':esc(S.m[nf].n)}</b></div>`;
   const cs=S.m.filter((_,i)=>avail(i)).map(m=>m.c),fs=S.m.filter((_,i)=>avail(i)).map(m=>m.f),sp=a=>a.length?Math.max(...a)-Math.min(...a):0;
   $('even').innerHTML=S.m.map(m=>`<div class="rowk num"><span>${esc(m.n)}${m.s!=='in'?' <span class="meta">· '+(m.s==='lunch'?'lunch':'out')+'</span>':''}</span><span><b style="color:var(--cash)">${m.c}</b> / <b style="color:var(--yel)">${m.f}</b></span></div>`).join('')
     +`<div class="meta" style="margin-top:6px;font-size:13px">${sp(cs)<=1&&sp(fs)<=1?'Everyone is even.':'The rotation is catching up the ones behind.'}</div>`;
-  $('log').innerHTML=S.log.length?S.log.slice(0,14).map(l=>`<span>${esc(l)}</span>`).join(''):'<span>Nothing yet today.</span>';
+  $('log').innerHTML=S.log.length?S.log.slice(0,14).map(l=>`<span data-k="${esc(l)}">${esc(l)}</span>`).join(''):'<span>Nothing yet today.</span>';motion($('log'));motion($('alerts'));
   const tot=S.m.reduce((a,m)=>a+m.c+m.f,0),inF=S.m.reduce((a,m)=>a+m.line.length,0),wt=S.m.reduce((a,m)=>a+Math.max(0,m.line.length-1),0);
   $('dstats').innerHTML=`<span><b class="num">${tot}</b><small>Deals today</small></span><span><b class="num" style="color:var(--yel)">${inF}</b><small>In finance</small></span><span><b class="num" style="color:var(--cash)">${wt}</b><small>Waiting</small></span><span>${liveDot()}<small>${clock(now())}</small></span>`;
   deskOpts();
@@ -729,13 +791,13 @@ function floor(){
     const st=offS?'OFF SHIFT':away?(m.s==='lunch'?'LUNCH':'OUT'):ds.length?'WITH A CUSTOMER':'OPEN';
     const pc=away?'':ds.length?'pf':'pok';
     const cust=(d,k)=>{const g=ckGet(d),cr=ckCount(g,CAR),open=openEdit===d.id;
-      return `<button type="button" class="cu ${k?'w':''}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===6?'pok':''}" title="Car prep">Car ${cr}/6</span>`}</span>
+      return `<button type="button" class="cu ${k?'w':''}" data-k="d${d.id}" data-v="${k}|${d.sg?1:0}|${cr}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===6?'pok':''}" title="Car prep">Car ${cr}/6</span>`}</span>
         <small>${k?'':TY(d.t)+' · '}${esc(d.sk)} · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''} · ${DL[d.dl||'lot'].label}${!k?' · '+mins(t-(d.startAt||d.at))+' min':''}${d.sg?' · <b style="color:var(--ok)">Signed</b>':''}</small></button>
         ${open?editBox(d,i):''}`};
     return `<div class="mg ${i===nx?'nx':''} ${away?'away':''} ${rt()-m.flash<2600?'fl':''}"><div class="mgh"><span class="av ${ds.length?'on':''}">${esc(ini(m.n))}</span><b>${esc(m.n)}</b><span class="pill ${pc}">${st}</span></div>
       ${ds.map((d,k)=>cust(d,k)).join('')}
       ${ds.length?'':`<span class="meta" style="font-size:13px">${offS?'Not on shift: '+esc(nextShift(i)||'')+'.':m.s==='lunch'?'At lunch. Catches up on missed turns when back.':away?'Out today.':'Open until '+esc(shiftToday(i).split('–')[1]||'close')+'. The next deal can go here.'}</span>`}${offS&&ds.length?'<span class="meta" style="font-size:12px">Shift over: finishing these, no new deals.</span>':''}</div>`}).join('');
-  el.innerHTML=h;
+  el.innerHTML=h;motion(el);
   el.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ed;openEdit=openEdit===id?null:id;floor()});
   el.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const id=+b.dataset.sv,cu=$('ec'+id).value.trim(),sk=$('es'+id).value.trim().toUpperCase(),to=+$('mv'+id).value;
     b.blur();openEdit=null;act(()=>{const d=S.deals[id],i=S.m.findIndex(m=>m.line.includes(id));if(!d||i<0)return;
@@ -756,7 +818,7 @@ function lockBox(id,title,next){
   <form class="pf"><label for="pin-${id}">PIN</label><input id="pin-${id}" inputmode="numeric" type="password"><button class="go" style="margin-top:12px">Open</button><div class="meta pe"></div></form></div>`;
   $(id).querySelector('form').onsubmit=e=>{e.preventDefault();if($('pin-'+id).value===S.pin){unlocked=true;next()}else $(id).querySelector('.pe').textContent='Wrong PIN.'};
 }
-function clearDay(){S.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in'});S.deals={};S.team.A.t=0;S.team.B.t=0;S.log=[];S.alerts=[];S.call=S.celeb=null;S.durs=[];S.td=[];S.post={};S.pull=[]}
+function clearDay(){S.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in'});S.deals={};S.team.A.t=0;S.team.B.t=0;S.log=[];S.alerts=[];S.call=S.celeb=null;S.durs=[];S.td=[];S.post={};S.pull=[];S.g={}}
 function clearMonth(){S.m.forEach(m=>{m.mc=0;m.mf=0});S.team.A.mo=0;S.team.B.mo=0;S.over=[];S.sp.forEach(x=>x.u=0);S.owed={cash:zn(S.m.length),finance:zn(S.m.length)};S.skip={cash:zn(S.m.length),finance:zn(S.m.length)}}
 const dayKey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const rankMap=()=>{const us=[...new Set(S.sp.map(x=>x.u))].sort((a,b)=>b-a);const r={};S.sp.forEach(x=>r[x.n]=us.indexOf(x.u)+1);return r};
@@ -780,7 +842,7 @@ const reviewURL=()=>S.rev||'https://www.google.com/maps/search/?api=1&query='+en
 function admin(){
   if(!unlocked)return lockBox('admin','Admin',()=>{admin();fair()});
   const st=v=>['in','lunch','off'].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x==='in'?'In':x==='lunch'?'Lunch':'Out today'}</option>`).join('');
-  const base=HUB?location.origin+location.pathname+(WEB?webLink():''):'http://impex-board.local/';
+  const base=location.origin+location.pathname+(WEB?webLink():'');
   $('admin').innerHTML=`<h2 style="font-size:26px;font-weight:900">Admin</h2><p class="note">Changes show on every screen as soon as you save.</p>
   <form id="af"><div class="grid">
   <div class="card"><h3>Finance managers</h3>
@@ -829,8 +891,8 @@ function admin(){
       <button type="button" class="go" id="invs" style="margin-top:10px">Save and pull</button></details>`:''}
     <div id="invt"></div></div>
   <div class="card links"><h3>Screen links</h3><p class="meta">${WEB?'Open each link once on its screen. It connects that device to the board; after that the plain address works too. Keep these links inside the store.':HUB?'Open these on each screen.':'Once the hub is running, these are the links.'} Write each manager's phone link to their door's NFC sticker.</p>
-    ${[['Desk tablet','#desk'],['Lobby TV','#tv/full'],['Sales board','#board/full'],['Salespeople','#sales'],...S.m.map((m,i)=>[m.n+"'s phone",'#manager/'+(i+1)]),...S.m.map((m,i)=>[m.n+"'s office screen",'#office/'+(i+1)])].map(([n,h])=>`<div class="rowk" style="flex-wrap:wrap"><b>${esc(n)}</b><code>${esc(base+h)}</code></div>`).join('')}
-    ${HUB&&invMeta&&invMeta.ip?`<p class="meta">Hub address: ${esc(invMeta.ip)}. If a phone can't open impex-board.local, use this number instead.</p>`:''}</div>
+    ${[['Desk','#desk'],['Lobby TV','#tv/full'],['Sales board','#board/full'],['Salespeople (guest sheet + deliveries)','#guests'],...S.m.map((m,i)=>[m.n+"'s phone",'#manager/'+(i+1)]),...S.m.map((m,i)=>[m.n+"'s office screen",'#office/'+(i+1)])].map(([n,h])=>`<div class="rowk" style="flex-wrap:wrap"><b>${esc(n)}</b><code>${esc(base+h)}</code></div>`).join('')}
+    </div>
   <div class="card"><h3>Day and month</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="ghost" id="nday">New day</button><button type="button" class="ghost" id="nmon">New month</button></div>
     <p class="meta">Both happen on their own after midnight. New day clears lines and today's counts; turn order carries over. New month also zeroes sales units.</p>
@@ -1121,7 +1183,7 @@ function sales(){
   const c=mine.find(x=>x.id===spSel);
   const stat=x=>!x.live?(S.pull.some(p=>p.pid===x.id&&!p.ok)?'Deliver now':'Delivering'):x.k?'Waiting':'In finance';
   let h=`<header class="phh"><div class="who"><span class="av on" style="background:#7fb8ff">${esc(ini(me))}</span><span class="n"><b>${esc(me)}</b><span>${fu(r.u)} this month · #${rk} on the board</span></span>${liveDot()}</div>
-    ${mine.length?`<div class="ctabs" role="tablist" aria-label="Your customers">${mine.map(x=>`<button type="button" role="tab" aria-selected="${x.id===spSel}" data-c="${x.id}"><b>${esc(short(x.d.cu))}</b><span>${x.d.sp2?'Split · ':''}${stat(x)}</span></button>`).join('')}</div>`:''}</header><main class="phm">`;
+    ${mine.length?`<div class="ctabs" role="tablist" aria-label="Your customers">${mine.map(x=>`<button type="button" role="tab" aria-selected="${x.id===spSel}" data-k="t${x.id}" data-v="${stat(x)}" data-c="${x.id}"><b>${esc(short(x.d.cu))}</b><span>${x.d.sp2?'Split · ':''}${stat(x)}</span></button>`).join('')}</div>`:''}</header><main class="phm">`;
   h+=pulls.map(p=>`<div class="pullc"><small>DEAL DONE · ${esc(p.mgr)}</small><b>${p.dl==='home'?'Schedule the home delivery for '+esc(p.cu):p.dl==='express'?'Stage '+esc(p.cu)+'’s car for Express Pickup':'Pull the car up for '+esc(p.cu)}</b><span style="font-size:13px;font-weight:700">${esc(p.v||p.sk)}${S.pull.some(q=>q.at===p.at&&q.sp!==me)?' · Sent to both of you. First to tap takes it.':''}</span><button type="button" data-ok="${p.at}">On it</button></div>`).join('');
   h+=S.pull.filter(p=>p.sp===me&&p.ok&&p.by&&p.by!==me&&now()-p.at<900000).map(p=>`<div class="meta">${esc(p.by)} is on it: ${esc(p.cu)}'s car.</div>`).join('');
   if(!c)h+=`<div class="clear" style="background:var(--card);border-color:var(--line)"><b>No customers in finance</b><span class="meta">When the desk sends one of yours, the checklist shows up here.</span></div>`;
@@ -1142,7 +1204,7 @@ function sales(){
     ['car','cust','hand'].forEach(gr=>{const all=CK.map((_,k)=>k).filter(k=>CK[k][2]===gr),its=all.filter(k=>!(split&&mineOnly)||g.co[k]===myC||(g.co[k]==='-'&&!isOn(g,k))),dd=all.filter(k=>isOn(g,k)).length,op=!!P.open[gr];
       h+=`<section class="grp"><button type="button" data-g="${gr}" aria-expanded="${op}"><b>${GRPN[gr]}</b><span class="num" style="font-size:13px;font-weight:800;color:${dd===all.length?'var(--ok)':'var(--yel)'}">${dd}/${all.length}</span><span aria-hidden="true" style="color:var(--mut)">${op?'▲':'▼'}</span></button>
         ${op?`<div class="its">${its.map(k=>{const on=isOn(g,k),o=g.co[k],ol=o==='a'||o==='b'?(o===myC&&split?'Me':ownerName(d,o)):ownerName(d,o);
-          return `<div class="it ${on?'on':''}"><button type="button" class="bx" role="checkbox" aria-checked="${on}" aria-label="${esc(ckLabel(k,d.dl))}" data-t="${k}">${on?'✓':''}</button>
+          return `<div class="it ${on?'on':''}" data-k="c${c.id}-${k}" data-v="${on?1:0}|${o}"><button type="button" class="bx" role="checkbox" aria-checked="${on}" aria-label="${esc(ckLabel(k,d.dl))}" data-t="${k}">${on?'✓':''}</button>
           <span class="tx"><b>${esc(ckLabel(k,d.dl))}</b><span>${o==='x'?'Not needed':on?'Done'+(o!=='-'?' · '+esc(ownerName(d,o)):''):o==='p'?'Porter':o==='-'?(split?'Either of you':'Open'):'Assigned to '+esc(o===myC?'you':ownerName(d,o))}</span></span>
           ${CK[k][4]&&!on?`<button type="button" class="act" data-x="${k}">${CK[k][4]}</button>`:''}
           ${o!=='x'?`<button type="button" class="own" data-o="${k}" aria-label="Assigned to ${esc(ownerName(d,o))}. Tap to change." style="${o==='p'?'color:var(--ok);border-color:var(--ok)':o===myC?'color:#7fb8ff;border-color:#7fb8ff':o==='a'||o==='b'?'color:#c9a2ff;border-color:#c9a2ff':''}">${esc(ol)}</button>`:''}</div>`}).join('')}
@@ -1150,7 +1212,7 @@ function sales(){
     if(!c.live)h+=`<button type="button" class="go" data-dv="${c.id}">Delivered · they drove off</button>`;
   }
   h+='</main>';
-  if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;
+  if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{spSel=+b.dataset.c;sales()});
   el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const at=+b.dataset.ok,mp=S.pull.find(p=>p.at===at&&p.sp===me);let taken='';act(()=>{const grp=S.pull.filter(p=>Math.abs(p.at-at)<50&&mp&&p.cu===mp.cu&&p.sk===mp.sk);const had=grp.find(p=>p.ok&&p.by&&p.by!==me);if(had){taken=had.by;return}grp.forEach(p=>{p.ok=1;p.by=me})});ptoast(taken?first(taken)+' already has it.':'Thanks. The desk and the TV can see you’re on it.')});
   if(!c)return;
@@ -1168,6 +1230,134 @@ function sales(){
     ptoast(n?(x==='take'?`You took ${n} open task${n>1?'s':''}.`:'Open tasks split evenly.'):'Nothing open to take.')});
   el.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{if(!twoTap(b,'Tap again: they drove off'))return;const id2=+b.dataset.dv;act(()=>{const d=S.post[id2];if(d){addLog(`${short(d.cu)} drove off · ${first(d.sp)}`);delete S.post[id2];S.pull.forEach(p=>{if(p.pid===id2){p.ok=1;p.by=p.by||me}})}});ptoast('Delivered. Nice work.');spSel=null});
 }
+
+/* ===== Motion: only things that are new or changed move, so screens stay calm while they refresh ===== */
+const MOT=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const seenK=new WeakMap();
+function motion(root){if(!root)return;const prev=seenK.get(root),next=new Map();
+  root.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k,v=e.dataset.v||'';next.set(k,v);if(!prev||!MOT)return;
+    if(!prev.has(k))e.classList.add('m-in');else if(prev.get(k)!==v)e.classList.add('m-chg')});
+  seenK.set(root,next)}
+
+/* ===== Guest sheet: walk-ins and phone-ups, from hello to finance =====
+   Names only (first and last). No phone, no email: DriveCentric keeps those. */
+const GSRC={walk:'Walk-in',phone:'Phone-up',appt:'Appointment',back:'Be-back'};
+const GWHY={car:'A specific car',shop:'Shopping around',trade:'Trading in',pay:'Payment / numbers',other:'Something else'};
+const GTEMP={cold:['Cold','#7fb8ff'],warm:['Warm','#f8d43b'],hot:['Hot','#ff8a6b']};
+/* id, label, kind: 0 = step, 1 = tapping it calls the desk, 2 = ready for finance */
+const GSTEP=[['greet','Greeted',0],['needs','Needs',0],['pick','Picked a car',0],['drive','Test drive',0],['trade','Trade walk',1],['nums','Numbers',1],['to','Manager T.O.',1],['yes','Said yes',2]];
+const GLEFT={back:'Coming back',look:'Just looking',pay:'Payment',credit:'Credit',else:'Bought elsewhere',other:'Other'};
+const gName=g=>(g.fn+' '+g.ln).trim();
+const gAll=()=>Object.values(S.g||{});
+const gLot=()=>gAll().filter(g=>g.st==='lot');
+const gMine=me=>gAll().filter(g=>g.sp===me);
+const gOrder=g=>(g.ask&&!g.ask.ok?0:g.step===7?1:2)*10+(g.temp==='hot'?0:g.temp==='warm'?1:2);
+const gStale=g=>g.st==='lot'&&now()-(g.up||g.at)>15*60000;
+function gupd(id,fn){act(()=>{const g=S.g[id];if(!g)return;fn(g);g.up=now()})}
+function gCopy(g){const v=g.sk&&IMAP.get(g.sk),t=now();
+  const steps=GSTEP.map((s,k)=>g.ts&&g.ts[k]?s[1]+' '+clock(g.ts[k]):'').filter(Boolean).join(', ');
+  return [`Guest: ${gName(g)} · ${GSRC[g.src]||''}`,`Here for: ${GWHY[g.why]||''}${g.sk?` (stock ${g.sk}${v?' '+vname(v):''})`:''}`,
+    `Temperature: ${(GTEMP[g.temp]||GTEMP.warm)[0]}`,`Visit: ${steps} · ${mins((g.end||t)-g.at)} min on the lot`,
+    g.notes&&g.notes.length?`Notes: ${g.notes.map(n=>n.x).join(' / ')}`:'',
+    `Result: ${g.st==='fin'?'Sent to finance':g.st==='gone'?'Left: '+(GLEFT[g.left]||'other'):'Still on the lot'}`,`Salesperson: ${g.sp}`].filter(Boolean).join('\n')}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){
+  const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
+function gSteps(g,big){return `<div class="gst${big?' big':''}" role="img" aria-label="${esc(GSTEP[g.step][1])}">${GSTEP.map((s,k)=>`<i class="${k<g.step?'d':k===g.step?'c':''}${s[2]===1?' dk':''}"></i>`).join('')}</div>`}
+
+/* salesperson: the guest sheet */
+let gForm=false,gOpen=null,gLeave=null,gSeenAck=null,gNew={src:'walk',why:'car',temp:'warm'};
+function guests(){
+  const el=$('gv');if(!el)return;
+  const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));const me=sorted.includes(P.spme)?P.spme:'';
+  if(!me){if(el.dataset.h!=='pick'){el.dataset.h='pick';el.innerHTML=`<header class="phh"><div class="who"><div class="logo"><img src="${LOGO}" alt="Impex Auto Sales" style="height:26px"></div><span class="n"><b>Guest sheet</b><span>Pick your name once. This device remembers it.</span></span></div></header><main class="phm"><label for="gme" style="margin-top:0">I am</label><select id="gme"><option value="">Pick your name</option>${sorted.map(n=>`<option>${esc(n)}</option>`).join('')}</select></main>`;
+    $('gme').onchange=()=>{P.spme=$('gme').value;saveP();guests();sales()}}return}
+  if(el.dataset.h==='pick'||!$('gvl')){el.dataset.h='';el.innerHTML='<header class="phh" id="gvh"></header><main class="phm"><div id="gvf"></div><div id="gvl" style="display:flex;flex-direction:column;gap:12px"></div></main>'}
+  const mine=gMine(me),lot=mine.filter(g=>g.st==='lot').sort((a,b)=>gOrder(a)-gOrder(b)||a.at-b.at),done=mine.filter(g=>g.st!=='lot').sort((a,b)=>b.up-a.up);
+  const r=S.sp.find(x=>x.n===me)||{u:0};
+  const hh=`<div class="who"><span class="av on" style="background:#7fb8ff">${esc(ini(me))}</span><span class="n"><b>${esc(me)}</b><span>${lot.length} on the lot · ${done.filter(g=>g.st==='fin').length} to finance today · ${fu(r.u)} this month</span></span>${liveDot()}</div>`;
+  if($('gvh').dataset.h!==hh){$('gvh').dataset.h=hh;$('gvh').innerHTML=hh}
+  /* acks from the desk ring the salesperson's phone */
+  {const k=lot.filter(g=>g.ask&&g.ask.ok).map(g=>g.id+':'+g.ask.at);if(gSeenAck&&gSeenAck.me===me&&curView==='guests'&&k.some(x=>!gSeenAck.k.includes(x)))ping('moment',[120,80,120]);gSeenAck={me,k}}
+  gFormDraw(me);
+  const L=$('gvl');if(L.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  const t=now();
+  let h=lot.map(g=>{const op=gOpen===g.id,tc=(GTEMP[g.temp]||GTEMP.warm),v=g.sk&&IMAP.get(g.sk),ask=g.ask;
+    return `<section class="gc${ask&&!ask.ok?' ask':''}" data-k="g${g.id}" data-v="${g.step}|${g.temp}|${ask?ask.s+'-'+ask.ok:''}" style="--tc:${tc[1]}">
+      <button type="button" class="gch" data-go="${g.id}" aria-expanded="${op}"><span class="gn"><b>${esc(gName(g))}</b><span>${esc(GSRC[g.src]||'')} · ${esc(GWHY[g.why]||'')}${v?' · '+esc(vname(v)):g.sk?' · '+esc(g.sk):''}</span></span><span class="gt"><span class="tdot" style="background:${tc[1]}"></span><b class="num">${mins(t-g.at)}</b><small>min</small></span></button>
+      ${gSteps(g)}<div class="gsl"><b>${esc(GSTEP[g.step][1])}</b>${ask?(ask.ok?`<span class="ok">${esc(first(ask.by||'Desk'))} is on the way</span>`:`<span class="wait">${ask.s===7?'Desk is getting finance ready':'Desk called · '+esc(GSTEP[ask.s][1])} · ${mins(t-ask.at)} min</span>`):''}</div>
+      ${op?gDetail(g):''}</section>`}).join('');
+  if(!lot.length&&!gForm)h+=`<div class="clear" style="background:var(--card);border-color:var(--line)"><b>Nobody on the lot</b><span class="meta">Tap <b>New guest</b> when you say hello.</span></div>`;
+  if(done.length)h+=`<details class="card gdone"><summary><b>Today</b><span class="meta">${done.length} finished · copy any of them into DriveCentric</span></summary>${done.map(g=>`<div class="rowk" data-k="d${g.id}"><span><b>${esc(gName(g))}</b><br><span class="meta" style="font-size:12px">${g.st==='fin'?'Sent to finance':'Left · '+esc(GLEFT[g.left]||'')} · ${clock(g.end||g.up)}</span></span><button type="button" class="ghost" data-cp="${g.id}" style="min-height:38px;font-size:13px">Copy</button></div>`).join('')}</details>`;
+  if(L.dataset.h===h)return;const wasOpen=L.querySelector('.gdone')&&L.querySelector('.gdone').open;L.dataset.h=h;L.innerHTML=h;if(wasOpen&&L.querySelector('.gdone'))L.querySelector('.gdone').open=true;
+  motion(L);
+  L.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=+b.dataset.go;gOpen=gOpen===id?null:id;gLeave=null;L.dataset.h='';guests()});
+  L.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const g=S.g[+b.dataset.cp];if(g&&await copyText(gCopy(g)))ptoast('Copied. Paste it into DriveCentric.');else ptoast('Could not copy on this device.')});
+  if(gOpen==null||!S.g[gOpen])return;const id=gOpen;
+  L.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const k=+b.dataset.sp,kind=GSTEP[k][2];let msg='';
+    gupd(id,g=>{if(!g.ts)g.ts={};if(!g.ts[k])g.ts[k]=now();if(k>g.step)g.step=k;
+      if(kind&&!(g.ask&&!g.ask.ok&&g.ask.s===k)){g.ask={s:k,at:now(),ok:0,by:''};g.calls=(g.calls||0)+1;addLog(`${first(g.sp)} ${kind===2?'has '+short(gName(g))+' ready for finance':'called the desk: '+GSTEP[k][1]+' with '+short(gName(g))}`)}});
+    msg=kind===2?'The desk sees they said yes. Stay with them.':kind===1?'Desk called. Stay with your guest.':'Updated.';ptoast(msg)});
+  L.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>gupd(id,g=>{g.temp=b.dataset.tp}));
+  const nt=$('gnt'+id);if(nt){const save=()=>{const x=nt.value.trim();if(!x)return;nt.value='';gupd(id,g=>{if(!g.notes)g.notes=[];if(g.notes.length&&g.notes[g.notes.length-1].x===x)return;g.notes.push({t:now(),x:x.slice(0,140)});if(g.notes.length>6)g.notes.shift()});ptoast('Note sent to the desk.')};
+    $('gns'+id).onclick=save;nt.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}}}
+  const cp=L.querySelector('[data-cpo]');if(cp)cp.onclick=async()=>{const g=S.g[id];if(g&&await copyText(gCopy(g)))ptoast('Copied. Paste it into DriveCentric.');else ptoast('Could not copy on this device.')};
+  const lv=L.querySelector('[data-lv]');if(lv)lv.onclick=()=>{gLeave=gLeave?null:id;L.dataset.h='';guests()};
+  L.querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{const why=b.dataset.lr;gupd(id,g=>{if(g.st!=='lot')return;g.st='gone';g.left=why;g.ask=null;g.end=now();addLog(`${short(gName(g))} left · ${GLEFT[why]} · ${first(g.sp)}`)});gOpen=null;gLeave=null;ptoast('Saved. Copy it into DriveCentric from Today.')});
+}
+function gDetail(g){const id=g.id;
+  return `<div class="gd">
+    <div class="gsteps">${GSTEP.map((s,k)=>k===0?'':`<button type="button" data-sp="${k}" class="${g.ts&&g.ts[k]?'on':''}${s[2]===1?' dk':s[2]===2?' yes':''}" aria-pressed="${!!(g.ts&&g.ts[k])}">${esc(s[1])}${s[2]===1?'<small>Calls the desk</small>':s[2]===2?'<small>Tells the desk</small>':''}</button>`).join('')}</div>
+    <div class="radio" role="radiogroup" aria-label="Temperature">${Object.entries(GTEMP).map(([k,[l]])=>`<button type="button" role="radio" aria-checked="${g.temp===k}" data-tp="${k}">${l}</button>`).join('')}</div>
+    ${g.notes&&g.notes.length?`<div class="gnotes">${g.notes.slice(-3).map(n=>`<span><b>${clock(n.t)}</b> ${esc(n.x)}</span>`).join('')}</div>`:''}
+    <div class="gnote"><input id="gnt${id}" placeholder="What are they saying?" aria-label="What are they saying?" maxlength="140" enterkeyhint="send"><button type="button" class="ghost" id="gns${id}">Send</button></div>
+    <div class="g2"><button type="button" data-cpo="1">Copy for DriveCentric</button><button type="button" data-lv="1" aria-expanded="${gLeave===id}">They left</button></div>
+    ${gLeave===id?`<div class="chips gleft">${Object.entries(GLEFT).map(([k,l])=>`<button type="button" data-lr="${k}">${l}</button>`).join('')}</div>`:''}
+  </div>`}
+function gFormDraw(me){const F=$('gvf');const want=gForm?'open':'closed';if(F.dataset.st===want)return;F.dataset.st=want;
+  if(!gForm){F.innerHTML='<button type="button" class="go" id="gadd">+ New guest</button>';$('gadd').onclick=()=>{gForm=true;gFormDraw(me);setTimeout(()=>$('gfn')&&$('gfn').focus(),50)};return}
+  const ch=(name,obj)=>`<div class="chips" data-ch="${name}">${Object.entries(obj).map(([k,l])=>`<button type="button" data-cv="${k}" aria-pressed="${gNew[name]===k}">${Array.isArray(l)?l[0]:l}</button>`).join('')}</div>`;
+  F.innerHTML=`<form class="cust gform" id="gf" autocomplete="off">
+    <div class="g2" style="gap:8px"><div><label for="gfn" style="margin-top:0">First name</label><input id="gfn" required autocapitalize="words"></div><div><label for="gln" style="margin-top:0">Last name</label><input id="gln" autocapitalize="words"></div></div>
+    <label>How they came in</label>${ch('src',GSRC)}
+    <label>Here for</label>${ch('why',GWHY)}
+    <label for="gsk">Stock # <span style="font-weight:600">(if they have one in mind)</span></label><input id="gsk" autocapitalize="characters" spellcheck="false"><div id="gskv" class="veh" aria-live="polite"></div>
+    <label>Temperature</label>${ch('temp',GTEMP)}
+    <label for="gnote0">What are they saying?</label><input id="gnote0" maxlength="140" placeholder="Wants AWD, payment under 450">
+    <div class="g2" style="margin-top:12px"><button type="button" class="ghost" id="gcx">Cancel</button><button class="go" style="min-height:48px">Start</button></div></form>`;
+  F.querySelectorAll('[data-ch]').forEach(c=>c.querySelectorAll('button').forEach(b=>b.onclick=()=>{gNew[c.dataset.ch]=b.dataset.cv;c.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+  $('gsk').oninput=()=>{const v=IMAP.get($('gsk').value.trim().toUpperCase());$('gskv').textContent=v?vtxt(v):''};
+  $('gcx').onclick=()=>{gForm=false;gFormDraw(me)};
+  $('gf').onsubmit=e=>{e.preventDefault();const fn=$('gfn').value.trim(),ln=$('gln').value.trim(),sk=$('gsk').value.trim().toUpperCase(),n0=$('gnote0').value.trim(),nw={...gNew};if(!fn)return;
+    let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();S.g[id]={id,fn:fn.slice(0,30),ln:ln.slice(0,30),sp:me,src:nw.src,why:nw.why,sk,temp:nw.temp,notes:n0?[{t,x:n0.slice(0,140)}]:[],step:0,ts:{0:t},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
+      addLog(`${first(me)} greeted ${short(fn+' '+ln)} · ${GSRC[nw.src]}`)});
+    gForm=false;gOpen=nid;gNew.temp='warm';gFormDraw(me);$('gvl').dataset.h='';guests();ptoast('On the desk’s screen now.')};
+}
+
+/* desk: everyone on the lot, live */
+let gSeenAsk;
+function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)=>gOrder(a)-gOrder(b)||a.at-b.at);
+  const asks=L.filter(g=>g.ask&&!g.ask.ok);{const k=asks.map(g=>g.id+':'+g.ask.at);if(gSeenAsk&&curView==='desk'&&k.some(x=>!gSeenAsk.includes(x)))ping('desk',[200,100,200]);gSeenAsk=k}
+  const hot=L.filter(g=>g.temp==='hot').length,avg=L.length?Math.round(L.reduce((s,g)=>s+(t-g.at),0)/L.length/60000):0;
+  const desk=(S.d[+($('sm')&&$('sm').value)||0]||S.d[0]||{n:'Desk'}).n;
+  const h=`<div class="lothd"><span class="cap">On the lot</span><span class="lots"><b class="num">${L.length}</b> guests${hot?` · <b style="color:var(--bad)">${hot} hot</b>`:''}${asks.length?` · <b style="color:var(--yel)">${asks.length} need the desk</b>`:''}${L.length?` · avg ${avg} min`:''}</span></div>
+  ${L.length?`<div class="tiles">${L.map(g=>{const tc=GTEMP[g.temp]||GTEMP.warm,a=g.ask,v=g.sk&&IMAP.get(g.sk),n=g.notes&&g.notes[g.notes.length-1];
+    return `<div class="tile${a&&!a.ok?' ask':''}${g.step===7?' yes':''}" data-k="t${g.id}" data-v="${g.step}|${g.temp}|${a?a.s+'-'+a.ok:''}|${n?n.t:''}" style="--tc:${tc[1]}">
+      <div class="tt"><b>${esc(gName(g))}</b><span class="num">${mins(t-g.at)}m</span></div>
+      <div class="meta" style="font-size:12px">${esc(first(g.sp))} · ${esc(GSRC[g.src]||'')} · ${esc(GWHY[g.why]||'')}${v?' · '+esc(vname(v)):g.sk?' · '+esc(g.sk):''}</div>
+      ${gSteps(g)}<div class="tl"><span class="pill" style="background:transparent;border:1px solid ${tc[1]};color:${tc[1]}">${tc[0]}</span><b>${esc(GSTEP[g.step][1])}</b>${gStale(g)?`<span class="pill pw">No update ${mins(t-(g.up||g.at))}m</span>`:''}</div>
+      ${n?`<q>${esc(n.x)}</q>`:''}
+      ${a&&!a.ok?(a.s===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(GSTEP[a.s][1])} · On my way</button>`):a&&a.ok?`<span class="ok">${esc(first(a.by))} is on it</span>${g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
+    </div>`}).join('')}</div>`:'<div class="meta" style="font-size:14px">Nobody on the lot yet. Guests show up here the moment a salesperson starts one.</div>'}`;
+  if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
+  el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(g.ask&&!g.ask.ok){g.ask.ok=1;g.ask.by=desk;addLog(`${desk} heading to ${short(gName(g))} · ${GSTEP[g.ask.s][1]}`)}})});
+  el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>{if(x.ask&&!x.ask.ok){x.ask.ok=1;x.ask.by=desk}});
+    gPending=g.id;$('cu').value=gName(g);if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
+    deskToast(`Sending <b>${esc(gName(g))}</b>. ${g.sk?'Pick cash or finance and send.':'Add the stock #, pick cash or finance and send.'}`);setTimeout(()=>{if(!g.sk)$('sk').focus()},MOT?450:0);$('f').scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});$('f').classList.remove('m-chg');void $('f').offsetWidth;$('f').classList.add('m-chg')});
+}
+let gPending=0;
+
+/* deliveries tab badge: how many of my customers are in finance or need the car */
+function spBadge(){const a=document.querySelector('#sptab a[href="#sales"]');if(!a||!P.spme)return;const n=S.pull.filter(p=>p.sp===P.spme&&!p.ok).length+myDeals(P.spme).filter(x=>x.live).length;const h=n?`Deliveries<i>${n}</i>`:'Deliveries';if(a.innerHTML!==h)a.innerHTML=h}
 
 /* QR codes (review link) */
 function qrSVG(text){try{if(!window.qrcode)return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return ''}}
@@ -1441,20 +1631,22 @@ function fit(){document.querySelectorAll('section.v.on .stage').forEach(s=>{cons
 addEventListener('resize',fit);
 let menuT=0;document.addEventListener('pointermove',()=>{if(document.body.classList.contains('chrome')||document.body.classList.contains('kiosk'))return;document.body.classList.add('showmenu');clearTimeout(menuT);menuT=setTimeout(()=>document.body.classList.remove('showmenu'),2500)});
 
-const views=['desk','manager','office','sales','tv','board','fairness','admin','demo'];
-function route(){const h=location.hash.slice(1).split('/'),v=views.includes(h[0])?h[0]:'desk';curView=v;hashArg=h[1]&&h[1]!=='full'?h[1]:'';
+const views=['desk','manager','office','guests','sales','tv','board','fairness','admin','demo'];
+let booted=false;
+function route(){if(booted&&MOT&&document.startViewTransition)document.startViewTransition(routeNow);else routeNow();booted=true}
+function routeNow(){const h=location.hash.slice(1).split('/'),v=views.includes(h[0])?h[0]:'desk';curView=v;hashArg=h[1]&&h[1]!=='full'?h[1]:'';
   doorLocked=false;if(v==='manager'&&h[1]){const n=+h[1]-1;if(n>=0&&n<S.m.length){P.me=n;saveP();doorLocked=true}}
   if(v==='office'&&hashArg){const n=+hashArg-1;if(n>=0&&n<S.m.length){P.me=n;saveP()}}
   document.body.classList.toggle('chrome',['desk','fairness','admin','demo'].includes(v));
-  document.body.classList.toggle('kiosk',h[1]==='full');document.body.classList.remove('showmenu');
+  document.body.classList.toggle('kiosk',h[1]==='full');document.body.classList.toggle('spt',v==='guests'||v==='sales');document.querySelectorAll('#sptab a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));document.body.classList.remove('showmenu');
   views.forEach(x=>$('s-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-  $('menu').hidden=['desk','fairness','admin','demo'].includes(v)||(v==='manager'&&doorLocked)||(v==='office'&&hashArg)||h[1]==='full';
-  ['office','phone','spv'].forEach(id=>{const e=$(id);if(e)e.dataset.h=''});
+  $('menu').hidden=v==='guests'||v==='sales'||['desk','fairness','admin','demo'].includes(v)||(v==='manager'&&doorLocked)||(v==='office'&&hashArg)||h[1]==='full';
+  ['office','phone','spv','gv'].forEach(id=>{const e=$(id);if(e)e.dataset.h=''});
   events();render();sndBtn();keepAwake();fit();if(v==='tv')weather().then(tv)}
 document.addEventListener('click',()=>{if(document.body.classList.contains('kiosk')&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(fit).catch(()=>{})});
 function render(){try{record()}catch(e){console.error(e)}
   const run=f=>{try{f()}catch(e){console.error(e)}};
-  if(curView==='desk'){run(deskSide);run(floor)}else run(deskOpts);
+  if(curView==='desk'){run(deskSide);run(floor);run(lot)}else run(deskOpts);if(curView==='guests')run(guests);run(spBadge);
   run(phone);if(curView==='office')run(office);run(sales);run(board);run(tv);
   if(curView==='fairness')run(fair);
   run(demoTag);if(curView==='demo')run(demoPanel);
@@ -1472,7 +1664,7 @@ async function boot(){
   route();roll();
   setInterval(()=>{const r=Date.now();if(!HUB){S.off+=(speed-1)*(r-last);if(speed>1)saveLocal()}last=r;tvTickFn();
     if(ticks%2===0)demoTick();
-    if(++ticks%30===0){roll();if(curView==='desk'){deskSide();floor()}if(curView==='office')office();phone();sales()}
+    if(++ticks%30===0){roll();if(curView==='desk'){deskSide();floor();lot()}if(curView==='guests')guests();if(curView==='office')office();phone();sales()}
     if(ticks%20===0&&curView==='board')board();
     if(HUB&&ticks%600===0)loadInv();if(HUB&&ticks%120===5)checkBuild();if(newBuild&&ticks%5===0)tryReload()},1000);
 }

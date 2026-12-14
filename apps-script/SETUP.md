@@ -29,11 +29,20 @@ Open the site with the setup link, go to **#admin** and unlock it with the PIN (
 
 ## What you get in the Sheet
 
+- **Guests**: one row per guest visit once they go to finance or leave (salesperson, how they came in, what they're here for, temperature, furthest step, why they left, minutes on the lot, desk calls, notes).
 - **Deliveries**: one row per customer as finance finishes them (day, time, customer, finance manager, cash or finance, minutes with finance, salesperson, split, vehicle, team). Ready for the weekly spreadsheet and month-end.
 - **Inventory**: the vehicle list (CSV upload in Admin, or *Pull from the website* using the Algolia settings).
 - **Board**: the live board. Don't edit it by hand.
 
 Optional: in Apps Script, go to **Triggers > Add trigger > refreshInventory**, time-driven, every hour.
+
+## How the floor flows
+
+1. **Salesperson tablet, Guests tab**: tap *New guest*, enter first and last name only, how they came in, what they're here for and a temperature. The guest appears on the desk at once.
+2. Tap steps as they happen. *Trade walk*, *Numbers* and *Manager T.O.* call the desk; the salesperson's tablet chimes when a manager taps *On my way*. Notes ("what are they saying?") show on the desk tile.
+3. *Said yes* puts a green *Send to finance* button on the desk tile. It fills the desk form with the name and salesperson. Pick cash or finance, send, and the finance rotation takes over.
+4. When the guest leaves without buying, *They left* asks why. Every finished guest has *Copy* for pasting into DriveCentric. Nothing is sent to DriveCentric on its own.
+5. The **Deliveries** tab is the delivery checklist, as before, with a badge when one of your customers is in finance.
 
 ## Load
 

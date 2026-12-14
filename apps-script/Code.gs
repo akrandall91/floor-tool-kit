@@ -6,6 +6,7 @@
  *   Board       - the live board (one cell per 45,000 characters, don't edit by hand)
  *   Inventory   - the vehicle list as CSV text (from a CSV upload or the website pull)
  *   Deliveries  - one row per finished customer, added automatically, for reports
+ *   Guests      - one row per guest visit (walk-in, phone-up, be-back) once they go to finance or leave
  *
  * Setup (once): see apps-script/SETUP.md.
  */
@@ -104,6 +105,7 @@ function save_(p, now) {
       const st = readState_();
       return out_({ status: 409, v: v, s: st.s, now: now });
     }
+    const prev = readState_().s;
     const txt = JSON.stringify(p.s);
     if (txt.length > MAX_STATE) return out_({ status: 413 });
     writeBig_('Board', txt);
@@ -113,6 +115,7 @@ function save_(p, now) {
     if (txt.length < 95000) c.putAll({ v: String(nv), s: txt }, 21600);
     else { c.put('v', String(nv), 21600); c.remove('s'); }
     try { logDeliveries_(p.s); } catch (e) { console.error(e); }
+    try { logGuests_(prev, p.s); } catch (e) { console.error(e); }
     return out_({ status: 200, v: nv, now: now });
   } finally {
     lock.releaseLock();
@@ -173,7 +176,43 @@ function logDeliveries_(s) {
     sh.setFrozenRows(1);
   }
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
-  props_().setProperty('logged', JSON.stringify(seen.slice(-600)));
+  props_().setProperty('logged', JSON.stringify(seen.filter(k => k.startsWith((s.day || '') + ':')).slice(-300)));
+}
+
+/* ---------- guest log ---------- */
+
+const GSRC = { walk: 'Walk-in', phone: 'Phone-up', appt: 'Appointment', back: 'Be-back' };
+const GWHY = { car: 'A specific car', shop: 'Shopping around', trade: 'Trading in', pay: 'Payment / numbers', other: 'Something else' };
+const GSTEP = ['Greeted', 'Needs', 'Picked a car', 'Test drive', 'Trade walk', 'Numbers', 'Manager T.O.', 'Said yes'];
+const GLEFT = { back: 'Coming back', look: 'Just looking', pay: 'Payment', credit: 'Credit', else: 'Bought elsewhere', other: 'Other' };
+
+// A guest is logged once: when they go to finance or leave, or if they drop off the board (new day) still on the lot.
+function logGuests_(prev, s) {
+  const now = (s && s.g) || {}, before = (prev && prev.g) || {};
+  let seen = [];
+  try { seen = JSON.parse(props_().getProperty('gLogged') || '[]'); } catch (e) {}
+  const set = new Set(seen), rows = [];
+  const add = (g, day, result) => {
+    const k = day + ':' + g.id;
+    if (set.has(k)) return;
+    set.add(k); seen.push(k);
+    const end = g.end || g.up || Date.now();
+    rows.push([day, new Date(g.at), ((g.fn || '') + ' ' + (g.ln || '')).trim(), g.sp || '', GSRC[g.src] || '', GWHY[g.why] || '',
+      g.sk || '', g.temp || '', GSTEP[g.step] || '', result, g.st === 'gone' ? (GLEFT[g.left] || '') : '',
+      Math.round((end - g.at) / 60000), g.calls || 0, (g.notes || []).map(n => n.x).join(' / ')]);
+  };
+  Object.values(now).forEach(g => { if (g.st !== 'lot') add(g, s.day || '', g.st === 'fin' ? 'Sent to finance' : 'Left'); });
+  Object.values(before).forEach(g => { if (!now[g.id]) add(g, (prev && prev.day) || '', g.st === 'fin' ? 'Sent to finance' : g.st === 'gone' ? 'Left' : 'Still on the lot at day end'); });
+  if (!rows.length) return;
+  const sh = sheet_('Guests');
+  if (!sh.getLastRow()) {
+    sh.appendRow(['Day', 'Started', 'Guest', 'Salesperson', 'Came in', 'Here for', 'Stock', 'Temperature', 'Furthest step',
+      'Result', 'Left because', 'Minutes on the lot', 'Desk calls', 'Notes']);
+    sh.setFrozenRows(1);
+  }
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+  const keep = [s.day || '', (prev && prev.day) || ''];
+  props_().setProperty('gLogged', JSON.stringify(seen.filter(k => keep.some(d => d && k.startsWith(d + ':'))).slice(-250)));
 }
 
 /* ---------- inventory ---------- */
