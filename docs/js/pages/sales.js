@@ -17,6 +17,7 @@ function sales(){
   const stat=x=>!x.live?(S.pull.some(p=>p.pid===x.id&&!p.ok)?'Deliver now':'Delivering'):x.k?'Waiting':'In finance';
   let h=`<header class="phh"><div class="who"><span class="av on" style="background:#7fb8ff">${esc(ini(me))}</span><span class="n"><b>${esc(me)}</b><span>${fu(r.u)} this month · #${rk} on the board</span></span>${liveDot()}</div>
     ${mine.length?`<div class="ctabs" role="tablist" aria-label="Your customers">${mine.map(x=>`<button type="button" role="tab" aria-selected="${x.id===spSel}" data-k="t${x.id}" data-v="${stat(x)}" data-c="${x.id}"><b>${esc(short(x.d.cu))}</b><span>${x.d.sp2?'Split · ':''}${stat(x)}</span></button>`).join('')}</div>`:''}</header><main class="phm">`;
+  h+=myGongs(me).map(q=>`<button type="button" class="gongbtn" data-ring="${q.id}" style="margin:12px 16px 0;width:calc(100% - 32px)"><span class="mg3"><span class="mgong"><i></i></span><span class="mallet"></span></span><span class="gtx"><b>Ring the gong</b><span>${esc((q.e||{}).car||'Delivered')}${S.gong==='both'?' · rings itself in '+Math.max(0,3-mins(now()-q.at))+' min':''}</span></span></button>`).join('');
   h+=pulls.map(p=>`<div class="pullc"><small>DEAL DONE · ${esc(p.mgr)}</small><b>${p.dl==='home'?'Schedule the home delivery for '+esc(p.cu):p.dl==='express'?'Stage '+esc(p.cu)+'’s car for Express Pickup':'Pull the car up for '+esc(p.cu)}</b><span style="font-size:13px;font-weight:700">${esc(p.v||p.sk)}${S.pull.some(q=>q.at===p.at&&q.sp!==me)?' · Sent to both of you. First to tap takes it.':''}</span><button type="button" data-ok="${p.at}">On it</button></div>`).join('');
   h+=S.pull.filter(p=>p.sp===me&&p.ok&&p.by&&p.by!==me&&now()-p.at<900000).map(p=>`<div class="meta">${esc(p.by)} is on it: ${esc(p.cu)}'s car.</div>`).join('');
   if(!c)h+=`<div class="clear" style="background:var(--card);border-color:var(--line)"><b>No customers in finance</b><span class="meta">When the desk sends one of yours, the checklist shows up here.</span></div>`;
@@ -48,6 +49,7 @@ function sales(){
   h+='</main>';
   if(c)h+=`<i hidden data-id="${c.id}"></i>`; // same customer sent again: new buttons
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
+  el.querySelectorAll('[data-ring]').forEach(b=>b.onclick=()=>{if(b.classList.contains('rung'))return;b.classList.add('rung');ping('gong',[60,40,220]);setTimeout(()=>{act(()=>ringGong(b.dataset.ring,me));ptoast('Gong rung. The floor sees it.')},1300)});
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{spSel=+b.dataset.c;sales()});
   el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const at=+b.dataset.ok,mp=S.pull.find(p=>p.at===at&&p.sp===me);let taken='';act(()=>{const grp=S.pull.filter(p=>Math.abs(p.at-at)<50&&mp&&p.cu===mp.cu&&p.sk===mp.sk);const had=grp.find(p=>p.ok&&p.by&&p.by!==me);if(had){taken=had.by;return}grp.forEach(p=>{p.ok=1;p.by=me})});ptoast(taken?first(taken)+' already has it.':'Thanks. The desk and the TV can see you’re on it.')});
   if(!c)return;

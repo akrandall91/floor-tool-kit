@@ -37,12 +37,15 @@ function admin(){
     <label for="goal">Monthly delivery goal (sales board)</label><input id="goal" type="number" min="10" max="2000" value="${S.goal}">
     <label for="rev">Google review link (for the QR codes)</label><input id="rev" spellcheck="false" placeholder="Paste the store's review link" value="${esc(S.rev)}">
     <div class="meta" style="font-size:12px">${S.rev?'':'Not set yet. The QR opens the store on Google Maps until you paste the review link from your Google Business Profile.'}</div>
+    <label for="gong">The gong</label><select id="gong">${[['both','Salesperson rings it (rings itself after 3 min)'],['tap','Only the salesperson rings it'],['auto','Rings itself at Deal done']].map(([v,l])=>`<option value="${v}" ${S.gong===v?'selected':''}>${l}</option>`).join('')}</select>
+    <label for="fx">Floor screen animations</label><select id="fx">${[['full','Full 3D'],['lite','Light (for slow TVs)'],['off','Off']].map(([v,l])=>`<option value="${v}" ${S.fx===v?'selected':''}>${l}</option>`).join('')}</select>
     <label for="thr">Flag a customer as waiting long after</label><select id="thr">${[10,15,20,30].map(v=>`<option ${S.thr===v?'selected':''} value="${v}">${v} minutes</option>`).join('')}</select>
     <label for="npin">Change PIN (leave blank to keep)</label><input id="npin" inputmode="numeric" type="password" placeholder="New PIN"><div class="meta" style="font-size:12px">Everyone's passwords are in the Google Sheet, on the Passwords tab. If it has one for Fairness, Admin and Demo, that is used instead of this PIN.</div></div>
   </div>
   <details class="card" style="margin-top:16px"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center"><h3>Salespeople (${S.sp.length})</h3></summary>
-    <p class="meta">Name and month-to-date units. Units go up on their own when finance taps Deal done.</p>
-    ${S.sp.map((x,k)=>`<div class="sprow"><input aria-label="Salesperson ${k+1} name" data-spn="${k}" value="${esc(x.n)}"><input aria-label="${esc(x.n)} units" data-spu="${k}" type="number" step="0.5" min="0" value="${x.u}"><button type="button" class="x" aria-label="Remove ${esc(x.n)}" data-spx="${esc(x.n)}">✕</button></div>`).join('')}
+    <p class="meta">Name, team and month-to-date units. Units go up on their own when finance taps Deal done. Teams can change any time; the sales board's team battle follows them.</p>
+    <div class="sprow sp4 meta" style="font-size:12px;font-weight:800"><span>Name</span><span>Team</span><span>Units</span><span></span></div>
+    ${S.sp.map((x,k)=>`<div class="sprow sp4"><input aria-label="Salesperson ${k+1} name" data-spn="${k}" value="${esc(x.n)}"><select aria-label="${esc(x.n)} team" data-spt="${k}">${['','A','B'].map(t=>`<option value="${t}" ${x.t===t?'selected':''}>${t?'Team '+t:'No team'}</option>`).join('')}</select><input aria-label="${esc(x.n)} units" data-spu="${k}" type="number" step="0.5" min="0" value="${x.u}"><button type="button" class="x" aria-label="Remove ${esc(x.n)}" data-spx="${esc(x.n)}">✕</button></div>`).join('')}
     <div class="sprow" style="margin-top:10px"><input id="spadd" placeholder="Add a salesperson" aria-label="New salesperson name"><span></span><button type="button" class="x" id="spaddb" aria-label="Add">+</button></div>
   </details>
   <button class="go" style="max-width:380px;margin-top:16px">Save changes</button><div id="atoast"></div></form>
@@ -74,7 +77,7 @@ function admin(){
     const q=s=>[...document.querySelectorAll(s)];
     const fm=q('[data-f]').map(x=>x.value.trim()),fo=q('[data-fo]').map(x=>x.value.trim()),fs=q('[data-fs]').map(x=>x.value),dn=q('[data-d]').map(x=>x.value.trim()),dt=q('[data-dt]').map(x=>x.value);
     const hrs=S.m.map((m,i)=>DAYS.map((_,k)=>{const a=document.querySelector(`[data-hs="${i}-${k}"]`),b=document.querySelector(`[data-he="${i}-${k}"]`);if(!a||!b)return m.h[k];return a.value&&+b.value>+a.value?a.value+'-'+b.value:''}));
-    const spn=q('[data-spn]').map(x=>x.value.trim()),spu=q('[data-spu]').map(x=>Math.max(0,parseFloat(x.value)||0));
+    const spn=q('[data-spn]').map(x=>x.value.trim()),spu=q('[data-spu]').map(x=>Math.max(0,parseFloat(x.value)||0)),spt=q('[data-spt]').map(x=>x.value),gong=$('gong').value,fx=$('fx').value;
     const store=$('store').value.trim()||'Impex Auto Sales',thr=+$('thr').value,op=+$('oh').value,cl=+$('ch').value,np=$('npin').value.trim(),goal=Math.max(10,Math.min(2000,parseInt($('goal').value)||500)),rev=$('rev').value.trim();
     const meK=S.sp.findIndex(x=>x.n===P.spme);
     adminDirty=false;
@@ -82,8 +85,8 @@ function admin(){
       fm.forEach((n,i)=>{if(S.m[i])S.m[i].n=n||'Manager '+(i+1)});fo.forEach((o,i)=>{if(S.m[i])S.m[i].o=o.slice(0,6)});fs.forEach((s,i)=>{if(S.m[i])S.m[i].s=s});hrs.forEach((h,i)=>{if(S.m[i])S.m[i].h=h});
       dn.forEach((n,i)=>{if(S.d[i])S.d[i].n=n||'Desk '+(i+1)});dt.forEach((t,i)=>{if(S.d[i])S.d[i].t=t});
       spn.forEach((nn,k)=>{const r=S.sp[k];if(!r)return;nn=nn||r.n;
-        if(nn!==r.n){[...Object.values(S.deals),...Object.values(S.post)].forEach(d=>{if(d.sp===r.n)d.sp=nn;if(d.sp2===r.n)d.sp2=nn});S.pull.forEach(p=>{if(p.sp===r.n)p.sp=nn});S.td.forEach(x=>{if(x.s===r.n)x.s=nn;if(x.s2===r.n)x.s2=nn});r.n=nn}});
-      spu.forEach((u,k)=>{if(S.sp[k])S.sp[k].u=u});
+        if(nn!==r.n){[...Object.values(S.deals),...Object.values(S.post)].forEach(d=>{if(d.sp===r.n)d.sp=nn;if(d.sp2===r.n)d.sp2=nn});S.pull.forEach(p=>{if(p.sp===r.n)p.sp=nn});S.td.forEach(x=>{if(x.s===r.n)x.s=nn;if(x.s2===r.n)x.s2=nn});Object.values(S.g).forEach(g=>{if(g.sp===r.n)g.sp=nn});if(S.lr[r.n]){S.lr[nn]=S.lr[r.n];delete S.lr[r.n]}r.n=nn}});
+      spu.forEach((u,k)=>{if(S.sp[k])S.sp[k].u=u});spt.forEach((t,k)=>{if(S.sp[k])S.sp[k].t=t});S.gong=gong;S.fx=fx;
       S.store=store;S.thr=thr;S.open=op;S.close=cl;S.goal=goal;S.rev=rev;if(np)S.pin=np;addLog('Admin saved names and settings')});
     if(meK>=0&&S.sp[meK]){P.spme=S.sp[meK].n;saveP()}
     admin();$('atoast').innerHTML='<div class="toast">Saved.'+(np?' PIN changed.':'')+'</div>'};

@@ -4,24 +4,27 @@
 const KEY='impex-fi-v1',PKEY='impex-fi-prefs',IKEY='impex-fi-inv',LOGO='logo.png';
 /* every screen: file name, name in the menu */
 const PAGES=[['gm','GM view'],['desk','Desk'],['manager','Manager phone'],['office','Office'],['guests','Guest sheet'],['sales','Salesperson'],['tv','Customer TV'],['board','Sales board'],['fairness','Fairness'],['admin','Admin'],['demo','▶ Demo']];
-const ROSTER=[]; // website version: the roster lives in the Google Sheet (seeded from the Apps Script)
+const ROSTER=[["Quintinn Phillips",12.5],["Rick Lanier",11],["Geoffrey Taylor",11],["Rouhi Alameddine",10.5],["Kimi Eichel",10.5],["Gaige Hawotte",9],["Gus Fuentes",8.5],["Preston McKinnon",8.5],["Casey Smith",8.5],["Nour Ibrahim",7],["Juan Suarez",7],["Trey Clark",7],["Shaun Ball",6.5],["Erika Amador",6.5],["Andrew Randall",6],["Ruben Garcia",6],["Bryan Gomez",6],["Cristhian Serna",5.5],["Brandon Helms",5],["Joshua Parrish",5],["Jacob Nigh",5],["Javan Waden",5],["Samuel Batts",4.5],["Jose Jimenez",4],["Kelvin Alexander",4],["Michael Allen",4],["Ali Hamze",3],["Shafan Asif",2],["Christian Burke",2]]; // [name, units this month, team (A, B or blank)]: starts practice mode and an empty Sheet. Teams are set in Admin.
 const FIN=['Devin','Priya','Jordan','Alexis','Sam','Renee'];
 const DESK=[['Carla','A'],['Mike','A'],['Tony','A'],['Dana','B'],['Luis','B'],['Beth','B']];
 const zn=n=>Array(n).fill(0),z7=()=>zn(7);
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const defHours=(o,c)=>DAYS.map((_,k)=>k===0?'':(o||9)+'-'+(c||20));
-const spRow=(n,u)=>({n,u,w:z7(),st:0,pr:0});
+const spRow=(n,u,t)=>({n,u,w:z7(),st:0,pr:0,t:t||''});
 const newMgr=(n,i)=>({n,s:'in',line:[],c:0,f:0,mc:0,mf:0,flash:0,o:i+1,h:defHours(),ov:''});
 const fresh=()=>({m:FIN.map(newMgr),d:DESK.map(([n,t])=>({n,t})),
   ptr:{cash:0,finance:0},skip:{cash:zn(FIN.length),finance:zn(FIN.length)},deals:{},seq:1,log:[],over:[],durs:[],
-  team:{A:{t:0,mo:0},B:{t:0,mo:0}},alerts:[],call:null,celeb:null,off:0,thr:20,sp:ROSTER.map(([n,u])=>spRow(n,u)),owed:{cash:zn(FIN.length),finance:zn(FIN.length)},pull:[],store:'Impex Auto Sales',pin:'1234',open:9,close:20,day:'',mon:'',
-  td:[],post:{},wk:z7(),goal:500,rev:'',g:{},gx:[],gseq:1,sv:[]});
+  team:{A:{t:0,mo:0},B:{t:0,mo:0}},alerts:[],call:null,celeb:null,off:0,thr:20,sp:ROSTER.map(([n,u,t])=>spRow(n,u,t)),owed:{cash:zn(FIN.length),finance:zn(FIN.length)},pull:[],store:'Impex Auto Sales',pin:'1234',open:9,close:20,day:'',mon:'',
+  td:[],post:{},wk:z7(),goal:500,rev:'',g:{},gx:[],gseq:1,sv:[],
+  gong:'both',fx:'full',ev:[],gq:{},lr:{}});
 function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return fresh();const f=fresh();for(const k in f)if(s[k]==null)s[k]=f[k];
   s.m.forEach((m,i)=>{if(m.o==null)m.o=i+1;if(!Array.isArray(m.h)||m.h.length!==7)m.h=defHours(s.open,s.close);if(m.ov==null)m.ov=''});
   const n=s.m.length;['skip','owed'].forEach(k=>['cash','finance'].forEach(t=>{let a=Array.isArray(s[k][t])?s[k][t]:[];a=a.slice(0,n);while(a.length<n)a.push(0);s[k][t]=a}));
   ['cash','finance'].forEach(t=>{if(!(s.ptr[t]>=0&&s.ptr[t]<n))s.ptr[t]=0});
   if(!Array.isArray(s.d)||!s.d.length)s.d=f.d;
-  s.sp.forEach(x=>{if(!Array.isArray(x.w)||x.w.length!==7)x.w=z7();if(x.st==null)x.st=0;if(x.pr==null)x.pr=0});
+  s.sp.forEach(x=>{if(!Array.isArray(x.w)||x.w.length!==7)x.w=z7();if(x.st==null)x.st=0;if(x.pr==null)x.pr=0;if(x.t==null)x.t=''});
+  if(!s.sp.length)s.sp=ROSTER.map(([n,u,t])=>spRow(n,u,t));
+  if(!Array.isArray(s.ev))s.ev=[];if(typeof s.gq!=='object'||Array.isArray(s.gq))s.gq={};if(typeof s.lr!=='object'||Array.isArray(s.lr))s.lr={};
   if(!Array.isArray(s.wk)||s.wk.length!==7)s.wk=z7();if(!Array.isArray(s.td))s.td=[];if(typeof s.post!=='object'||Array.isArray(s.post))s.post={};if(typeof s.g!=='object'||Array.isArray(s.g))s.g={};
   return s}
 
@@ -49,7 +52,14 @@ function tone(seq,vol,type){const a=audio();if(!a||a.state!=='running')return fa
 const SOUNDS={call:[[660,0,.5],[880,.22,.5]],deal:[[523,0,.35],[659,.15,.35],[784,.3,.6]],desk:[[880,0,.25],[880,.3,.25],[880,.6,.25]],pull:[[784,0,.3],[988,.18,.5]],
   celeb:[[523,0,.25],[659,.18,.25],[784,.36,.25],[1047,.54,.9],[784,.9,.25],[1047,1.08,1.2]],accept:[[392,0],[523,.12],[659,.24],[784,.36],[1047,.5,.8]],signed:[[523,0],[784,.18],[1047,.36]],
   car:[[440,0],[440,.25],[660,.5],[880,.75,.7]],moment:[[784,0],[1047,.14]],tick:[[1047,0,.12]]};
-function ping(k,buzz){tone(SOUNDS[k],.2,k==='celeb'||k==='car'?'triangle':'sine');if(buzz&&navigator.vibrate)try{navigator.vibrate(buzz)}catch(e){}}
+/* a struck gong: low, slightly out-of-tune partials that ring out for a few seconds */
+function gongSound(vol){const a=audio();if(!a||a.state!=='running')return;const t0=a.currentTime,v=vol||.35;
+  [[98,1,5.5],[147.6,.55,4.2],[196.9,.42,3.6],[263.1,.3,3],[331.7,.22,2.4],[412.4,.15,1.8],[527,.09,1.3]].forEach(([f,g0,len])=>{const o=a.createOscillator(),g=a.createGain();
+    o.type='sine';o.frequency.setValueAtTime(f*1.03,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.4);
+    g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v*g0,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+len);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+len+.05)});
+  const n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*.08,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const ng=a.createGain();ng.gain.value=v*.5;n.buffer=b;n.connect(ng).connect(a.destination);n.start(t0)}
+function ping(k,buzz){if(k==='gong'){gongSound();if(buzz&&navigator.vibrate)try{navigator.vibrate(buzz)}catch(e){}return}tone(SOUNDS[k],.2,k==='celeb'||k==='car'?'triangle':'sine');if(buzz&&navigator.vibrate)try{navigator.vibrate(buzz)}catch(e){}}
 function sndBtn(){let b=$('snd');const need=PAGE.sound&&!soundOn;
   if(need&&!b){b=document.createElement('button');b.id='snd';b.className='snd';b.type='button';b.textContent='🔔 Tap to turn on sound';document.body.appendChild(b)}
   else if(!need&&b)b.remove()}
@@ -96,7 +106,7 @@ const rt=()=>Date.now()+(WEB?skew:0);
 const now=()=>WEB?rt():Date.now()+S.off;
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function trim(hard){const n=hard?12:30;if(S.log.length>n)S.log.length=n;if(S.over.length>(hard?10:30))S.over.length=hard?10:30;if(S.pull.length>(hard?8:20))S.pull.length=hard?8:20;
-  if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);
+  if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);if(S.ev.length>(hard?8:20))S.ev=S.ev.slice(-(hard?8:20));for(const k in S.gq)if(now()-S.gq[k].at>6*3600000)delete S.gq[k];
   const t=now();for(const k in S.post)if(t-S.post[k].at>6*3600000)delete S.post[k];for(const k in S.g){const g=S.g[k];if(g.st!=='lot'&&t-(g.up||g.at)>(hard?3600000:4*3600000)){S.gx.push(gRow(g));delete S.g[k]}}}
 /* the part of a guest the day's numbers need; kept in S.gx after the full guest is cleared off the board */
 const gRow=g=>({sp:g.sp,src:g.src,st:g.st,left:g.left||'',at:g.at,end:g.end||0,rw:g.rw||0,rn:g.rn||0});
@@ -130,7 +140,8 @@ async function pull(){
     if(j.now)skew=j.now-(t0+t1)/2;
     if(inflight||pend.length||V!==v0)return; // something was saved while this was on its way, so it may be out of date
     V=j.v;remoteV=Math.max(remoteV,V);setConn(true);
-    if(j.s){S=migrate(j.s);render()}else{if(Array.isArray(j.seed)&&j.seed.length)S.sp=j.seed.map(([n,u])=>spRow(n,+u||0));clearDay();act(()=>{})}
+    const seed=Array.isArray(j.seed)&&j.seed.length?j.seed:ROSTER;
+    if(j.s){S=migrate(j.s);if(!S.sp.length&&seed.length)act(()=>{if(!S.sp.length)S.sp=seed.map(([n,u,t])=>spRow(n,+u||0,t))});else render()}else{S.sp=seed.map(([n,u,t])=>spRow(n,+u||0,t));clearDay();act(()=>{})}
     loaded();
   }catch(e){setConn(false);clearTimeout(retryT);retryT=setTimeout(pull,1500+Math.random()*3000)}
 }

@@ -82,7 +82,7 @@ function roll(){if(demoOn())return;const k=dayKey(now());if(S.day===k)return;if(
     S.day=k2;S.mon=k2.slice(0,7)})}
 
 /* a guest and their deal stay linked (deal.gid), so nobody drops off the board between the lot, finance and delivery */
-function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[7]=g.ts[7]||t;g.step=7;d.ga=g.at}
+function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.dk=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[7]=g.ts[7]||t;g.step=7;d.ga=g.at;d.gb=g.src==='back'?1:0;if(typeof gLearn==='function')gLearn(g)}
 function backToLot(d){const g=d.gid&&S.g[d.gid];if(g&&g.st==='fin'){g.st='lot';g.end=0;g.up=now()}}
 /* a desk manager answers a guest's call: keeps how long it took */
 function gAnswer(g,by){if(!g.ask||g.ask.ok)return false;g.ask.ok=1;g.ask.by=by;g.rw=(g.rw||0)+now()-g.ask.at;g.rn=(g.rn||0)+1;return true}
@@ -96,9 +96,12 @@ function closeAlerts(m){S.alerts=S.alerts.filter(a=>a.mgr!==m.n)}
 function done(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const d=S.deals[id];if(!d)return;const t=now();
   if(d.startAt&&t-d.startAt>120000){S.durs.push(t-d.startAt);S.durs=S.durs.slice(-20)}
   S.celeb={name:tvName(d),car:tvCar(d),dl:d.dl||'lot',at:rt()};addLog(`${m.n} finished ${short(d.cu)}`);
+  const rk0=rankMap();if(typeof gSold==='function')gSold(S.g[d.gid]);
   const sps=d.sp2?[d.sp,d.sp2]:[d.sp];sps.forEach(n=>{const r=S.sp.find(x=>x.n===n);if(r){r.u+=1/sps.length;r.w[6]=Math.round((r.w[6]+1/sps.length)*10)/10}
     S.pull.unshift({sp:n,cu:short(d.cu),mgr:m.n,sk:d.sk,v:d.v||'',dl:d.dl||'lot',at:t,pid:id})});
   S.wk[6]++;
+  {const rk1=rankMap(),e={sp:d.sp,sp2:d.sp2||'',car:d.vn||'',u:sps.map(n=>(S.sp.find(x=>x.n===n)||{u:0}).u),r0:sps.map(n=>rk0[n]||0),r1:sps.map(n=>rk1[n]||0),n:S.wk[6],first:S.wk[6]===1?1:0,bb:d.gb?1:0};
+    if(demoOn()||S.gong==='auto')pushEv({k:'gong',...e});else S.gq[id]={at:t,sp:d.sp,sp2:d.sp2||'',e}}
   S.td.unshift(tdRow({id,c:short(d.cu),h:d.hide?1:0,m:i,t:d.t[0],o:'d',a:t,n:mins(t-(d.startAt||d.at)),s:d.sp,s2:d.sp2||'',v:String(d.vn||'').slice(0,28),tm:d.team,vt:d.ga?mins(t-d.ga):0}));
   const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',cd:g.cd,co:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||''};
   S.pull=S.pull.filter(x=>!x.ok||t-x.at<3600000).slice(0,20);delete S.deals[id];closeAlerts(m);
@@ -130,3 +133,12 @@ function handoff(i){const m=S.m[i],rest=m.line.slice(1),keep=m.s;m.s='handoff';
 function deskCall(m){const a=S.alerts.find(x=>x.mgr===m.n);if(a){S.alerts=S.alerts.filter(x=>x!==a);addLog(`${m.n} cancelled the desk call`)}else{S.alerts.push({mgr:m.n,at:now()});addLog(`${m.n} asked for the desk`)}}
 const fu=u=>Number.isInteger(u)?String(u):u.toFixed(1);
 const avgMin=i=>{const r=S.td.filter(x=>x.m===i&&x.o==='d'&&x.n>2);return r.length?Math.round(r.reduce((a,x)=>a+x.n,0)/r.length):0};
+
+/* ===== the gong: every delivery rings it once =====
+   S.gong: 'auto' rings when finance taps Deal done; 'tap' waits for the salesperson to ring it;
+   'both' waits up to 3 minutes for the salesperson, then rings by itself. Floor screens play S.ev. */
+function pushEv(e){S.ev.push({...e,at:rt(),id:Math.random().toString(36).slice(2,8)});if(S.ev.length>20)S.ev.shift()}
+function ringGong(id,by){const q=S.gq[id];if(!q)return false;delete S.gq[id];pushEv({k:'gong',...q.e,by:by||''});addLog(`${by?first(by)+' rang':'The board rang'} the gong for ${short(q.sp)}${q.sp2?' + '+short(q.sp2):''}`);return true}
+const gongDue=()=>S.gong==='both'?Object.keys(S.gq).filter(k=>now()-S.gq[k].at>180000):[];
+function gongSweep(){if(gongDue().length)act(()=>gongDue().forEach(k=>ringGong(k,'')))}
+const myGongs=me=>Object.entries(S.gq).filter(([,q])=>q.sp===me||q.sp2===me).map(([id,q])=>({id,...q}));

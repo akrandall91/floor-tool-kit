@@ -18,7 +18,7 @@ const FALLBACK_KEY = '';
 
 // Salespeople to start with when the Sheet is empty: [name, units this month].
 // Keep real names here (in your Google account), not in the public page.
-const SEED_ROSTER = [];
+const SEED_ROSTER = [["Quintinn Phillips",12.5],["Rick Lanier",11],["Geoffrey Taylor",11],["Rouhi Alameddine",10.5],["Kimi Eichel",10.5],["Gaige Hawotte",9],["Gus Fuentes",8.5],["Preston McKinnon",8.5],["Casey Smith",8.5],["Nour Ibrahim",7],["Juan Suarez",7],["Trey Clark",7],["Shaun Ball",6.5],["Erika Amador",6.5],["Andrew Randall",6],["Ruben Garcia",6],["Bryan Gomez",6],["Cristhian Serna",5.5],["Brandon Helms",5],["Joshua Parrish",5],["Jacob Nigh",5],["Javan Waden",5],["Samuel Batts",4.5],["Jose Jimenez",4],["Kelvin Alexander",4],["Michael Allen",4],["Ali Hamze",3],["Shafan Asif",2],["Christian Burke",2]];
 
 const CHUNK = 45000;          // characters per cell (Sheets allows 50,000)
 const MAX_STATE = 450000;     // refuse saves bigger than this (the page then trims history)
@@ -51,7 +51,7 @@ function handle_(p) {
         {
           const st = readState_();
           const o = { status: 200, v: st.v, s: st.s, now: now };
-          if (!st.s) o.seed = SEED_ROSTER;
+          if (!st.s || !(st.s.sp || []).length) o.seed = SEED_ROSTER;
           return out_(o);
         }
       case 'inv':
@@ -371,10 +371,29 @@ function logDeliveries_(s) {
 
 const GSRC = { walk: 'Walk-in', phone: 'Phone-up', appt: 'Appointment', back: 'Be-back' };
 const GWHY = { car: 'A specific car', shop: 'Shopping around', trade: 'Trading in', pay: 'Payment / numbers', other: 'Something else' };
-const GSTEP = ['Greeted', 'Needs', 'Picked a car', 'Test drive', 'Trade walk', 'Numbers', 'Manager T.O.', 'Said yes'];
+const GSTEP = ['Greeted', 'Needs', 'Car picked', 'Test drive', 'Trade to appraisal', 'Numbers to desk', 'Manager T.O.', 'Said yes'];
 const GLEFT = { back: 'Coming back', look: 'Just looking', pay: 'Payment', credit: 'Credit', else: 'Bought elsewhere', other: 'Other' };
 
 // A guest is logged once: when they go to finance or leave, or if they drop off the board (new day) still on the lot.
+/* everything the guest sheet collected, one column each (names only: no phone or email is ever on the sheet) */
+const AMMO_HEAD = ['Reason', 'What they saw', 'Heard about us', 'Car in mind', 'Use', 'Must-haves', 'Timeframe', 'Cars looked at', 'Drove',
+  'Trade', 'Trade miles', 'Trade condition', 'Payoff', 'Trade payment', 'Trade worth (their number)', 'Paying by', 'Monthly range',
+  'Target payment', 'Down', 'Cash budget', 'Credit (their words)', 'Credit app', 'Decision-maker', 'Decision-maker was', 'Buys today',
+  'What would stop them', 'Objections', 'Their words', 'How it was handled', 'Did it land', 'Visit score', 'Missed', 'Follow up by',
+  'Appointment', 'Desk wait minutes'];
+const VCHK = ['Name', 'Reason', 'Needs', 'Car', 'Test drive', 'Trade asked', 'Budget', 'Commitment', 'Decision-maker', 'Next step', 'Logged'];
+function ammo_(g) {
+  const f = g.f || {}, j = v => Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v)), ts = g.ts || {};
+  const done = [!!g.fn, !!((f.here || []).length || (f.bbwhy || []).length), !!(f.use || (f.must || []).length), !!(g.sk || f.ymm),
+    g.src === 'phone' ? !!f.appt : !!ts[3], !!f.hastrade, !!(f.mo || f.mor || f.pay === 'Cash'), !!f.today, !!f.who,
+    g.st === 'fin' || !!ts[7] || !!(f.appt || f.fu), !!f.dc];
+  return [j(g.src === 'back' ? f.bbwhy : f.here), j(f.saw), j(f.heard) + (f.heardx ? ' (' + f.heardx + ')' : ''), j(f.ymm), j(f.use), j(f.must), j(f.tf),
+    (f.shown || []).map(x => x.x + (x.r ? ' (' + x.r + ')' : '')).join('; '), ts[3] ? 'Yes' : 'No',
+    f.hastrade === 'Yes' ? (f.tymm || 'Yes') : j(f.hastrade), j(f.tmi), j(f.cond), [f.owe, f.oweamt].filter(Boolean).join(' '), j(f.tpay), j(f.twant),
+    j(f.pay), j(f.mor), j(f.mo), j(f.down), j(f.total), j(f.credit), j(f.capp), j(f.who), j(f.whohere), j(f.today), j(f.stop),
+    j(f.objs), j(f.objx), j(f.handled), j(f.beat), done.filter(Boolean).length + '/' + done.length,
+    VCHK.filter((_, k) => !done[k]).join(', '), j(f.fu), j(f.appt), g.rn ? Math.round((g.rw || 0) / g.rn / 60000) : ''];
+}
 function logGuests_(prev, s) {
   const now = (s && s.g) || {}, before = (prev && prev.g) || {};
   let seen = [];
@@ -387,17 +406,16 @@ function logGuests_(prev, s) {
     const end = g.end || g.up || Date.now();
     rows.push([day, new Date(g.at), ((g.fn || '') + ' ' + (g.ln || '')).trim(), g.sp || '', GSRC[g.src] || '', GWHY[g.why] || '',
       g.sk || '', g.temp || '', GSTEP[g.step] || '', result, g.st === 'gone' ? (GLEFT[g.left] || '') : '',
-      Math.round((end - g.at) / 60000), g.calls || 0, (g.notes || []).map(n => n.x).join(' / ')]);
+      Math.round((end - g.at) / 60000), g.calls || 0, (g.notes || []).map(n => n.x).join(' / ')].concat(ammo_(g)));
   };
   Object.values(now).forEach(g => { if (g.st !== 'lot') add(g, s.day || '', g.st === 'fin' ? 'Sent to finance' : 'Left'); });
   Object.values(before).forEach(g => { if (!now[g.id]) add(g, (prev && prev.day) || '', g.st === 'fin' ? 'Sent to finance' : g.st === 'gone' ? 'Left' : 'Still on the lot at day end'); });
   if (!rows.length) return;
   const sh = sheet_('Guests');
-  if (!sh.getLastRow()) {
-    sh.appendRow(['Day', 'Started', 'Guest', 'Salesperson', 'Came in', 'Here for', 'Stock', 'Temperature', 'Furthest step',
-      'Result', 'Left because', 'Minutes on the lot', 'Desk calls', 'Notes']);
-    sh.setFrozenRows(1);
-  }
+  const head = ['Day', 'Started', 'Guest', 'Salesperson', 'Came in', 'Here for', 'Stock', 'Temperature', 'Furthest step',
+      'Result', 'Left because', 'Minutes on the lot', 'Desk calls', 'Notes'].concat(AMMO_HEAD);
+  if (!sh.getLastRow()) { sh.appendRow(head); sh.setFrozenRows(1); }
+  else if (sh.getLastColumn() < head.length) sh.getRange(1, 1, 1, head.length).setValues([head]);
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   const keep = [s.day || '', (prev && prev.day) || ''];
   props_().setProperty('gLogged', JSON.stringify(seen.filter(k => keep.some(d => d && k.startsWith(d + ':'))).slice(-250)));

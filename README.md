@@ -43,6 +43,15 @@ Older links such as `#manager/2` still work: they forward to the new page.
 
 Tap a screen once to turn on its sound.
 
+## What's new in the floor tool kit
+
+- **Guest sheet** (`guests.html`): several guests at once, a *Next move* coach with what to say and why it works, an 11-point visit score, the visit as a road with live waits (test drive, appraisal, numbers), quick fill (type or dictate one sentence), *Hand to guest*, *Copy for DriveCentric*, and a **visit replay** when the guest leaves. Names only: phone numbers and emails are dropped.
+- **My numbers** (`guests.html#numbers`): each salesperson's habits against the store, what works for their guests, and which objections beat them. Only that salesperson (behind their password) and managers (GM view > Coaching) see it.
+- **Desk**: every guest card shows why they're here, the car, what they're doing and saying, heat and trend, and *On my way / Send numbers / Hold, I'm coming* buttons that ring the salesperson's tablet.
+- **The gong**: every delivery rings it once on the sales board (3D gong, odometer units, leaderboard climb). Admin > Store settings picks who rings it: the salesperson, the board after 3 minutes, or finance's Deal done. *Floor screen animations* can be set to Light for slow smart TVs.
+- **Salespeople and teams**: the roster starts from the list in `core.js` / `SEED_ROSTER` in `Code.gs`. Teams (A, B or none) are set and changed in Admin > Salespeople; the sales board's team battle follows them.
+- **Guests tab** in the Sheet now gets one column per answer (reason, car, trade, money, decision, objections, visit score, what was missed).
+
 ## Making changes
 
 - **Where things are:** each screen has its own page in `docs/` and its own script in `docs/js/pages/`. `docs/js/core.js` holds saving, live updates and start-up; `docs/js/deals.js` holds the rotation and checklist rules; `docs/css/app.css` is the look of every page.

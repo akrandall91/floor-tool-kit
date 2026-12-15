@@ -131,20 +131,35 @@ function editBox(d,i){return `<div class="edit"><div class="two"><div><label for
   <div class="two"><button type="button" class="go" style="min-height:44px;font-size:15px" data-sv="${d.id}">Save</button><button type="button" class="ghost" data-rm="${d.id}">Remove</button></div></div>`}
 /* desk: everyone on the lot, live */
 let gSeenAsk;
-function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)=>gOrder(a)-gOrder(b)||a.at-b.at);
+const TEMPL3={hot:'Hot',warm:'Warm',cold:'Cold'};
+/* what makes a guest need a manager now */
+function deskNeeds(g){const r=[],w=gWaits(g),f=gF(g);if(w.some(x=>x.late))r.push(w.find(x=>x.late).l+' too long');
+  if(g.ts&&g.ts[6]&&!g.ts[7]&&!(g.ask&&g.ask.ok))r.push('T.O. called');
+  if(has(f.objs)&&f.beat!=='Yes'&&g.ts&&g.ts[5]&&!g.ts[7]&&!r.length)r.push('Open objection');
+  if(gTrend(g)<0&&!(g.ts&&g.ts[7]))r.push('Cooling off');return r}
+function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)=>(deskNeeds(b).length>0)-(deskNeeds(a).length>0)||gOrder(a)-gOrder(b)||a.at-b.at);
   const asks=L.filter(g=>g.ask&&!g.ask.ok);{const k=asks.map(g=>g.id+':'+g.ask.at);if(gSeenAsk&&k.some(x=>!gSeenAsk.includes(x)))ping('desk',[200,100,200]);gSeenAsk=k}
-  const hot=L.filter(g=>g.temp==='hot').length,avg=L.length?Math.round(L.reduce((s,g)=>s+(t-g.at),0)/L.length/60000):0;
+  const hot=L.filter(g=>heatBand(gHeatScore(g).s)==='hot').length,nd=L.filter(g=>deskNeeds(g).length).length,avg=L.length?Math.round(L.reduce((s,g)=>s+(t-g.at),0)/L.length/60000):0;
   const desk=(S.d[+($('sm')&&$('sm').value)||0]||S.d[0]||{n:'Desk'}).n;
-  const h=`<div class="lothd"><span class="cap">On the lot</span><span class="lots"><b class="num">${L.length}</b> guests${hot?` · <b style="color:var(--bad)">${hot} hot</b>`:''}${asks.length?` · <b style="color:var(--yel)">${asks.length} need the desk</b>`:''}${L.length?` · avg ${avg} min`:''}</span></div>
-  ${L.length?`<div class="tiles">${L.map(g=>{const tc=GTEMP[g.temp]||GTEMP.warm,a=g.ask,v=g.sk&&IMAP.get(g.sk),n=g.notes&&g.notes[g.notes.length-1];
-    return `<div class="tile${a&&!a.ok?' ask':''}${g.step===7?' yes':''}" data-k="t${g.id}" data-v="${g.step}|${g.temp}|${a?a.s+'-'+a.ok:''}|${n?n.t:''}" style="--tc:${tc[1]}">
-      <div class="tt"><b>${esc(gName(g))}</b><span class="num">${mins(t-g.at)}m</span></div>
-      <div class="meta" style="font-size:12px">${esc(first(g.sp))} · ${esc(GSRC[g.src]||'')} · ${esc(GWHY[g.why]||'')}${v?' · '+esc(vname(v)):g.sk?' · '+esc(g.sk):''}</div>
-      ${gSteps(g)}<div class="tl"><span class="pill" style="background:transparent;border:1px solid ${tc[1]};color:${tc[1]}">${tc[0]}</span><b>${esc(GSTEP[g.step][1])}</b>${gStale(g)?`<span class="pill pw">No update ${mins(t-(g.up||g.at))}m</span>`:''}</div>
-      ${n?`<q>${esc(n.x)}</q>`:''}
-      ${a&&!a.ok?(a.s===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(GSTEP[a.s][1])} · On my way</button>`):a&&a.ok?`<span class="ok">${esc(first(a.by))} is on it</span>${g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
+  const h=`<div class="lothd"><span class="cap">On the lot</span><span class="lots"><b class="num">${L.length}</b> guests${hot?` · <b style="color:var(--bad)">${hot} hot</b>`:''}${asks.length?` · <b style="color:var(--yel)">${asks.length} called the desk</b>`:''}${nd?` · <b style="color:var(--bad)">${nd} need you</b>`:''}${L.length?` · avg ${avg} min`:''}</span></div>
+  ${L.length?`<div class="tiles">${L.map(g=>{const tc=GTEMP[g.temp]||GTEMP.warm,a=g.ask,v=g.sk&&IMAP.get(g.sk),n=g.notes&&g.notes[g.notes.length-1],f=gF(g),hs=gHeatScore(g),b=heatBand(hs.s),tr=gTrend(g),w=gWaits(g),need=deskNeeds(g),sc=gScore(g),dk=g.dk;
+    return `<div class="tile t3 b-${b}${tr>0?' up':tr<0?' down':''}${need.length?' lift':''}${a&&!a.ok?' ask':''}${g.step===7?' yes':''}" data-k="t${g.id}" data-v="${g.step}|${b}|${tr}|${a?a.s+'-'+a.ok:''}|${n?n.t:''}|${dk?dk.at:''}|${need.join()}" style="--tc:${b==='hot'?'var(--bad)':b==='warm'?'var(--yel)':'var(--cash)'}">
+      ${tr<0?'<i class="frost" aria-hidden="true"></i>':''}
+      <div class="tt"><b>${g.src==='back'?'↺ ':''}${esc(gName(g))}</b><span class="num">${mins(t-g.at)}m</span></div>
+      <div class="meta" style="font-size:12px">${esc(first(g.sp))} · ${esc(GSRC[g.src]||'')}${g.src==='back'?' <b style="color:var(--yel)">BE-BACK</b>':''}</div>
+      ${need.length?`<div class="needs">${need.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+      <dl class="dk3"><dt>Here for</dt><dd>${esc(gReason(g)||'Not asked yet')}${f.saw?`<br><q>${esc(f.saw)}</q>`:''}</dd>
+        <dt>Car</dt><dd>${v?esc(vname(v)):esc(f.ymm||'Not picked')}${f.pay?` · ${esc(f.pay==='Cash'?'Cash'+(f.total?' '+f.total:''):[f.mo?f.mo+'/mo':f.mor,f.down&&f.down+' down'].filter(Boolean).join(', ')||f.pay)}`:''}${f.hastrade==='Yes'?' · trade: '+esc(f.tymm||'yes'):''}</dd>
+        <dt>Doing</dt><dd>${w.length?w.map(x=>`<span class="${x.late?'late':''}">${esc(x.l)} ${mins(x.m)}m</span>`).join(' · '):esc(GSTEP[g.step][1])+` <span class="meta">${mins(t-(g.up||g.at))}m ago</span>`}</dd>
+        <dt>Saying</dt><dd>${has(f.objs)?esc(f.objs.join(', ')):''}${f.objx?`<q>${esc(f.objx)}</q>`:n?`<q>${esc(n.x)}</q>`:has(f.objs)?'':'<span class="meta">Nothing logged</span>'}</dd></dl>
+      ${gSteps(g)}<div class="tl"><span class="hb3 b-${b}"><i style="width:${hs.s*10}%"></i>${b==='hot'?'Hot':b==='warm'?'Warm':'Cold'}${tr>0?' ↑':tr<0?' ↓':''}</span><span class="pill" title="Visit score">${sc}/${CHK.length}</span>${f.who&&f.who!=='Just them'?`<span class="pill pw">${esc(f.who)}${f.whohere==='At home'?' · not here':''}</span>`:''}</div>
+      ${a&&!a.ok?(a.s===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(GSTEP[a.s][1])} · On my way</button>`):a&&a.ok&&!dk?`<span class="ok">${esc(first(a.by))} is on it</span>${g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
+      ${a&&!a.ok?'':`<div class="dka">${[['way','On my way'],['nums','Send numbers'],['hold','Hold, I’m coming']].map(([k,l])=>`<button type="button" data-dka="${k}" data-g="${g.id}" class="${dk&&dk.a===k?'on':''}">${l}</button>`).join('')}</div>`}
+      ${dk?`<span class="meta" style="font-size:12px">${esc(first(dk.by))}: ${esc({way:'on the way',nums:'send the numbers',hold:'hold, coming'}[dk.a])} · ${mins(t-dk.at)}m ago</span>`:''}
+      <details class="why3"><summary>Why ${b}</summary><span class="meta">${esc(TEMPL3[g.temp]||'')} from ${esc(first(g.sp))}${hs.why.length?' · '+esc(hs.why.join(', ')):''}</span></details>
     </div>`}).join('')}</div>`:'<div class="meta" style="font-size:14px">Nobody on the lot yet. Guests show up here the moment a salesperson starts one.</div>'}`;
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
+  el.querySelectorAll('[data-dka]').forEach(b=>b.onclick=()=>{const id=+b.dataset.g,a=b.dataset.dka;gupd(id,g=>{if(g.dk&&g.dk.a===a){g.dk=null;return}g.dk={a,by:desk,at:now()};if(g.ask&&!g.ask.ok)gAnswer(g,desk);addLog(`${desk} → ${short(gName(g))}: ${b.textContent}`)});ptoast('Sent to '+first((S.g[id]||{}).sp||'the salesperson')+'.')});
   el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${GSTEP[g.ask.s][1]}`)}})});
   el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>gAnswer(x,desk));
     gPending=g.id;$('cu').value=gName(g);if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();

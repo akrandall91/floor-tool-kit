@@ -1,82 +1,223 @@
+/* Salesperson tablet: the guest sheet. Several guests at once, a coach for the next move, every answer collected,
+   a visit replay when they leave, and "My numbers" so each visit teaches the next one. Names only. */
 'use strict';
-function gCopy(g){const v=g.sk&&IMAP.get(g.sk),t=now();
-  const steps=GSTEP.map((s,k)=>g.ts&&g.ts[k]?s[1]+' '+clock(g.ts[k]):'').filter(Boolean).join(', ');
-  return [`Guest: ${gName(g)} · ${GSRC[g.src]||''}`,`Here for: ${GWHY[g.why]||''}${g.sk?` (stock ${g.sk}${v?' '+vname(v):''})`:''}`,
-    `Temperature: ${(GTEMP[g.temp]||GTEMP.warm)[0]}`,`Visit: ${steps} · ${mins((g.end||t)-g.at)} min on the lot`,
-    g.notes&&g.notes.length?`Notes: ${g.notes.map(n=>n.x).join(' / ')}`:'',
-    `Result: ${g.st==='fin'?'Sent to finance':g.st==='gone'?'Left: '+(GLEFT[g.left]||'other'):'Still on the lot'}`,`Salesperson: ${g.sp}`].filter(Boolean).join('\n')}
+let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=0,gNF={src:'walk'};
+const gOpenSec=new Set(['why']);
+const ME=()=>S.sp.some(x=>x.n===P.spme)?P.spme:'';
+const TICON={hot:'🔥',warm:'☀️',cold:'❄️'};
+const DKA={way:['On the way to you','is on the way'],nums:['Send the numbers','wants the numbers sent'],hold:['Hold them, I’m coming','says hold them, they’re coming']};
+const fmin=m=>m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
+const myLot=me=>gLot().filter(g=>g.sp===me).sort((a,b)=>a.at-b.at);
+
+function guests(){
+  const el=$('gv'),me=ME();
+  if(!me){if(el.dataset.h!=='pick'){el.dataset.h='pick';const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));
+    el.innerHTML=`<div class="gs"><header class="gsh"><div class="who"><div class="logo"><img src="${LOGO}" alt="Impex Auto Sales" style="height:26px"></div><span class="n"><b>Guest sheet</b><span>Pick your name once. This device remembers it.</span></span></div></header><main class="gsm"><label for="gme" style="margin-top:0">I am</label><select id="gme"><option value="">Pick your name</option>${sorted.map(n=>`<option>${esc(n)}</option>`).join('')}</select></main></div>`;
+    $('gme').onchange=()=>{P.spme=$('gme').value;saveP();render()}}return}
+  if(el.dataset.h!=='main'){el.dataset.h='main';el.innerHTML=`<div class="gs"><header class="gsh" id="gh"></header><main class="gsm"><div id="ggong"></div><div class="gsw" id="gsw"></div><div id="gbody"></div></main></div><div id="grp"></div><div id="ggm"></div>`;wire()}
+  head(me);
+  if(gView==='nums'){put1('gsw','');put1('ggong','');nums(me);return}
+  gongs(me);switcher(me);body(me);replay();guestMode();pings(me);
+}
+const put1=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return true}return false};
+const typing=root=>{const a=document.activeElement;return root&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
+
+function head(me){const lot=myLot(me),r=S.sp.find(x=>x.n===me)||{u:0},rk=rankMap()[me]||'',today=gAll().filter(g=>g.sp===me).map(gRow).concat(S.gx.filter(x=>x.sp===me)),fin=today.filter(g=>g.st==='fin'||g.left==='fin').length;
+  put1('gh',`<div class="who"><span class="av on" style="background:#7fb8ff">${esc(ini(me))}</span><span class="n"><b>${esc(me)}</b><span>${lot.length} on the lot · ${fin} to finance today · ${fu(r.u)} units${rk?' · #'+rk:''}</span></span>${liveDot()}</div>${gView==='nums'?'<span class="cap" style="color:var(--yel)">My numbers · this month · only you and your managers see this</span>':''}`)}
+
+/* the gong: deliveries waiting for this salesperson to ring them */
+function gongs(me){const L=myGongs(me);put1('ggong',L.map(q=>{const e=q.e||{},left=S.gong==='both'?Math.max(0,3-mins(now()-q.at)):0;
+  return `<button type="button" class="gongbtn" data-ring="${q.id}"><span class="mg3"><span class="mgong"><i></i></span><span class="mallet"></span></span><span class="gtx"><b>Ring the gong</b><span>${esc(e.car||'Delivered')}${q.sp2?' · split with '+esc(first(q.sp===me?q.sp2:q.sp)):''}${S.gong==='both'?` · rings itself in ${left} min`:''}</span></span></button>`}).join(''))}
+
+function switcher(me){const L=myLot(me),t=now();if(gSel&&!(S.g[gSel]&&S.g[gSel].st==='lot'&&S.g[gSel].sp===me))gSel=null;if(!gSel&&!gNew&&L.length)gSel=L[L.length-1].id;
+  put1('gsw',L.map(g=>{const w=gWaits(g),dk=(g.ask&&g.ask.ok)||g.dk,b=heatBand(gHeatScore(g).s);
+    return `<button type="button" class="gchip t-${b}" data-sel="${g.id}" aria-current="${g.id===gSel&&!gNew}"><b>${g.src==='back'?'↺ ':''}${esc(g.fn?short(gName(g)):'New guest')}${dk?' <span class="dot">●</span>':''}</b><small class="${w.some(x=>x.late)?'late':''}">${w.length?esc(w[0].l)+' '+fmin(mins(w[0].m)):esc(GSTEP[g.step][1])} · ${fmin(mins(t-g.at))}</small></button>`}).join('')
+    +`<button type="button" class="gchip add" data-new="1" aria-current="${gNew}">+ New guest</button>`)}
+
+function body(me){const B=$('gbody');if(typing(B))return;let h;
+  if(gNew)h=newForm();else if(gSel&&S.g[gSel])h=panel(S.g[gSel]);else h=empty(me);
+  if(B.dataset.h===h)return;const y=scrollY;B.dataset.h=h;B.innerHTML=h;motion(B);scrollTo(0,y)}
+
+function empty(me){const done=gAll().filter(g=>g.sp===me&&g.st!=='lot').sort((a,b)=>(b.end||b.up)-(a.end||a.up));
+  return `<div class="gempty"><div class="road3d idle" aria-hidden="true"><div class="rd"><i></i></div></div><b>Nobody on the lot</b><span class="meta">Tap <b>+ New guest</b> when you say hello.</span></div>
+  ${done.length?`<details class="card gdone" open><summary><b>Today</b><span class="meta">${done.length} finished · tap one to see its replay</span></summary>${done.map(g=>`<button type="button" class="rowk gd1" data-rp="${g.id}"><span><b>${esc(gName(g))}</b><br><span class="meta" style="font-size:12px">${g.st==='fin'?'Sent to finance':'Left · '+esc(GLEFT[g.left]||'')} · ${clock(g.end||g.up)}</span></span><span class="gsc num">${gScore(g)}/${CHK.length}</span></button>`).join('')}</details>`:''}`}
+
+function newForm(){return `<form class="card gnew" id="gnf" autocomplete="off"><h3>New guest</h3>
+  <div class="two"><div><label for="gfn">First name</label><input id="gfn" autocapitalize="words" required></div><div><label for="gln">Last name</label><input id="gln" autocapitalize="words"></div></div>
+  <label>How did they come in?</label><div class="chips" id="gnsrc">${Object.entries(GSRC).map(([k,l])=>`<button type="button" data-nsrc="${k}" aria-pressed="${gNF.src===k}">${l}</button>`).join('')}</div>
+  <label for="gqf0">Anything else? Say it all at once <span class="opt">(optional)</span></label><textarea id="gqf0" rows="2" placeholder="2022 CR-V stock 4471, trading a 2016 Civic 98k miles owes 6k, wants under $400/mo, wife decides too, hot"></textarea>
+  <div class="meta" style="font-size:12px">Names only. Phone numbers and emails are dropped; they belong in DriveCentric.</div>
+  <div class="two" style="margin-top:12px"><button type="button" class="ghost" data-cancel="1">Cancel</button><button class="go">Start the visit</button></div></form>`}
+
+/* ===== one guest ===== */
+function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g),b=heatBand(hs.s),tr=gTrend(g),w=gWaits(g),v=g.sk&&IMAP.get(g.sk);
+  const ask=g.ask,dk=g.dk;
+  const banner=ask&&!ask.ok?`<div class="gban wait"><b>${ask.s===7?'The desk is getting finance ready':'Desk called · '+esc(GSTEP[ask.s][1])}</b><span class="num">${fmin(mins(t-ask.at))}</span></div>`
+    :dk?`<div class="gban door"><span class="dav">${esc(ini(dk.by))}</span><b>${esc(first(dk.by))} ${esc(DKA[dk.a][1])}</b><span class="num">${fmin(mins(t-dk.at))} ago</span><button type="button" class="x" data-dkok="1" aria-label="Got it">✓</button></div>`
+    :ask&&ask.ok&&t-ask.at<15*60000?`<div class="gban door"><span class="dav">${esc(ini(ask.by))}</span><b>${esc(first(ask.by||'Desk'))} is on the way</b></div>`:'';
+  /* the next step on the road */
+  let nk=-1;for(let k=1;k<GSTEP.length;k++){if(!(g.ts&&g.ts[k])&&k>g.step){nk=k;break}}
+  if(isPh(g)&&nk===3)nk=4;
+  const road=`<div class="road3d" aria-label="Visit: ${esc(GSTEP[g.step][1])}"><div class="rd"><i></i>${GSTEP.map((s,k)=>`<span class="stp ${g.ts&&g.ts[k]?'d':''} ${k===g.step?'c':''} ${s[2]===1?'dk':''}" style="--x:${k/(GSTEP.length-1)}"></span>`).join('')}<span class="car3d" style="--x:${g.step/(GSTEP.length-1)}"><i></i></span></div>
+    <div class="rdl">${GSTEP.map((s,k)=>`<span class="${k===g.step?'c':''}">${esc(s[1])}</span>`).join('')}</div></div>`;
+  const nextBtns=`<div class="gnext">${w.map(x=>`<button type="button" class="wbtn ${x.late?'late':''}" data-tx="${x.e}"><small>${esc(x.l)} · <b class="num">${fmin(mins(x.m))}</b>${x.late?' · check in':''}</small>${esc(GWAIT.find(q=>q[1]===x.e)[4])} · now</button>`).join('')}
+    ${nk>0?`<button type="button" class="go nbtn ${GSTEP[nk][2]?'dk':''}" data-step="${nk}">${esc(GSTEP[nk][1])} · now${GSTEP[nk][2]===1?'<small>Calls the desk</small>':GSTEP[nk][2]===2?'<small>Tells the desk they said yes</small>':''}</button>`:''}</div>`;
+  const ring=`<div class="ring3d" role="img" aria-label="Visit score ${sc} of ${CHK.length}">${CHK.map((c,k)=>`<i class="${c[1](g)?'on':''}" style="--a:${k/CHK.length}turn"></i>`).join('')}<b class="num">${sc}<small>/${CHK.length}</small></b></div>`;
+  const coach=`<section class="coach2"><div class="cm"><span class="k">Next move</span><h3>${esc(nx.t)}</h3>${nx.i.ob?`<span class="ob">${esc(nx.i.ob)}</span>`:''}${nx.i.s?`<q>${esc(nx.i.s)}</q>`:`<span class="dir">${esc(nx.i.d)}</span>`}
+      ${nx.i.y?`<details><summary>Why it works</summary><p>${esc(nx.i.y)}</p></details>`:''}
+      ${nx.step&&!(g.ts&&g.ts[nx.step])?`<button type="button" class="cbtn" data-step="${nx.step}">${esc(GSTEP[nx.step][1])} · now</button>`:nx.sec?`<button type="button" class="cbtn ghost" data-goto="${nx.sec}">Fill it in</button>`:''}</div>
+    <div class="cs">${ring}<details class="chk2"><summary>Checklist</summary><ul>${CHK.map(c=>`<li class="${c[1](g)?'ok':''}">${esc(c[0])}</li>`).join('')}</ul></details></div></section>`;
+  const temp=`<div class="tsw t-${b}" role="radiogroup" aria-label="Your read">${['cold','warm','hot'].map(k=>`<button type="button" role="radio" aria-checked="${g.temp===k}" data-temp="${k}">${TICON[k]} ${TEMPL[k]}</button>`).join('')}</div>`;
+  const secs=GSEC.map(s=>{const fl=s.f.filter(x=>gShown(g,x)),tips=TIPS[s.id]?TIPS[s.id](g):[],pk=s.peek(g);
+    return `<details class="sec2" data-sec="${s.id}"${gOpenSec.has(s.id)?' open':''}><summary><h4>${esc(s.t)}</h4><span class="peek">${esc(pk||'')}</span>${pk?'<span class="okd">✓</span>':''}</summary><div class="sb">
+      ${tips.length?`<div class="tip2"><span class="h">Say this</span>${tips.map(x=>`<div>${x.ob?`<b class="ob">${esc(x.ob)}</b> `:''}${x.s?`<q>${esc(x.s)}</q>`:`<span class="dir">${esc(x.d)}</span>`}${x.y?`<details><summary>Why</summary><p>${esc(x.y)}</p></details>`:''}</div>`).join('')}</div>`:''}
+      ${fl.map(x=>field(g,x)).join('')}</div></details>`}).join('');
+  const notes=g.notes&&g.notes.length?`<div class="gnotes">${g.notes.slice(-3).map(n=>`<span><b>${clock(n.t)}</b> ${esc(n.x)}</span>`).join('')}</div>`:'';
+  const leave=gLeave?`<div class="card gleave"><h3>They left</h3><label>Why?</label><div class="chips">${Object.entries(GLEFT).filter(([k])=>k!=='fin').map(([k,l])=>`<button type="button" data-lr="${k}" aria-pressed="${f._lr===k}">${l}</button>`).join('')}</div>
+      <label>Follow up by</label><div class="chips">${['Call','Text','Email'].map(x=>`<button type="button" data-fu="${x}" aria-pressed="${f.fu===x}">${x}</button>`).join('')}</div>
+      <label for="gappt">Coming back? Set the time <span class="opt">(optional)</span></label><input id="gappt" type="datetime-local" data-fld="appt" value="${esc(f.appt||'')}">
+      <div class="two" style="margin-top:12px"><button type="button" class="ghost" data-leavex="1">Not yet</button><button type="button" class="go" data-leavego="1" ${f._lr?'':'disabled'}>Save and see the replay</button></div></div>`:'';
+  return `<article class="gp" data-k="gp${g.id}" data-v="${g.step}">
+    <div class="gtop"><div><h2>${esc(gName(g)||'New guest')}</h2><span class="meta">${esc(GSRC[g.src]||'')}${gReason(g)?' · '+esc(gReason(g)):''}${v?' · '+esc(vname(v)):f.ymm?' · '+esc(f.ymm):''}</span></div><div class="gclock"><b class="num">${fmin(mins(t-g.at))}</b><small>on the lot</small></div></div>
+    ${temp}<div class="heat t-${b}"><i style="width:${hs.s*10}%"></i><span>${b==='hot'?'Heating up':b==='warm'?'Warm':'Cooling'}${tr>0?' ↑':tr<0?' ↓':''}</span></div>
+    ${banner}${coach}${road}${nextBtns}
+    <details class="tl2"><summary>Every step and time</summary><div class="gsteps">${GSTEP.map((s,k)=>k===0?'':`<button type="button" data-step="${k}" class="${g.ts&&g.ts[k]?'on':''}${s[2]===1?' dk':s[2]===2?' yes':''}" aria-pressed="${!!(g.ts&&g.ts[k])}">${esc(s[1])}<small>${g.ts&&g.ts[k]?clock(g.ts[k])+' · tap to undo':s[2]===1?'Calls the desk':s[2]===2?'Tells the desk':'Tap when it happens'}</small></button>`).join('')}</div>
+      <div class="tlist">${gTimeline(g).map(r=>`<span><b>${clock(r.t)}</b> ${esc(r.l)}</span>`).join('')}</div></details>
+    ${secs}
+    <div class="card gsay"><label for="gnt" style="margin-top:0">What are they saying? <span class="opt">Goes to the desk</span></label>${notes}<div class="gnote"><input id="gnt" placeholder="Wants AWD, wife has to see it" maxlength="140" enterkeyhint="send"><button type="button" class="ghost" data-note="1">Send</button></div></div>
+    <details class="card gqf"><summary><b>Quick fill</b><span class="meta">Type or say it all at once</span></summary><textarea id="gqf" rows="3" placeholder="Trading a 2016 Civic 98k miles owes 6k, wants under $400/mo, $2k down, wife decides too"></textarea><button type="button" class="go" data-qf="1" style="margin-top:8px">Fill it in</button></details>
+    <div class="gact"><button type="button" class="ghost" data-copy="1">${f.dc?'✓ Copied':'Copy for DriveCentric'}</button><button type="button" class="ghost" data-gm="1">Hand to guest</button><button type="button" class="ghost" data-leave="1">They left</button></div>
+    ${leave}</article>`}
+
+/* one question */
+function field(g,fl,guest){const v=gGet(g,fl.k),lab=esc(guest&&fl.g?fl.g:fl.l),id=(guest?'gg_':'gf_')+fl.k;
+  if(fl.c==='one'||fl.c==='many'){const arr=Array.isArray(v)?v:v?[v]:[];return `<div class="fld" data-fk="${fl.k}"><span class="lab">${lab}</span><div class="chips">${fl.o.map(o=>`<button type="button" data-ch="${fl.k}" data-cv="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div></div>`}
+  if(fl.c==='stock'){const veh=v&&IMAP.get(v);return `<div class="fld"><label for="${id}">${lab}</label><input id="${id}" data-fld="sk" value="${esc(v)}" autocapitalize="characters" spellcheck="false" list="ginv"><div class="veh${v&&!veh&&INV.length?' miss':''}">${veh?esc(vtxt(veh))+(veh.mi?' · '+(+veh.mi).toLocaleString()+' mi':'')+(veh.pr?' · $'+(+veh.pr).toLocaleString():''):v&&INV.length?'Not on the inventory list':''}</div></div>`}
+  if(fl.c==='shown'){const L=v||[];return `<div class="fld"><span class="lab">${lab}</span>${L.map((x,k)=>`<div class="shrow"><span>${esc(x.x)}</span><span class="pill ${x.r==='Loved it'?'pok':x.r==='Not it'?'pw':''}">${esc(x.r||'')}</span><button type="button" class="x" data-shx="${k}" aria-label="Remove ${esc(x.x)}">✕</button></div>`).join('')}
+    <div class="shadd"><input id="gshx" placeholder="Stock # or model" list="ginv"><div class="chips">${['Loved it','It’s OK','Not it'].map(r=>`<button type="button" data-sh="${esc(r)}">${esc(r)}</button>`).join('')}</div></div></div>`}
+  if(fl.c==='area')return `<div class="fld"><label for="${id}">${lab}</label><textarea id="${id}" data-fld="${fl.k}" rows="2">${esc(v||'')}</textarea></div>`;
+  return `<div class="fld"><label for="${id}">${lab}</label><input id="${id}" data-fld="${fl.k}" type="${fl.c==='dt'?'datetime-local':'text'}" value="${esc(v||'')}" placeholder="${guest?'':esc(fl.ph||'')}"></div>`}
+
+/* ===== visit replay: what went well face up, what was missed face down until tapped ===== */
+function replay(){const R=$('grp'),g=gRP&&S.g[gRP];if(!g){put1('grp','');return}if(R.dataset.h&&R.dataset.id==String(g.id))return;R.dataset.id=g.id;
+  const sc=gScore(g),ts=g.ts||{},tx=g.tx||{},end=g.end||now(),tm=(a,b,lim,l)=>a&&b?{l,m:mins(b-a),late:lim&&b-a>lim*60000,lim}:null;
+  const times=[tm(g.at,ts[2],15,'Hello to car picked'),tm(ts[3],tx.tdBack,0,'Test drive'),tm(ts[4],tx.apBack,15,'Appraisal wait'),tm(ts[5],tx.pencil,10,'Desk wait'),{l:'Whole visit',m:mins(end-g.at)}].filter(Boolean);
+  const miss=CHK.filter(c=>!c[1](g)),pl=gPlan(g);
+  const h=`<div class="rpbg"><div class="rp" role="dialog" aria-label="Visit replay"><button type="button" class="x rpx" data-rpx="1" aria-label="Close">✕</button>
+    <span class="cap">Visit replay</span><h2>${esc(gName(g))}</h2><span class="meta">${g.st==='fin'?'Sent to finance':'Left · '+esc(GLEFT[g.left]||'')} · ${fmin(mins(end-g.at))} on the lot</span>
+    <div class="rptop"><div class="ring3d big">${CHK.map((c,k)=>`<i class="${c[1](g)?'on':''}" style="--a:${k/CHK.length}turn;--d:${k*70}ms"></i>`).join('')}<b class="num">${sc}<small>/${CHK.length}</small></b></div>
+      <div><b style="font-size:20px">${sc===CHK.length?'Perfect visit. That’s the standard.':sc>=8?'Strong visit.':sc>=5?'Good start. A few things to tighten.':'Lots of room on this one.'}</b>${miss.length?`<p class="meta">Next time: <b style="color:var(--ink)">${esc(miss[0][0].toLowerCase())}</b>. Flip the cards below.</p>`:''}</div></div>
+    <div class="hand">${CHK.map((c,k)=>{const ok=c[1](g);return `<button type="button" class="pcard ${ok?'up':'down'}" style="--i:${k}" ${ok?'':'data-flip="1"'} aria-label="${esc(c[0])}: ${ok?'done':'missed, tap to see what to say'}"><span class="fr"><b>${ok?'✓':''} ${esc(c[0])}</b></span><span class="bk"><b>${esc(c[0])}</b><small>${esc(c[2])}</small></span></button>`}).join('')}</div>
+    <h3 class="rph">Times</h3><div class="rpt">${times.map(x=>`<span class="${x.late?'late':''}"><b class="num">${fmin(x.m)}</b><small>${esc(x.l)}${x.lim?' · target '+x.lim+'m':''}</small></span>`).join('')}</div>
+    ${pl?`<h3 class="rph">Follow-up plan</h3><ol class="plan2">${pl.map(p=>`<li><time>${esc(pdate(p.date))}</time><span><b>${esc(p.how)}</b> · ${esc(p.what)}</span></li>`).join('')}</ol>`:''}
+    <div class="two" style="margin-top:14px"><button type="button" class="ghost" data-rpcopy="${g.id}">${gF(g).dc?'✓ Copied':'Copy for DriveCentric'}</button><button type="button" class="go" data-rpx="1">Done</button></div></div></div>`;
+  R.dataset.h=h;R.innerHTML=h}
+
+/* ===== hand the tablet to the guest ===== */
+const GUESTQ=[['About you',['fn','ln']],['What you’re looking for',['here','ymm','use','must','tf']],['Your current car',['hastrade','tymm']],['Budget (optional)',['pay','mor','credit']]];
+function guestMode(){const M=$('ggm'),g=gGM&&S.g[gGM];if(!g){put1('ggm','');document.body.classList.remove('gmode');return}document.body.classList.add('gmode');if(typing(M))return;
+  const q=k=>k==='fn'||k==='ln'?`<div class="fld"><label for="gg_${k}">${k==='fn'?'First name':'Last name'}</label><input id="gg_${k}" data-fld="${k}" value="${esc(g[k]||'')}" autocapitalize="words"></div>`:gShown(g,GFLD[k])?field(g,GFLD[k],1):'';
+  put1('ggm',M.dataset.done?`<div class="gmv"><div class="gdone2"><h2>Thank you!</h2><p class="sub">Your salesperson will be right with you.</p></div><button type="button" class="ghost staff" data-gmx="1">Staff: back to the sheet</button></div>`
+    :`<div class="gmv"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start"><h1>Welcome to Impex</h1><p class="sub">Help us find the right fit. No pressure, and skip anything you like.</p>
+    ${GUESTQ.map(([t,ks])=>`<div class="card grp2"><h2>${esc(t)}</h2>${ks.map(q).join('')}</div>`).join('')}
+    <button type="button" class="go" data-gmdone="1">I’m done</button><button type="button" class="ghost staff" data-gmx="1">Staff: back to the sheet</button></div>`)}
+
+/* ===== my numbers: private to this salesperson (managers see everyone on the GM view) ===== */
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function storeLr(){const T=lrBlank();Object.values(S.lr||{}).forEach(r=>{if(r.mk!==(S.mon||dayKey(now()).slice(0,7)))return;const m=r.m;['v','fin','sold','sc','pf','lot','dw','dn'].forEach(k=>T[k]+=m[k]||0);m.ck.forEach((x,k)=>T.ck[k]+=x);
+  ['src','why','dr','ob','tp'].forEach(o=>Object.entries(m[o]||{}).forEach(([k,[a,b]])=>{const t=T[o][k]||(T[o][k]=[0,0]);t[0]+=a;t[1]+=b}))});return T}
+function nums(me){const B=$('gbody');const r=S.lr[me],mk=S.mon||dayKey(now()).slice(0,7),m=r&&r.mk===mk?r.m:lrBlank(),T=storeLr(),sp=S.sp.find(x=>x.n===me)||{u:0},rk=rankMap()[me];
+  const tiles=[[fu(sp.u),'Units this month',rk?'#'+rk+' on the floor':''],[m.v,'Visits logged',T.v?Math.round(m.v/Math.max(1,T.v)*100)+'% of the store’s':''],[pct(m.fin,m.v)+'%','Sent to finance',`Store ${pct(T.fin,T.v)}%`],[m.v?(m.sc/m.v).toFixed(1):'–','Avg visit score',`Store ${T.v?(T.sc/T.v).toFixed(1):'–'} · ${m.pf} perfect`]];
+  const rate=(a,k)=>a.v?a.ck[k]/a.v:0,gaps=CHK.map((c,k)=>({c,k,me:rate(m,k),st:rate(T,k)})).sort((a,b)=>(a.me-a.st)-(b.me-b.st));
+  const ins=[];
+  if(m.v>=3){const lo=gaps[0];if(lo.st-lo.me>.1)ins.push(['📉',`You ${lo.c[0]==='Test drive'?'get the test drive':'cover “'+lo.c[0].toLowerCase()+'”'} on ${Math.round(lo.me*100)}% of visits`,`The store does it on ${Math.round(lo.st*100)}%. Try: ${lo.c[2]}`]);
+    const y=m.dr.y||[0,0],n=m.dr.n||[0,0];if(y[0]&&n[0]){const a=pct(y[1],y[0]),b=pct(n[1],n[0]);if(a>b)ins.push(['🚗',`Your guests who drive go to finance ${a}% of the time`,`Without a drive it’s ${b}%. You offered it on ${pct(y[0],y[0]+n[0])}% of visits.`])}
+    const ob=Object.entries(m.ob).filter(([,x])=>x[0]>=2).sort((a,b)=>a[1][1]/a[1][0]-b[1][1]/b[1][0]);if(ob[0])ins.push(['🧱',`“${ob[0][0]}” is beating you`,`${ob[0][1][0]} times this month, ${pct(ob[0][1][1],ob[0][1][0])}% still went to finance. Talk track: ${(PLAY[ob[0][0]]||['Agree, find the real reason, solve it.'])[0]}`]);
+    const hi=gaps[gaps.length-1];if(hi.me-hi.st>.1)ins.push(['💪',`Your strength: ${hi.c[0].toLowerCase()}`,`${Math.round(hi.me*100)}% of your visits vs ${Math.round(hi.st*100)}% for the store.`])}
+  const tbl=(o,names,lab)=>{const rows=Object.entries(o).sort((a,b)=>b[1][0]-a[1][0]);return rows.length?`<table class="nt"><thead><tr><th>${lab}</th><th>Visits</th><th>To finance</th></tr></thead><tbody>${rows.map(([k,[a,b]])=>`<tr><td>${esc((names&&names[k])||k)}</td><td class="num">${a}</td><td class="num">${pct(b,a)}%</td></tr>`).join('')}</tbody></table>`:'<span class="meta">Nothing yet.</span>'};
+  const h=`<section class="nums"><div class="ntiles">${tiles.map(([b,l,s])=>`<div class="ntile"><b class="num">${b}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>
+    ${m.v<3?`<div class="card"><b>Finish a few visits and this fills in.</b><p class="meta">Every guest you log teaches you something: which questions you skip, what works for your guests, which objections beat you. Only you and your managers see this.</p></div>`
+      :`<div class="ins">${ins.slice(0,3).map(([i,t,s],k)=>`<div class="card in1" style="--i:${k}"><span class="ic">${i}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`).join('')}</div>`}
+    <div class="card"><h3>Your habits vs the store</h3><p class="meta" style="margin-top:2px">How often each visit covers it. Yellow is you, the line is the store.</p>
+      ${gaps.slice().sort((a,b)=>a.k-b.k).map(x=>`<div class="hab"><span>${esc(x.c[0])}</span><i><i style="width:${Math.round(x.me*100)}%"></i><em style="left:${Math.round(x.st*100)}%"></em></i><b class="num">${Math.round(x.me*100)}%</b></div>`).join('')}</div>
+    <details class="card"><summary><h3>What works for your guests</h3></summary>
+      <h4>Test drive</h4>${tbl(m.dr,{y:'Drove',n:'Didn’t drive'},'')}<h4>How they came in</h4>${tbl(m.src,GSRC,'')}<h4>Why they came in</h4>${tbl(m.why,null,'')}<h4>Your read</h4>${tbl(m.tp,TEMPL,'')}</details>
+    <details class="card"><summary><h3>Objections</h3></summary>${tbl(m.ob,null,'Objection')}<p class="meta">“To finance” means the guest still went to finance after raising it.</p></details>
+    <details class="card"><summary><h3>Time</h3></summary><p>Average visit: <b>${m.v?fmin(Math.round(m.lot/m.v)):'–'}</b> (store ${T.v?fmin(Math.round(T.lot/T.v)):'–'})</p><p>Average desk answer when you call: <b>${m.dn?fmin(Math.round(m.dw/m.dn/60000)):'–'}</b></p><p>Delivered from your logged visits: <b>${m.sold}</b></p></details>
+    ${r&&r.p?`<p class="meta">Last month: ${r.p.v} visits · ${pct(r.p.fin,r.p.v)}% to finance · avg score ${r.p.v?(r.p.sc/r.p.v).toFixed(1):'–'}</p>`:''}</section>`;
+  if(B.dataset.h!==h){B.dataset.h=h;B.innerHTML=h}}
+
+/* sounds when the desk answers */
+let gSeen=null;
+function pings(me){const k=myLot(me).map(g=>[g.ask&&g.ask.ok?'a'+g.id+':'+g.ask.at:'',g.dk?'d'+g.id+':'+g.dk.at:'']).flat().filter(Boolean),gq=myGongs(me).map(q=>q.id);
+  if(gSeen&&gSeen.me===me){if(k.some(x=>!gSeen.k.includes(x)))ping('moment',[120,80,120]);if(gq.some(x=>!gSeen.gq.includes(x)))ping('deal',[200,100,200])}gSeen={me,k,gq}}
+
+/* ===== taps and typing ===== */
+const cur=()=>gGM&&S.g[gGM]?S.g[gGM]:S.g[gSel];
+function setField(k,v){const g=cur();if(!g)return;gupd(g.id,x=>{if(k==='fn'||k==='ln')x[k]=capW(scrub(v)).slice(0,30);else gSet(x,k,k==='sk'?v:scrub(v))})}
+let typeT=0;
+function wire(){const root=$('gv').parentElement;
+  root.addEventListener('click',e=>{const b=e.target.closest('button,[data-rp]');if(!b)return;const d=b.dataset,me=ME(),g=cur();
+    if(d.view){gView=d.view;history.replaceState(null,'',d.view==='nums'?'#numbers':'#');$('gbody').dataset.h='';render();return}
+    if(d.ring){if(b.classList.contains('rung'))return;b.classList.add('rung');ping('gong',[60,40,220]);setTimeout(()=>{act(()=>ringGong(d.ring,me));ptoast('Gong rung. The floor sees it.')},1300);return}
+    if(d.sel){gSel=+d.sel;gNew=false;gLeave=false;render();scrollTo({top:0});return}
+    if(d.new){gNew=true;gSel=null;gLeave=false;render();setTimeout(()=>$('gfn')&&$('gfn').focus(),60);return}
+    if(d.cancel){gNew=false;render();return}
+    if(d.nsrc){gNF.src=d.nsrc;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+    if(d.rp){gRP=+d.rp;$('grp').dataset.h='';render();return}
+    if(d.rpx){gRP=null;render();return}
+    if(d.flip){b.classList.toggle('flip');return}
+    if(d.rpcopy){const x=S.g[+d.rpcopy];if(x)copyG(x,b);return}
+    if(d.gmx){gGM=0;$('ggm').dataset.done='';render();ptoast('Their answers are on the sheet.');return}
+    if(d.gmdone){$('ggm').dataset.done='1';$('ggm').dataset.h='';render();return}
+    if(!g)return;
+    if(d.step){const k=+d.step;gupd(g.id,x=>{if(!x.ts)x.ts={};
+        if(x.ts[k]&&b.closest('.gsteps')){delete x.ts[k];if(x.ask&&x.ask.s===k&&!x.ask.ok)x.ask=null;x.step=Math.max(0,...Object.keys(x.ts).map(Number));return}
+        if(!x.ts[k])x.ts[k]=now();if(k>x.step)x.step=k;const kind=GSTEP[k][2];
+        if(kind&&!(x.ask&&!x.ask.ok&&x.ask.s===k)){x.ask={s:k,at:now(),ok:0,by:''};x.calls=(x.calls||0)+1;addLog(`${first(x.sp)} ${kind===2?'has '+short(gName(x))+' ready for finance':'called the desk: '+GSTEP[k][1]+' with '+short(gName(x))}`)}});
+      ptoast(GSTEP[k][2]===2?'The desk sees they said yes. Stay with them.':GSTEP[k][2]===1?'Desk called. Stay with your guest.':GSTEP[k][1]+' at '+clock(now()));return}
+    if(d.tx){gupd(g.id,x=>{(x.tx||(x.tx={}))[d.tx]=now()});ptoast(GWAIT.find(q=>q[1]===d.tx)[4]+' at '+clock(now()));return}
+    if(d.temp){gupd(g.id,x=>{x.temp=d.temp});return}
+    if(d.dkok){gupd(g.id,x=>{x.dk=null});return}
+    if(d.goto){gOpenSec.add(d.goto);$('gbody').dataset.h='';render();const s=document.querySelector(`[data-sec="${d.goto}"]`);if(s)s.scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});return}
+    if(d.ch){const fl=GFLD[d.ch],v=d.cv;gupd(g.id,x=>{const cv=gGet(x,d.ch);
+        if(fl.c==='many'){const a=(cv||[]).slice(),i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);gSet(x,d.ch,a)}else gSet(x,d.ch,cv===v&&d.ch!=='src'&&d.ch!=='temp'?'':v)});
+      if(gGM){$('ggm').dataset.h=''}return}
+    if(d.sh){const inp=$('gshx'),t=inp&&inp.value.trim();if(!t){ptoast('Type a stock # or model first.');return}const iv=IMAP.get(t.toUpperCase()),lab=iv?iv.sk+' '+vname(iv):t;
+      gupd(g.id,x=>{const L=(gF(x).shown||[]).slice();L.push({x:lab.slice(0,60),r:d.sh});gSet(x,'shown',L.slice(-6))});return}
+    if(d.shx){gupd(g.id,x=>{const L=(gF(x).shown||[]).slice();L.splice(+d.shx,1);gSet(x,'shown',L)});return}
+    if(d.note){const nt=$('gnt'),x=nt.value.trim();if(!x)return;nt.value='';gupd(g.id,q=>{if(!q.notes)q.notes=[];q.notes.push({t:now(),x:scrub(x).slice(0,140)});if(q.notes.length>8)q.notes.shift()});ptoast('Sent to the desk.');return}
+    if(d.qf){const ta=$('gqf'),U=qParse(ta.value);if(!Object.keys(U).length){ptoast('Didn’t catch anything. Try a year and model, a payment, or “trading”.');return}let got=[];
+      gupd(g.id,x=>{got=qApply(x,U);const raw=scrub(ta.value);if(raw){if(!x.notes)x.notes=[];x.notes.push({t:now(),x:raw.slice(0,140)});if(x.notes.length>8)x.notes.shift()}});ta.value='';
+      GSEC.forEach(s=>{if(s.f.some(fl=>U[fl.k]!=null))gOpenSec.add(s.id)});$('gbody').dataset.h='';render();ptoast('Filled '+got.length+': '+got.slice(0,5).join(', ')+(got.length>5?'…':''));return}
+    if(d.copy){copyG(g,b);return}
+    if(d.gm){gGM=g.id;$('ggm').dataset.done='';$('ggm').dataset.h='';render();scrollTo({top:0});return}
+    if(d.leave){gLeave=!gLeave;render();if(gLeave)setTimeout(()=>document.querySelector('.gleave')&&document.querySelector('.gleave').scrollIntoView({behavior:MOT?'smooth':'auto'}),50);return}
+    if(d.leavex){gLeave=false;render();return}
+    if(d.lr){gupd(g.id,x=>{gSet(x,'_lr',d.lr)});return}
+    if(d.fu){gupd(g.id,x=>{gSet(x,'fu',gF(x).fu===d.fu?'':d.fu)});return}
+    if(d.leavego){const why=gF(g)._lr;if(!why)return;gupd(g.id,x=>{if(x.st!=='lot')return;x.st='gone';x.left=why;delete x.f._lr;x.ask=null;x.dk=null;x.end=now();gLearn(x);addLog(`${short(gName(x))} left · ${GLEFT[why]} · ${first(x.sp)}`)});
+      gRP=g.id;gLeave=false;gSel=null;$('grp').dataset.h='';render();return}
+  });
+  root.addEventListener('submit',e=>{if(e.target.id!=='gnf')return;e.preventDefault();const me=ME(),fn=capW(scrub($('gfn').value)).slice(0,30),ln=capW(scrub($('gln').value)).slice(0,30),qf=$('gqf0').value;if(!fn)return;
+    let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();const g=S.g[id]={id,fn,ln,sp:me,src:gNF.src,why:'',sk:'',temp:'warm',notes:[],step:0,ts:{0:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
+      if(qf.trim()){const U=qParse(qf);delete U.name;qApply(g,U);g.notes.push({t,x:scrub(qf).slice(0,140)})}gHeat(g);
+      addLog(`${first(me)} greeted ${short(gName(g))} · ${GSRC[g.src]}`)});
+    if(document.activeElement)document.activeElement.blur();gNew=false;gSel=nid;gNF={src:'walk'};gOpenSec.clear();gOpenSec.add('why');$('gbody').dataset.h='';render();ptoast('On the desk’s screen now.')});
+  root.addEventListener('toggle',e=>{const s=e.target.dataset&&e.target.dataset.sec;if(!s)return;if(e.target.open)gOpenSec.add(s);else gOpenSec.delete(s)},true);
+  const typed=e=>{const el=e.target;if(!el.dataset||!el.dataset.fld)return;clearTimeout(typeT);const k=el.dataset.fld,v=el.value;
+    typeT=setTimeout(()=>setField(k,v),e.type==='change'||el.type==='datetime-local'?250:900)}; // a short wait on change lets a tap on a chip land before the sheet redraws
+  root.addEventListener('input',typed);root.addEventListener('change',typed);
+  root.addEventListener('focusout',()=>setTimeout(()=>{if(!typing($('gv').parentElement))render()},400));
+  root.addEventListener('keydown',e=>{if(e.target.id==='gnt'&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-note]').click()}});
+}
+async function copyG(g,b){gupd(g.id,x=>{gSet(x,'dc','Yes')});const ok=await copyText(gCopy(S.g[g.id]||g));ptoast(ok?'Copied. Paste it into DriveCentric.':'Could not copy on this device.');if(ok&&b)b.textContent='✓ Copied'}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){
   const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
-/* salesperson: the guest sheet */
-let gForm=false,gOpen=null,gLeave=null,gSeenAck=null,gNew={src:'walk',why:'car',temp:'warm'};
-function guests(){
-  const el=$('gv');
-  const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));const me=sorted.includes(P.spme)?P.spme:'';
-  if(!me){if(el.dataset.h!=='pick'){el.dataset.h='pick';el.innerHTML=`<header class="phh"><div class="who"><div class="logo"><img src="${LOGO}" alt="Impex Auto Sales" style="height:26px"></div><span class="n"><b>Guest sheet</b><span>Pick your name once. This device remembers it.</span></span></div></header><main class="phm"><label for="gme" style="margin-top:0">I am</label><select id="gme"><option value="">Pick your name</option>${sorted.map(n=>`<option>${esc(n)}</option>`).join('')}</select></main>`;
-    $('gme').onchange=()=>{P.spme=$('gme').value;saveP();render()}}return}
-  if(el.dataset.h==='pick'||!$('gvl')){el.dataset.h='';el.innerHTML='<header class="phh" id="gvh"></header><main class="phm"><div id="gvf"></div><div id="gvl" style="display:flex;flex-direction:column;gap:12px"></div></main>'}
-  const mine=gMine(me),lot=mine.filter(g=>g.st==='lot').sort((a,b)=>gOrder(a)-gOrder(b)||a.at-b.at),done=mine.filter(g=>g.st!=='lot').sort((a,b)=>b.up-a.up);
-  const r=S.sp.find(x=>x.n===me)||{u:0};
-  const hh=`<div class="who"><span class="av on" style="background:#7fb8ff">${esc(ini(me))}</span><span class="n"><b>${esc(me)}</b><span>${lot.length} on the lot · ${done.filter(g=>g.st==='fin').length} to finance today · ${fu(r.u)} this month</span></span>${liveDot()}</div>`;
-  if($('gvh').dataset.h!==hh){$('gvh').dataset.h=hh;$('gvh').innerHTML=hh}
-  /* acks from the desk ring the salesperson's phone */
-  {const k=lot.filter(g=>g.ask&&g.ask.ok).map(g=>g.id+':'+g.ask.at);if(gSeenAck&&gSeenAck.me===me&&k.some(x=>!gSeenAck.k.includes(x)))ping('moment',[120,80,120]);gSeenAck={me,k}}
-  gFormDraw(me);
-  const L=$('gvl');if(L.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
-  const t=now();
-  let h=lot.map(g=>{const op=gOpen===g.id,tc=(GTEMP[g.temp]||GTEMP.warm),v=g.sk&&IMAP.get(g.sk),ask=g.ask;
-    return `<section class="gc${ask&&!ask.ok?' ask':''}" data-k="g${g.id}" data-v="${g.step}|${g.temp}|${ask?ask.s+'-'+ask.ok:''}" style="--tc:${tc[1]}">
-      <button type="button" class="gch" data-go="${g.id}" aria-expanded="${op}"><span class="gn"><b>${esc(gName(g))}</b><span>${esc(GSRC[g.src]||'')} · ${esc(GWHY[g.why]||'')}${v?' · '+esc(vname(v)):g.sk?' · '+esc(g.sk):''}</span></span><span class="gt"><span class="tdot" style="background:${tc[1]}"></span><b class="num">${mins(t-g.at)}</b><small>min</small></span></button>
-      ${gSteps(g)}<div class="gsl"><b>${esc(GSTEP[g.step][1])}</b>${ask?(ask.ok?`<span class="ok">${esc(first(ask.by||'Desk'))} is on the way</span>`:`<span class="wait">${ask.s===7?'Desk is getting finance ready':'Desk called · '+esc(GSTEP[ask.s][1])} · ${mins(t-ask.at)} min</span>`):''}</div>
-      ${op?gDetail(g):''}</section>`}).join('');
-  h+=journey().filter(e=>e.stage>2&&(e.sp===me||e.sp2===me)).map(e=>`<a class="gc" href="sales.html" data-k="${e.key}" data-v="${e.stage}|${e.now}" style="--tc:var(--ok);text-decoration:none;color:inherit"><span class="gch"><span class="gn"><b>${esc(e.name)}</b><span>${esc(e.now)}${e.d.vn?' · '+esc(e.d.vn):''}</span></span><span class="gt"><b class="num">${mins(t-e.since)}</b><small>min</small></span></span>${jbar(e.stage)}</a>`).join('');
-  if(!lot.length&&!gForm)h+=`<div class="clear" style="background:var(--card);border-color:var(--line)"><b>Nobody on the lot</b><span class="meta">Tap <b>New guest</b> when you say hello.</span></div>`;
-  if(done.length)h+=`<details class="card gdone"><summary><b>Today</b><span class="meta">${done.length} finished · copy any of them into DriveCentric</span></summary>${done.map(g=>`<div class="rowk" data-k="d${g.id}"><span><b>${esc(gName(g))}</b><br><span class="meta" style="font-size:12px">${g.st==='fin'?'Sent to finance':'Left · '+esc(GLEFT[g.left]||'')} · ${clock(g.end||g.up)}</span></span><button type="button" class="ghost" data-cp="${g.id}" style="min-height:38px;font-size:13px">Copy</button></div>`).join('')}</details>`;
-  if(L.dataset.h===h)return;const wasOpen=L.querySelector('.gdone')&&L.querySelector('.gdone').open;L.dataset.h=h;L.innerHTML=h;if(wasOpen&&L.querySelector('.gdone'))L.querySelector('.gdone').open=true;
-  motion(L);
-  L.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=+b.dataset.go;gOpen=gOpen===id?null:id;gLeave=null;L.dataset.h='';guests()});
-  L.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const g=S.g[+b.dataset.cp];if(g&&await copyText(gCopy(g)))ptoast('Copied. Paste it into DriveCentric.');else ptoast('Could not copy on this device.')});
-  if(gOpen==null||!S.g[gOpen])return;const id=gOpen;
-  L.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const k=+b.dataset.sp,kind=GSTEP[k][2];let msg='';
-    gupd(id,g=>{if(!g.ts)g.ts={};if(!g.ts[k])g.ts[k]=now();if(k>g.step)g.step=k;
-      if(kind&&!(g.ask&&!g.ask.ok&&g.ask.s===k)){g.ask={s:k,at:now(),ok:0,by:''};g.calls=(g.calls||0)+1;addLog(`${first(g.sp)} ${kind===2?'has '+short(gName(g))+' ready for finance':'called the desk: '+GSTEP[k][1]+' with '+short(gName(g))}`)}});
-    msg=kind===2?'The desk sees they said yes. Stay with them.':kind===1?'Desk called. Stay with your guest.':'Updated.';ptoast(msg)});
-  L.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>gupd(id,g=>{g.temp=b.dataset.tp}));
-  const nt=$('gnt'+id);if(nt){const save=()=>{const x=nt.value.trim();if(!x)return;nt.value='';gupd(id,g=>{if(!g.notes)g.notes=[];if(g.notes.length&&g.notes[g.notes.length-1].x===x)return;g.notes.push({t:now(),x:x.slice(0,140)});if(g.notes.length>6)g.notes.shift()});ptoast('Note sent to the desk.')};
-    $('gns'+id).onclick=save;nt.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}}}
-  const cp=L.querySelector('[data-cpo]');if(cp)cp.onclick=async()=>{const g=S.g[id];if(g&&await copyText(gCopy(g)))ptoast('Copied. Paste it into DriveCentric.');else ptoast('Could not copy on this device.')};
-  const lv=L.querySelector('[data-lv]');if(lv)lv.onclick=()=>{gLeave=gLeave?null:id;L.dataset.h='';guests()};
-  L.querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{const why=b.dataset.lr;gupd(id,g=>{if(g.st!=='lot')return;g.st='gone';g.left=why;g.ask=null;g.end=now();addLog(`${short(gName(g))} left · ${GLEFT[why]} · ${first(g.sp)}`)});gOpen=null;gLeave=null;ptoast('Saved. Copy it into DriveCentric from Today.')});
-}
-function gDetail(g){const id=g.id;
-  return `<div class="gd">
-    <div class="gsteps">${GSTEP.map((s,k)=>k===0?'':`<button type="button" data-sp="${k}" class="${g.ts&&g.ts[k]?'on':''}${s[2]===1?' dk':s[2]===2?' yes':''}" aria-pressed="${!!(g.ts&&g.ts[k])}">${esc(s[1])}${s[2]===1?'<small>Calls the desk</small>':s[2]===2?'<small>Tells the desk</small>':''}</button>`).join('')}</div>
-    <div class="radio" role="radiogroup" aria-label="Temperature">${Object.entries(GTEMP).map(([k,[l]])=>`<button type="button" role="radio" aria-checked="${g.temp===k}" data-tp="${k}">${l}</button>`).join('')}</div>
-    ${g.notes&&g.notes.length?`<div class="gnotes">${g.notes.slice(-3).map(n=>`<span><b>${clock(n.t)}</b> ${esc(n.x)}</span>`).join('')}</div>`:''}
-    <div class="gnote"><input id="gnt${id}" placeholder="What are they saying?" aria-label="What are they saying?" maxlength="140" enterkeyhint="send"><button type="button" class="ghost" id="gns${id}">Send</button></div>
-    <div class="g2"><button type="button" data-cpo="1">Copy for DriveCentric</button><button type="button" data-lv="1" aria-expanded="${gLeave===id}">They left</button></div>
-    ${gLeave===id?`<div class="chips gleft">${Object.entries(GLEFT).filter(([k])=>k!=='fin').map(([k,l])=>`<button type="button" data-lr="${k}">${l}</button>`).join('')}</div>`:''}
-  </div>`}
-function gFormDraw(me){const F=$('gvf');const want=gForm?'open':'closed';if(F.dataset.st===want)return;F.dataset.st=want;
-  if(!gForm){F.innerHTML='<button type="button" class="go" id="gadd">+ New guest</button>';$('gadd').onclick=()=>{gForm=true;gFormDraw(me);setTimeout(()=>$('gfn')&&$('gfn').focus(),50)};return}
-  const ch=(name,obj)=>`<div class="chips" data-ch="${name}">${Object.entries(obj).map(([k,l])=>`<button type="button" data-cv="${k}" aria-pressed="${gNew[name]===k}">${Array.isArray(l)?l[0]:l}</button>`).join('')}</div>`;
-  F.innerHTML=`<form class="cust gform" id="gf" autocomplete="off">
-    <div class="g2" style="gap:8px"><div><label for="gfn" style="margin-top:0">First name</label><input id="gfn" required autocapitalize="words"></div><div><label for="gln" style="margin-top:0">Last name</label><input id="gln" autocapitalize="words"></div></div>
-    <label>How they came in</label>${ch('src',GSRC)}
-    <label>Here for</label>${ch('why',GWHY)}
-    <label for="gsk">Stock # <span style="font-weight:600">(if they have one in mind)</span></label><input id="gsk" autocapitalize="characters" spellcheck="false"><div id="gskv" class="veh" aria-live="polite"></div>
-    <label>Temperature</label>${ch('temp',GTEMP)}
-    <label for="gnote0">What are they saying?</label><input id="gnote0" maxlength="140" placeholder="Wants AWD, payment under 450">
-    <div class="g2" style="margin-top:12px"><button type="button" class="ghost" id="gcx">Cancel</button><button class="go" style="min-height:48px">Start</button></div></form>`;
-  F.querySelectorAll('[data-ch]').forEach(c=>c.querySelectorAll('button').forEach(b=>b.onclick=()=>{gNew[c.dataset.ch]=b.dataset.cv;c.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
-  $('gsk').oninput=()=>{const v=IMAP.get($('gsk').value.trim().toUpperCase());$('gskv').textContent=v?vtxt(v):''};
-  $('gcx').onclick=()=>{gForm=false;gFormDraw(me)};
-  $('gf').onsubmit=e=>{e.preventDefault();const fn=$('gfn').value.trim(),ln=$('gln').value.trim(),sk=$('gsk').value.trim().toUpperCase(),n0=$('gnote0').value.trim(),nw={...gNew};if(!fn)return;
-    let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();S.g[id]={id,fn:fn.slice(0,30),ln:ln.slice(0,30),sp:me,src:nw.src,why:nw.why,sk,temp:nw.temp,notes:n0?[{t,x:n0.slice(0,140)}]:[],step:0,ts:{0:t},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
-      addLog(`${first(me)} greeted ${short(fn+' '+ln)} · ${GSRC[nw.src]}`)});
-    gForm=false;gOpen=nid;gNew.temp='warm';gFormDraw(me);$('gvl').dataset.h='';guests();ptoast('On the desk’s screen now.')};
-}
+/* the vehicle list for stock # typing */
+function invList(){if($('ginv')||!INV.length)return;const d=document.createElement('datalist');d.id='ginv';d.innerHTML=INV.slice(0,800).map(v=>`<option value="${esc(v.sk)}">${esc(vname(v))}</option>`).join('');document.body.appendChild(d)}
 
-page({who:()=>S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
-  sound:1,inv:1,busy:()=>gForm,render(){run(guests);run(spBadge)},
+page({route(){gView=location.hash==='#numbers'?'nums':'guests';if($('gbody'))$('gbody').dataset.h='';document.querySelectorAll('#sptab a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===(gView==='nums'?'guests.html#numbers':'guests.html')))},
+  who:()=>S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
+  sound:1,inv:1,busy:()=>gNew||typing($('gv')&&$('gv').parentElement),render(){run(invList);run(guests);run(spBadge)},
   every:()=>P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok)?1:2}); // waiting on the desk: check every 3 s

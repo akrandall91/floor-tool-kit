@@ -54,4 +54,17 @@ function gmCard(){const el=$('gmd'),e=journey().find(x=>x.key===gmOpen);
   if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;$('gmx').onclick=()=>el.close()}
   if(!el.open)el.showModal()}
 $('gmd').onclick=e=>{if(e.target===$('gmd'))$('gmd').close()};
-page({awake:1,inv:1,pin:1,every:()=>1,render:gm});
+/* coaching: every salesperson's visit habits this month, against the store. Managers only (salespeople see their own on the tablet) */
+let gmCoachOpen=false;
+function gmCoach(){const mk=S.mon||dayKey(now()).slice(0,7),pc=(a,b)=>b?Math.round(a/b*100):null;
+  const rows=S.sp.map(x=>{const r=S.lr[x.n],m=r&&r.mk===mk?r.m:null;return {n:x.n,t:x.t,u:x.u,m}}).filter(r=>r.m&&r.m.v);
+  const T={v:0,fin:0,sc:0,ck:zn(CHK.length),pf:0};rows.forEach(r=>{T.v+=r.m.v;T.fin+=r.m.fin;T.sc+=r.m.sc;T.pf+=r.m.pf;r.m.ck.forEach((c,k)=>T.ck[k]+=c)});
+  const cols=[['Drive',4],['Trade',5],['Budget',6],['Commit',7],['Decider',8],['Next step',9],['Logged',10]];
+  const cell=(v,st)=>v==null?'<td>–</td>':`<td class="num ${st!=null&&v<st-10?'lo':st!=null&&v>st+10?'hi':''}">${v}%</td>`;
+  const h=`<details class="card gmc" ${gmCoachOpen?'open':''}><summary><h3>Coaching · this month</h3><span class="meta">${rows.length?`${T.v} visits logged · store avg score ${(T.sc/Math.max(1,T.v)).toFixed(1)}/${CHK.length} · ${pc(T.fin,T.v)}% to finance`:'Fills in as salespeople log visits on the guest sheet'}</span></summary>
+    ${rows.length?`<div class="tw1"><table><thead><tr><th>Salesperson</th><th>Visits</th><th>Avg score</th><th>To finance</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}<th>Perfect</th><th>Units</th></tr></thead><tbody>
+      ${rows.sort((a,b)=>b.m.v-a.m.v).map(r=>`<tr><td><b>${esc(r.n)}</b>${r.t?` <span class="meta">${r.t}</span>`:''}</td><td class="num">${r.m.v}</td><td class="num">${(r.m.sc/r.m.v).toFixed(1)}</td>${cell(pc(r.m.fin,r.m.v),pc(T.fin,T.v))}${cols.map(([,k])=>cell(pc(r.m.ck[k],r.m.v),pc(T.ck[k],T.v))).join('')}<td class="num">${r.m.pf}</td><td class="num">${fu(r.u)}</td></tr>`).join('')}
+      <tr class="tot"><td>Store</td><td class="num">${T.v}</td><td class="num">${(T.sc/T.v).toFixed(1)}</td><td class="num">${pc(T.fin,T.v)}%</td>${cols.map(([,k])=>`<td class="num">${pc(T.ck[k],T.v)}%</td>`).join('')}<td class="num">${T.pf}</td><td></td></tr></tbody></table></div>
+      <p class="meta">Share of each salesperson's visits that covered it. Red is 10 points or more under the store, green 10 over. Each salesperson sees their own version under My numbers on the guest sheet.</p>`:''}</details>`;
+  put('gmC',h,'gm');const d=document.querySelector('.gmc');if(d)d.ontoggle=()=>{gmCoachOpen=d.open}}
+page({awake:1,inv:1,pin:1,every:()=>1,render(){run(gm);run(gmCoach)}});
