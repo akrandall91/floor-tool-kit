@@ -1,5 +1,7 @@
 # Impex floor tool kit
 
+**An AKRD product.** Designed and built by AK Randall Digital ([akrandall.com](https://akrandall.com)).
+
 The whole showroom flow, from hello to drive-off: **guest sheet** (salesperson tablets), **desk** (everyone on the lot, desk calls, finance rotation), finance manager phones and office screens, the salesperson delivery checklist, the customer TV and the sales board.
 
 | Part | Where it is | Where it runs |
@@ -38,6 +40,7 @@ Setup links contain the key, so keep them inside the store.
 | Customer TV | `tv.html#full` |
 | Sales board | `board.html#full` |
 | Fairness, Admin, Demo | `fairness.html`, `admin.html`, `demo.html` |
+| Guided tour, Showtime wall | `tour.html`, `showtime.html` |
 
 Older links such as `#manager/2` still work: they forward to the new page.
 
@@ -51,6 +54,13 @@ Tap a screen once to turn on its sound.
 - **The gong**: every delivery rings it once on the sales board (3D gong, odometer units, leaderboard climb). Admin > Store settings picks who rings it: the salesperson, the board after 3 minutes, or finance's Deal done. *Floor screen animations* can be set to Light for slow smart TVs.
 - **Salespeople and teams**: the roster starts from the list in `core.js` / `SEED_ROSTER` in `Code.gs`. Teams (A, B or none) are set and changed in Admin > Salespeople; the sales board's team battle follows them.
 - **Guests tab** in the Sheet now gets one column per answer (reason, car, trade, money, decision, objections, visit score, what was missed).
+
+## Demo: Guided tour and Showtime
+
+Open **Demo** (`demo.html`, behind the manager password). Both modes run on a pretend copy of the board; the real board is set aside and put back exactly when you stop.
+
+- **Guided tour** (`tour.html`): follows one customer, Maria Lopez, from hello to drive-off across 23 steps in 6 chapters (Hello, The desk, Finance, Delivery, Learning, Running it). Each step opens the real screen in a device frame (tablet, phone, laptop, TV), taps it the way the team would, spotlights what matters, and explains what it does and why. Back, Next, chapters, Play (auto), Quick pace and Read aloud. Every step's board changes are scripted, so Back and chapter jumps rebuild the same story exactly. Arrow keys and the space bar work too.
+- **Showtime** (`showtime.html`): the whole floor on one screen (sales board, customer TV, finance phone, deliveries, salesperson tablet, desk and GM view), all live, with a busy pretend store running. Click any screen to bring it forward. The older way, separate windows and devices, is still on the Demo page.
 
 ## Making changes
 

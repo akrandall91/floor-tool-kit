@@ -1,7 +1,8 @@
-/* Shared by every screen: the board's data, saving and live updates, sound, small helpers and page start-up.
+/* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
+   Shared by every screen: the board's data, saving and live updates, sound, small helpers and page start-up.
    Each page loads this, then the shared parts it needs, then its own script, which ends by calling page({...}). */
 'use strict';
-const KEY='impex-fi-v1',PKEY='impex-fi-prefs',IKEY='impex-fi-inv',LOGO='logo.png';
+const AKRD_URL='https://akrandall.com',KEY='impex-fi-v1',PKEY='impex-fi-prefs',IKEY='impex-fi-inv',LOGO='logo.png';
 /* every screen: file name, name in the menu */
 const PAGES=[['gm','GM view'],['desk','Desk'],['manager','Manager phone'],['office','Office'],['guests','Guest sheet'],['sales','Salesperson'],['tv','Customer TV'],['board','Sales board'],['fairness','Fairness'],['admin','Admin'],['demo','▶ Demo']];
 const ROSTER=[["Quintinn Phillips",12.5],["Rick Lanier",11],["Geoffrey Taylor",11],["Rouhi Alameddine",10.5],["Kimi Eichel",10.5],["Gaige Hawotte",9],["Gus Fuentes",8.5],["Preston McKinnon",8.5],["Casey Smith",8.5],["Nour Ibrahim",7],["Juan Suarez",7],["Trey Clark",7],["Shaun Ball",6.5],["Erika Amador",6.5],["Andrew Randall",6],["Ruben Garcia",6],["Bryan Gomez",6],["Cristhian Serna",5.5],["Brandon Helms",5],["Joshua Parrish",5],["Jacob Nigh",5],["Javan Waden",5],["Samuel Batts",4.5],["Jose Jimenez",4],["Kelvin Alexander",4],["Michael Allen",4],["Ali Hamze",3],["Shafan Asif",2],["Christian Burke",2]]; // [name, units this month, team (A, B or blank)]: starts practice mode and an empty Sheet. Teams are set in Admin.
@@ -201,7 +202,7 @@ let speed=1,hashArg='';
 /* Passwords: set in the Google Sheet's Passwords tab and checked by the Apps Script, never sent here.
    PAGE.who says whose screen this is; a device types each person's password once and keeps a token, which stops
    working when the password changes. Fairness, Admin and Demo use lockBox below instead, and ask again after 15 minutes. */
-const GATE={sales:'guests',fairness:'admin',demo:'admin'}[curView]||curView,GKEY='impex-gate';
+const GATE={sales:'guests',fairness:'admin',demo:'admin',tour:'admin',showtime:'admin'}[curView]||curView,GKEY='impex-gate';
 let gateRev,openedFor=null;
 const who=()=>PAGE.who?PAGE.who():'',gateKey=()=>GATE+(PAGE.who?'|'+who():'');
 const gateGet=k=>{try{return (JSON.parse(localStorage.getItem(GKEY))||{})[k]}catch(e){}};
@@ -209,7 +210,7 @@ function gateSet(k,tok){try{const g=JSON.parse(localStorage.getItem(GKEY))||{};i
 const gateMsg=r=>r.status===429?'Too many wrong tries. Wait 10 minutes, or set a new one in the Sheet.':r.status===401?'Wrong password.':'Could not check it. Try again.';
 /* show the screen for whoever it is now, after their password if they have one */
 async function enter(){const k=openedFor=gateKey(),b=document.body.classList;b.remove('ready');if($('gate'))$('gate').remove();
-  if(WEB&&!['home','admin'].includes(GATE)&&!(PAGE.who&&!who()))await gate(k);
+  if(WEB&&!['home','admin'].includes(GATE)&&!(PAGE.who&&!who())&&!(demoOn()&&b.contains('tour')))await gate(k); // screens inside the guided tour or Showtime wall skip passwords while a demo runs
   if(openedFor!==k)return;b.add('ready');render();fit()}
 async function gate(k){let old=false;
   if(gateGet(k)!==undefined){recheckGate();return} // opened here before: open now, check in the background
@@ -268,6 +269,7 @@ function motion(root){if(!root)return;const prev=seenK.get(root),next=new Map();
   seenK.set(root,next)}
 
 function demoTag(){const el=$('demotag');if(!el)return;const on=demoOn();el.hidden=!on;if(!on)return;
+  if(S.demo.tour){el.className='';el.textContent='GUIDED TOUR';return}
   const stale=now()-(S.demo.hb||0)>30000;el.className=stale?'stale':'';el.textContent=stale?'DEMO PAUSED · open the Demo page to go on':'DEMO';}
 
 /* screens that are a fixed picture (TV, sales board, office) scale to fit any display */
@@ -288,15 +290,19 @@ let PAGE={},booted=false;
 const run=(f,...a)=>{if(f)try{f(...a)}catch(e){console.error(e)}};
 function render(){if(!booted)return;if(gateKey()!==openedFor){enter();return}if(!document.body.classList.contains('ready'))return;run(PAGE.render);run(demoTag)}
 function route(){const h=location.hash.slice(1).split('/');hashArg=h.find(x=>x&&x!=='full')||'';const full=h.includes('full');
-  document.body.classList.toggle('kiosk',full);document.body.classList.remove('showmenu');
+  document.body.classList.toggle('kiosk',full);document.body.classList.toggle('tour',h.includes('tour'));document.body.classList.remove('showmenu');
   run(PAGE.route);if($('menu'))$('menu').hidden=full||!!hashArg;
   render();fit()}
 function frame(){const b=document.body;
   if(b.classList.contains('chrome'))b.insertAdjacentHTML('afterbegin',`<header class="top"><a class="logo" href="index.html" aria-label="All screens"><img src="${LOGO}" alt="Impex Auto Sales"></a>
-    <div class="t"><b>Floor Tool Kit</b><span class="conn" id="conn" role="status"><i></i>Starting…</span></div>
+    <div class="t"><b>Floor Tool Kit <span class="akby">by <span class="akrd-m">AKRD</span></span></b><span class="conn" id="conn" role="status"><i></i>Starting…</span></div>
     <nav id="nav">${curView==='home'?'':PAGES.map(([p,l])=>`<a href="${p}.html" class="${p===curView?'on':''}"${p==='demo'?' style="color:var(--yel)"':''}>${l}</a>`).join('')}</nav></header>`);
   else if(!document.querySelector('.sptab'))b.insertAdjacentHTML('beforeend','<a id="menu" href="index.html">◂ All screens</a>');
-  b.insertAdjacentHTML('beforeend','<p class="note" id="wait" role="status">Connecting to the board…</p><div id="demotag" hidden></div><div id="pop"></div>')}
+  b.insertAdjacentHTML('beforeend','<p class="note" id="wait" role="status">Connecting to the board…</p><div id="demotag" hidden></div><div id="pop"></div>');
+  /* every screen says whose product this is: a quiet mark on the fixed screens, a footer line on the rest */
+  const st=document.querySelector('.stage');
+  if(st)st.insertAdjacentHTML('beforeend',`<a class="akrd-st" href="${AKRD_URL}" target="_blank" rel="noopener" tabindex="-1">Floor Tool Kit · an <b>AKRD</b> product</a>`);
+  else document.querySelector('section.v').insertAdjacentHTML('afterend',`<footer class="akrd-ft"><span class="akrd-m">AKRD</span><span>Impex Floor Tool Kit is an AKRD product · designed and built by <a href="${AKRD_URL}" target="_blank" rel="noopener">AK Randall Digital</a></span></footer>`)}
 async function page(p){
   PAGE=p;frame();setConn(true);
   if(WEB){resume();pull();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode

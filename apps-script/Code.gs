@@ -1,5 +1,6 @@
 /**
  * Impex floor tool kit: the website version's back end.
+ * An AKRD product: designed and built by AK Randall Digital (akrandall.com).
  *
  * The screens on GitHub Pages read and write the board through this script.
  * Everything is stored in the Google Sheet this script is attached to:

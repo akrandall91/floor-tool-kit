@@ -101,7 +101,7 @@ function done(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const
     S.pull.unshift({sp:n,cu:short(d.cu),mgr:m.n,sk:d.sk,v:d.v||'',dl:d.dl||'lot',at:t,pid:id})});
   S.wk[6]++;
   {const rk1=rankMap(),e={sp:d.sp,sp2:d.sp2||'',car:d.vn||'',u:sps.map(n=>(S.sp.find(x=>x.n===n)||{u:0}).u),r0:sps.map(n=>rk0[n]||0),r1:sps.map(n=>rk1[n]||0),n:S.wk[6],first:S.wk[6]===1?1:0,bb:d.gb?1:0};
-    if(demoOn()||S.gong==='auto')pushEv({k:'gong',...e});else S.gq[id]={at:t,sp:d.sp,sp2:d.sp2||'',e}}
+    if((demoOn()&&!S.demo.tour)||S.gong==='auto')pushEv({k:'gong',...e});else S.gq[id]={at:t,sp:d.sp,sp2:d.sp2||'',e}}
   S.td.unshift(tdRow({id,c:short(d.cu),h:d.hide?1:0,m:i,t:d.t[0],o:'d',a:t,n:mins(t-(d.startAt||d.at)),s:d.sp,s2:d.sp2||'',v:String(d.vn||'').slice(0,28),tm:d.team,vt:d.ga?mins(t-d.ga):0}));
   const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',cd:g.cd,co:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||''};
   S.pull=S.pull.filter(x=>!x.ok||t-x.at<3600000).slice(0,20);delete S.deals[id];closeAlerts(m);

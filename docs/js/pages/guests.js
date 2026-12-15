@@ -3,7 +3,9 @@
 'use strict';
 let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=0,gNF={src:'walk'};
 const gOpenSec=new Set(['why']);
-const ME=()=>S.sp.some(x=>x.n===P.spme)?P.spme:'';
+/* inside the Showtime wall (#follow) the tablet follows whoever greeted the newest guest */
+const FOLLOW=()=>/follow/.test(location.hash)&&demoOn();
+const ME=()=>{if(FOLLOW()){const g=gLot().sort((a,b)=>b.at-a.at)[0];return g?g.sp:(S.sp[0]||{}).n||''}return S.sp.some(x=>x.n===P.spme)?P.spme:''};
 const TICON={hot:'🔥',warm:'☀️',cold:'❄️'};
 const DKA={way:['On the way to you','is on the way'],nums:['Send the numbers','wants the numbers sent'],hold:['Hold them, I’m coming','says hold them, they’re coming']};
 const fmin=m=>m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
@@ -217,7 +219,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 /* the vehicle list for stock # typing */
 function invList(){if($('ginv')||!INV.length)return;const d=document.createElement('datalist');d.id='ginv';d.innerHTML=INV.slice(0,800).map(v=>`<option value="${esc(v.sk)}">${esc(vname(v))}</option>`).join('');document.body.appendChild(d)}
 
-page({route(){gView=location.hash==='#numbers'?'nums':'guests';if($('gbody'))$('gbody').dataset.h='';document.querySelectorAll('#sptab a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===(gView==='nums'?'guests.html#numbers':'guests.html')))},
-  who:()=>S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
+page({route(){gView=/numbers/.test(location.hash)?'nums':'guests';if($('gbody'))$('gbody').dataset.h='';document.querySelectorAll('#sptab a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===(gView==='nums'?'guests.html#numbers':'guests.html')))},
+  who:()=>FOLLOW()?'':S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
   sound:1,inv:1,busy:()=>gNew||typing($('gv')&&$('gv').parentElement),render(){run(invList);run(guests);run(spBadge)},
   every:()=>P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok)?1:2}); // waiting on the desk: check every 3 s
