@@ -37,6 +37,8 @@ function admin(){
     <label for="goal">Monthly delivery goal (sales board)</label><input id="goal" type="number" min="10" max="2000" value="${S.goal}">
     <label for="rev">Google review link (for the QR codes)</label><input id="rev" spellcheck="false" placeholder="Paste the store's review link" value="${esc(S.rev)}">
     <div class="meta" style="font-size:12px">${S.rev?'':'Not set yet. The QR opens the store on Google Maps until you paste the review link from your Google Business Profile.'}</div>
+    <label for="capurl">Credit application link</label><input id="capurl" type="url" inputmode="url" placeholder="https://… (the link customers use to apply)" value="${esc(S.capUrl||'')}">
+    <div class="meta" style="font-size:12px;margin-top:4px">Shows as a QR code on the guest sheet and on the customer’s phone page, plus an Open on this iPad button.</div>
     <label for="gong">The gong</label><select id="gong">${[['both','Salesperson rings it (rings itself after 3 min)'],['tap','Only the salesperson rings it'],['auto','Rings itself at Deal done']].map(([v,l])=>`<option value="${v}" ${S.gong===v?'selected':''}>${l}</option>`).join('')}</select>
     <label for="fx">Floor screen animations</label><select id="fx">${[['full','Full 3D'],['lite','Light (for slow TVs)'],['off','Off']].map(([v,l])=>`<option value="${v}" ${S.fx===v?'selected':''}>${l}</option>`).join('')}</select>
     <label for="thr">Flag a customer as waiting long after</label><select id="thr">${[10,15,20,30].map(v=>`<option ${S.thr===v?'selected':''} value="${v}">${v} minutes</option>`).join('')}</select>
@@ -49,6 +51,7 @@ function admin(){
     <div class="sprow" style="margin-top:10px"><input id="spadd" placeholder="Add a salesperson" aria-label="New salesperson name"><span></span><button type="button" class="x" id="spaddb" aria-label="Add">+</button></div>
   </details>
   <button class="go" style="max-width:380px;margin-top:16px">Save changes</button><div id="atoast"></div></form>
+  <div class="card amsgc" style="margin-top:16px"><h3>Messages and spiffs</h3><p class="meta" style="margin-top:2px">Post to the sales board, the customer TV, the managers’ screens or the salespeople’s tablets. Pin spiffs and important messages to the sales board.</p><div id="amsg"></div><div id="amsgt"></div></div>
   <div class="grid" style="margin-top:20px">
   <div class="card"><h3>Inventory</h3><div class="meta" id="invst"></div>
     ${WEB?'<button type="button" class="ghost" id="invr" style="width:100%;margin-top:12px">Pull from the website now</button>':''}
@@ -77,7 +80,7 @@ function admin(){
     const q=s=>[...document.querySelectorAll(s)];
     const fm=q('[data-f]').map(x=>x.value.trim()),fo=q('[data-fo]').map(x=>x.value.trim()),fs=q('[data-fs]').map(x=>x.value),dn=q('[data-d]').map(x=>x.value.trim()),dt=q('[data-dt]').map(x=>x.value);
     const hrs=S.m.map((m,i)=>DAYS.map((_,k)=>{const a=document.querySelector(`[data-hs="${i}-${k}"]`),b=document.querySelector(`[data-he="${i}-${k}"]`);if(!a||!b)return m.h[k];return a.value&&+b.value>+a.value?a.value+'-'+b.value:''}));
-    const spn=q('[data-spn]').map(x=>x.value.trim()),spu=q('[data-spu]').map(x=>Math.max(0,parseFloat(x.value)||0)),spt=q('[data-spt]').map(x=>x.value),gong=$('gong').value,fx=$('fx').value;
+    const spn=q('[data-spn]').map(x=>x.value.trim()),spu=q('[data-spu]').map(x=>Math.max(0,parseFloat(x.value)||0)),spt=q('[data-spt]').map(x=>x.value),gong=$('gong').value,fx=$('fx').value,capUrl=$('capurl').value.trim();
     const store=$('store').value.trim()||'Impex Auto Sales',thr=+$('thr').value,op=+$('oh').value,cl=+$('ch').value,np=$('npin').value.trim(),goal=Math.max(10,Math.min(2000,parseInt($('goal').value)||500)),rev=$('rev').value.trim();
     const meK=S.sp.findIndex(x=>x.n===P.spme);
     adminDirty=false;
@@ -86,7 +89,7 @@ function admin(){
       dn.forEach((n,i)=>{if(S.d[i])S.d[i].n=n||'Desk '+(i+1)});dt.forEach((t,i)=>{if(S.d[i])S.d[i].t=t});
       spn.forEach((nn,k)=>{const r=S.sp[k];if(!r)return;nn=nn||r.n;
         if(nn!==r.n){[...Object.values(S.deals),...Object.values(S.post)].forEach(d=>{if(d.sp===r.n)d.sp=nn;if(d.sp2===r.n)d.sp2=nn});S.pull.forEach(p=>{if(p.sp===r.n)p.sp=nn});S.td.forEach(x=>{if(x.s===r.n)x.s=nn;if(x.s2===r.n)x.s2=nn});Object.values(S.g).forEach(g=>{if(g.sp===r.n)g.sp=nn});if(S.lr[r.n]){S.lr[nn]=S.lr[r.n];delete S.lr[r.n]}r.n=nn}});
-      spu.forEach((u,k)=>{if(S.sp[k])S.sp[k].u=u});spt.forEach((t,k)=>{if(S.sp[k])S.sp[k].t=t});S.gong=gong;S.fx=fx;
+      spu.forEach((u,k)=>{if(S.sp[k])S.sp[k].u=u});spt.forEach((t,k)=>{if(S.sp[k])S.sp[k].t=t});S.gong=gong;S.fx=fx;S.capUrl=/^https?:\/\//i.test(capUrl)?capUrl.slice(0,400):'';
       S.store=store;S.thr=thr;S.open=op;S.close=cl;S.goal=goal;S.rev=rev;if(np)S.pin=np;addLog('Admin saved names and settings')});
     if(meK>=0&&S.sp[meK]){P.spme=S.sp[meK].n;saveP()}
     admin();$('atoast').innerHTML='<div class="toast">Saved.'+(np?' PIN changed.':'')+'</div>'};
@@ -123,5 +126,6 @@ function admin(){
   if($('invs'))$('invs').onclick=()=>pullInv('inventory/settings',{app:$('ia').value.trim(),key:$('ik').value.trim(),idx:$('ii').value.trim()},'Could not save to the board.');
 }
 
+function adminMsg(){const b=$('amsg');if(!b||b.contains(document.activeElement))return;const h=msgForm('Management');if(b.dataset.h===h)return;b.dataset.h=h;b.innerHTML=h;msgWire(b,(t,w)=>{$('amsgt').innerHTML=`<div class="toast ${w?'warn':''}">${t}</div>`})}
 page({inv:'first',still:1,busy:()=>adminDirty,render(){run(record);invStatus();
-  if(!adminDirty&&!$('admin').contains(document.activeElement))admin()}});
+  if(!adminDirty&&!$('admin').contains(document.activeElement))admin();run(adminMsg)}});

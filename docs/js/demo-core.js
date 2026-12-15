@@ -21,10 +21,11 @@ function demoStart(spd){
 }
 function demoStop(){if(!demoOn())return;const r=S.real||(()=>{try{return JSON.parse(localStorage.getItem('impex-real-backup'))}catch(e){return null}})();if(!r)return;S=migrate(r);delete S.demo;delete S.real}
 /* pretend guests walk the lot, call the desk, and go to finance or leave */
-function demoGuest(t){const id=S.gseq++,src=rnd(['walk','walk','walk','phone','appt','back']),c=INV.length?rnd(INV):null;
+function demoGuest(t){const id=S.gseq++,src=rnd(['fresh','fresh','fresh','internet','internet','phone','back']),c=INV.length?rnd(INV):null;
   S.g[id]={id,fn:rnd(DFN),ln:rnd(DLN),sp:rnd(S.sp).n,src,why:rnd(Object.keys(GWHY)),sk:c?c.sk:'',temp:rnd(['cold','warm','warm','hot']),notes:[],step:0,ts:{0:t},tx:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0,f:demoAnswers(src)};gHeat(S.g[id])}
 /* pretend answers, so Showtime cards look like a real floor */
 function demoAnswers(src){const f={},m=Math.random;
+  if(src==='back')f.bbf=rnd(['fresh','internet','phone']);
   if(src==='back')f.bbwhy=[rnd(['Ready to buy','Bringing the decision-maker','More down / new budget','Has another offer'])];else f.here=[rnd(['Saw a car online','A car on the lot','Just browsing','Payment / numbers','Trade-in value'])];
   if(m()<.7)f.use=rnd(['Commute to Charlotte','Two kids and soccer practice','Work truck','First car for her son','Weekend trips']);
   if(m()<.6)f.must=[rnd(['AWD / 4x4','3rd row','Low miles','Good on gas','CarPlay / tech'])];
@@ -67,6 +68,10 @@ function demoStep(){
     demoPrep(p,t,sec,15,p.at-sec(66));if(age>sec(45))droveOff(+pid,first(p.sp))});
   if(Math.random()<.008*sp&&!S.alerts.some(a=>!a.ok)){const b=S.m.filter(m=>m.line.length);if(b.length){const m=rnd(b);S.alerts.push({mgr:m.n,at:t});addLog(m.n+' asked for the desk')}}
   S.alerts.forEach(a=>{if(!a.ok&&t-a.at>sec(9))a.ok=1});S.alerts=S.alerts.filter(a=>t-a.at<sec(22));
+  if(!(S.msgs||[]).some(m=>m.demo)){if(!S.msgs)S.msgs=[];const e=endOfDay(t);S.msgs.push(
+    {id:'demospiff',demo:1,t:'spiff',title:'Any be-back delivered today',amt:'$100',txt:'Paid on funding',to:{board:1,tab:1},pin:1,by:rnd(S.d).n,at:t,end:e},
+    {id:'demomsg',demo:1,t:'msg',txt:'All hands on the floor by 9 Saturday',to:{board:1,mgr:1,tab:1},pin:1,by:'Management',at:t,end:e},
+    {id:'demotv',demo:1,t:'msg',txt:'Fresh coffee and snacks in the lounge',to:{tv:1},pin:0,by:'Management',at:t,end:e})}
   D.hb=t;
 }
 function demoTick(){ // only the screen that started it drives it (never during the guided tour). It checks on a scratch copy first and only saves when something changed.

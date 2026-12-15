@@ -5,7 +5,7 @@ const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 const soon=m=>m<1?'&lt;1 min':dur(m);
 const tile=(label,v,sub,extra)=>`<div class="kpi"><span class="lbl">${label}</span><b>${v}</b><small>${sub||'&nbsp;'}</small>${extra||''}</div>`;
 const bars=(rows,none)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.length?rows.map(([l,n])=>`<div class="hb"><span>${esc(l)}</span><i><i style="width:${n/mx*100}%"></i></i><b class="num">${n}</b></div>`).join(''):`<span class="meta">${none}</span>`};
-const tally=(list,key,names)=>Object.entries(list.reduce((o,x)=>(o[x[key]]=(o[x[key]]||0)+1,o),{})).map(([k,n])=>[names[k]||'Other',n]).sort((a,b)=>b[1]-a[1]);
+const tally=(list,key,names)=>Object.entries(list.reduce((o,x)=>(o[x[key]]=(o[x[key]]||0)+1,o),{})).map(([k,n])=>[names[k]||names[srcOf(k)]||'Other',n]).sort((a,b)=>b[1]-a[1]);
 function gm(){
   const t=now(),list=journey(),holds=floorHolds(list),mo=storeMonth();
   const day=gAll().map(gRow).concat(S.gx),gone=day.filter(g=>g.st==='gone'&&g.left!=='fin'),toFin=day.filter(g=>g.st==='fin'||g.left==='fin').length,ended=gone.length+toFin;
@@ -33,6 +33,8 @@ function gm(){
     ${idle.length?`<p class="meta">No guests yet today: ${idle.map(x=>esc(short(x.n))).join(', ')}</p>`:''}</div>
     <div class="card"><h3>Why guests left</h3>${bars(tally(gone,'left',GLEFT),'Nobody has left without buying.')}</div>
     <div class="card"><h3>How they came in</h3>${bars(tally(day,'src',GSRC),'No guests yet today.')}</div>
+    <div class="card"><h3>How we sold · this month</h3>${(()=>{const mk=S.mon||dayKey(now()).slice(0,7),sm=S.sm&&S.sm.mk===mk?S.sm:null;if(!sm||!Object.values(sm.c).some(Boolean))return '<span class="meta">Fills in as deals are delivered.</span>';
+      return bars(Object.keys(GSRC).map(k=>[GSRC[k],sm.c[k]]).filter(x=>x[1]),'')+(sm.c.back?`<p class="meta" style="font-size:13px;margin-top:6px">Be-backs first came in as: ${Object.keys(GSRC1).map(k=>sm.bb[k]+' '+GSRC1[k].toLowerCase()).join(' · ')}</p>`:'')})()}</div>
     <div class="card"><h3>Latest activity</h3><div class="log">${S.log.slice(0,15).map(l=>`<span>${esc(l)}</span>`).join('')||'Nothing yet today.'}</div></div></div>`,'gm');
   $('gm').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{gmOpen=b.dataset.e;gmCard()});
   if($('gmd').open)gmCard();

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="AKRD · AK Randall Digital"><meta name="generator" content="Impex Floor Tool Kit, an AKRD product">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1433">
+<title>Welcome to Impex Auto Sales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1433;--card:#13214a;--line:#22336a;--ink:#f3f6ff;--soft:#c9d3ee;--mut:#8f9cc4;--yel:#f8d43b;--ok:#2fd17a;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}html,body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1b2e5f,var(--bg) 60%) fixed;color:var(--ink);font:17px/1.4 "Archivo",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{padding:22px 20px 8px;display:flex;flex-direction:column;gap:8px;max-width:560px;margin:0 auto}
+header img{height:34px;width:auto;align-self:flex-start;background:#fff;border-radius:8px;padding:4px 8px}
+header h2{margin:6px 0 0;font-size:32px;font-weight:900;font-stretch:112%;line-height:1.05}header p{margin:0;color:var(--soft)}
+main{max-width:560px;margin:0 auto;padding:8px 16px 40px;perspective:1000px}
+.hprog{display:flex;gap:6px;margin:10px 0 14px}.hprog i{flex:1;height:6px;border-radius:99px;background:var(--line)}.hprog i.d{background:var(--ok)}.hprog i.c{background:var(--yel)}
+.hcard{background:linear-gradient(160deg,#16224a,#0d1738);border:1px solid var(--line);border-radius:22px;padding:20px 18px;display:flex;flex-direction:column;gap:18px;box-shadow:0 20px 40px #0008;animation:cardin .5s var(--ease) both}
+@keyframes cardin{from{transform:rotateY(-28deg) translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.hcard h1{margin:0;font-size:26px;font-weight:900;line-height:1.1}.hs{margin:-10px 0 0;color:var(--mut);font-size:15px}
+.hq{display:flex;flex-direction:column;gap:8px}.hl{font-weight:800;font-size:15px;color:var(--soft)}.hsw{color:var(--yel);font-weight:900}
+.hc{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:14px;min-height:48px;padding:8px 14px;border:1px solid var(--line);background:#0b1433;color:var(--ink);font-weight:700;transition:transform .15s,background .2s}
+button:active{transform:scale(.96)}.hc button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#0b1433}
+input{font:inherit;width:100%;min-height:50px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:#0b1433;color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.hst{display:flex;gap:6px}.hst button{flex:1;font-size:28px;min-height:56px;padding:0;color:#3a4c80}.hst button.on{color:var(--yel);background:#2a2a10;border-color:#6b5a10;animation:pop .35s var(--ease)}
+@keyframes pop{50%{transform:scale(1.18) rotate(-6deg)}}
+.hgr{display:flex;align-items:center;gap:14px;perspective:400px}.hgl{display:inline-flex;align-items:center;justify-content:center;width:74px;height:74px;border-radius:18px;background:linear-gradient(145deg,var(--yel),#c9a22a);color:#0b1433;font-size:38px;font-weight:900;box-shadow:0 10px 20px #0008;animation:flip .6s var(--ease)}
+@keyframes flip{from{transform:rotateY(180deg)}to{transform:none}}.hgr span:last-child{color:var(--mut);font-size:14px}
+.hnav{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}
+.hgo{display:flex;align-items:center;justify-content:center;min-height:58px;border-radius:16px;background:var(--yel);color:#0b1433;font-weight:900;font-size:18px;border:0;text-decoration:none}
+.hghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.hdone{text-align:center;padding:50px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;animation:cardin .5s var(--ease) both}.hdone h1{margin:0;font-size:30px}.hdone p{color:var(--soft);margin:0 0 10px}
+.hcheck{width:96px;height:96px;border-radius:50%;background:var(--ok);color:#0b1433;font-size:56px;font-weight:900;display:flex;align-items:center;justify-content:center;animation:flip .7s var(--ease)}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:10px 16px 30px}footer b{color:#C69239;letter-spacing:.14em}
+#htoast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:#c8371e;color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;transition:transform .3s var(--ease)}#htoast.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<header><img src="logo.png" alt="Impex Auto Sales"><h2 id="hhi">Welcome!</h2><p id="hsub">One moment…</p></header>
+<main id="hi"></main>
+<footer>We only ask what helps us find your car. No phone number or email here.<br>Floor Tool Kit · an <b>AKRD</b> product</footer>
+<div id="htoast" role="status"></div>
+<script src="js/hi.js"></script>
+</body></html>

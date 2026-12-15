@@ -2,14 +2,17 @@
    Only the salesperson tablet loads this. Answers live on the guest as g.f (names only: no phone, email or address). */
 'use strict';
 const YN=['Yes','No'];
-const isPh=g=>g.src==='phone';
+const isPh=g=>false; // phone ups are in the showroom now, like everyone else
+const isLead=g=>g.src==='internet'||g.src==='phone';
 /* fields. k = key in g.f (fn, ln, src, sk and temp live on the guest itself), c = one / many / text / area / stock / dt / shown */
 const GSEC=[
  {id:'why',t:'Why they’re here',peek:g=>gReason(g),f:[
   {k:'src',l:'How did they come in?',c:'one',o:Object.values(GSRC),top:1},
+  {k:'bbf',l:'First came in as',c:'one',o:Object.values(GSRC1),when:g=>g.src==='back'},
+  {k:'prev',l:'Who did they deal with before?',c:'text',ph:'Talked to Trey on the phone, BDC set it',when:g=>isLead(g)||g.src==='back'},
   {k:'here',l:'What brought them in today?',c:'many',o:['Saw a car online','A car on the lot','Just browsing','Trade-in value','Payment / numbers','Credit / approval','Test drive','Other'],when:g=>g.src!=='back',g:'What brings you in today?'},
   {k:'bbwhy',l:'Why did they come back?',c:'many',o:['Ready to buy','Bringing the decision-maker','More down / new budget','Has another offer','Another test drive','Trade appraisal','Other'],when:g=>g.src==='back'},
-  {k:'saw',l:'What did they see, and where?',c:'text',ph:'The black RAV4 on Facebook',when:g=>g.src==='back'||(gF(g).here||[]).some(x=>/online|lot/i.test(x))},
+  {k:'saw',l:'What did they see or ask about?',c:'text',ph:'The black RAV4 on Facebook',when:g=>isLead(g)||g.src==='back'||(gF(g).here||[]).some(x=>/online|lot/i.test(x))},
   {k:'heard',l:'How did they hear about us?',c:'one',o:['Website','Facebook / Marketplace','Cars.com / AutoTrader','Drive-by','Referral','Repeat customer','Other']},
   {k:'heardx',l:'Who referred them?',c:'text',when:g=>gF(g).heard==='Referral'}]},
  {id:'car',t:'The car',peek:g=>{const v=g.sk&&IMAP.get(g.sk);return v?vname(v):gF(g).ymm||''},f:[
@@ -18,8 +21,7 @@ const GSEC=[
   {k:'use',l:'Who drives it, and what for?',c:'text',ph:'Her commute, 2 kids, weekend trips',g:'What will you use it for most?'},
   {k:'must',l:'Must-haves',c:'many',o:['AWD / 4x4','3rd row','Leather','Sunroof','Low miles','Good on gas','Towing','CarPlay / tech','Other'],g:'Must-haves'},
   {k:'tf',l:'When are they buying?',c:'one',o:['Today','This week','This month','Just looking'],g:'When are you hoping to buy?'},
-  {k:'shown',l:'Cars they looked at, and what they thought',c:'shown'},
-  {k:'appt',l:'Appointment set for',c:'dt',when:isPh}]},
+  {k:'shown',l:'Cars they looked at, and what they thought',c:'shown'}]},
  {id:'trade',t:'Trade-in',peek:g=>{const f=gF(g);return f.hastrade==='Yes'?(f.tymm||'Has a trade'):f.hastrade==='No'?'No trade':''},f:[
   {k:'hastrade',l:'Trading something in?',c:'one',o:YN,g:'Trading something in?'},
   {k:'tymm',l:'Year / make / model',c:'text',ph:'2016 Honda Civic',when:g=>gF(g).hastrade==='Yes',g:'What are you driving now?'},
@@ -29,7 +31,8 @@ const GSEC=[
   {k:'oweamt',l:'About how much, and who with?',c:'text',ph:'$6,000 · Capital One',when:g=>gF(g).owe==='Still owe'},
   {k:'tpay',l:'Payment on it now',c:'text',ph:'$380',when:g=>gF(g).hastrade==='Yes'},
   {k:'twant',l:'What they think it’s worth',c:'text',ph:'$9,000',when:g=>gF(g).hastrade==='Yes'},
-  {k:'kt',l:'Brought with them',c:'many',o:['Keys','Title','Payoff info'],when:g=>gF(g).hastrade==='Yes'&&!isPh(g)}]},
+  {k:'kt',l:'Brought with them',c:'many',o:['Keys','Title','Payoff info'],when:g=>gF(g).hastrade==='Yes'},
+  {k:'tg',l:'Their grade of the trade',c:'tg',when:g=>gF(g).hastrade==='Yes'||!!gF(g).tg}]},
  {id:'money',t:'Money',peek:g=>{const f=gF(g);return f.pay==='Cash'?'Cash'+(f.total?' · '+f.total:''):[f.mo?f.mo+'/mo':f.mor,f.down&&f.down+' down'].filter(Boolean).join(' · ')},f:[
   {k:'pay',l:'Paying by',c:'one',o:['Finance','Cash','Outside lender'],g:'Planning to'},
   {k:'mor',l:'Comfortable monthly range',c:'one',o:['Under $300','$300–400','$400–500','$500–600','$600+','Not sure'],when:g=>gF(g).pay!=='Cash',g:'Comfortable monthly payment'},
@@ -37,7 +40,7 @@ const GSEC=[
   {k:'down',l:'Cash down',c:'text',ph:'$2,000',when:g=>gF(g).pay!=='Cash'},
   {k:'total',l:'Total budget',c:'text',ph:'$25,000',when:g=>gF(g).pay==='Cash'},
   {k:'credit',l:'Credit, in their words',c:'one',o:['Excellent','Good','Fair','Rebuilding','Not sure','Rather not say'],when:g=>gF(g).pay!=='Cash',g:'How would you describe your credit? (optional)'},
-  {k:'capp',l:'Credit app done',c:'one',o:YN,when:g=>gF(g).pay!=='Cash'}]},
+  {k:'capp',l:'Credit application',c:'capp',when:g=>gF(g).pay!=='Cash'}]},
  {id:'people',t:'Decision',peek:g=>{const f=gF(g);return [f.today&&'Today: '+f.today,f.who].filter(Boolean).join(' · ')},f:[
   {k:'who',l:'Who else decides?',c:'one',o:['Just them','Spouse / partner','Parent','Co-signer','Friend','Other']},
   {k:'whohere',l:'Where are they now?',c:'one',o:['Here with them','On FaceTime / phone','At home'],when:g=>gF(g).who&&gF(g).who!=='Just them'},
@@ -53,9 +56,9 @@ const GFLD=Object.fromEntries(GSEC.flatMap(s=>s.f).map(f=>[f.k,f]));
 const TEMPK={Hot:'hot',Warm:'warm',Cold:'cold'},TEMPL={hot:'Hot',warm:'Warm',cold:'Cold'};
 const SRCK=Object.fromEntries(Object.entries(GSRC).map(([k,v])=>[v,k]));
 /* read and write any field */
-function gGet(g,k){if(k==='src')return GSRC[g.src]||'';if(k==='temp')return TEMPL[g.temp]||'';if(k==='sk')return g.sk||'';return gF(g)[k]}
+function gGet(g,k){if(k==='src')return GSRC[g.src]||'';if(k==='bbf')return GSRC1[gF(g).bbf]||'';if(k==='temp')return TEMPL[g.temp]||'';if(k==='sk')return g.sk||'';return gF(g)[k]}
 function gSet(g,k,v){if(!g.f)g.f={};
-  if(k==='src'){g.src=SRCK[v]||g.src;return}if(k==='temp'){g.temp=TEMPK[v]||g.temp;return}
+  if(k==='src'){g.src=SRCK[v]||g.src;return}if(k==='bbf'){const b=Object.keys(GSRC1).find(x=>GSRC1[x]===v);if(b)g.f.bbf=b;else delete g.f.bbf;return}if(k==='temp'){g.temp=TEMPK[v]||g.temp;return}
   if(k==='sk'){g.sk=String(v||'').trim().toUpperCase().slice(0,14);return}
   if(Array.isArray(v)?!v.length:v===''||v==null)delete g.f[k];else g.f[k]=typeof v==='string'?v.slice(0,160):v}
 const gShown=(g,fl)=>!fl.when||!!fl.when(g);
@@ -74,18 +77,17 @@ const PLAY={
  'Vehicle':["What’s not quite right? Let’s see if another one fits better.","Fixing the fit beats defending the wrong car."]};
 const say=(s,y)=>({s,y}),dir=(d,y)=>({d,y});
 const TIPS={
- why:g=>isPh(g)?[dir('Goal of a phone-up: an easy appointment, not a price over the phone.'),say('Happy to help. I can have it pulled up and ready so you don’t wait. Is later today or tomorrow better?','Two easy options feel like a choice, not a push.')]
-  :g.src==='back'?[say('Good to see you again! What have you been thinking about since last time?','They tell you the real hang-up in their own words instead of you guessing.')]
-  :g.src==='appt'?[say('Welcome! Your car’s ready out front whenever you are.','Being ready shows respect for their time and sets a calm tone.')]
+ why:g=>g.src==='internet'?[say('Thanks for reaching out online! You were looking at the ___, right? I have it pulled up for you.','Picking up where the online conversation left off shows them they were heard, and nobody has to start over.')]
+  :g.src==='phone'?[say('Great to meet you in person! We talked about the ___ on the phone. Want to start with that one?','Honoring the phone conversation builds trust fast and keeps the promise that got them here.')]
+  :g.src==='back'?[say('Good to see you again! What have you been thinking about since last time?','They tell you the real hang-up in their own words instead of you guessing.'),dir('Check DriveCentric for their last visit so you don’t make them repeat themselves.')]
   :[say('Welcome in! No rush at all. Looking at anything specific, or just getting ideas?','Permission to “just look” lowers their guard, so they actually talk to you.')],
  car:g=>{const f=gF(g),a=[];
   if(f.tf==='Just looking')a.push(say('Totally fine. My only goal today is to help you narrow it down, so when you’re ready it’s easy.','Taking the pressure off keeps them engaged instead of heading for the door.'));
   if(!f.use&&!has(f.must))a.push(say('What do you like most about what you drive now? What would you change?','Their answer tells you exactly what to show, and what to skip.'));
-  if((g.sk||f.ymm)&&!isPh(g)&&!(g.ts&&g.ts[3]))a.push(say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it. Guests who drive buy far more often.'));
-  if(isPh(g)&&(g.sk||f.ymm))a.push(say('Great choice. Want me to hold it and have it ready for you?','Holding the car gives them a reason to come in now.'));
+  if((g.sk||f.ymm)&&!(g.ts&&g.ts[3]))a.push(say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it. Guests who drive buy far more often.'));
   return a},
  trade:g=>{const f=gF(g);return !f.hastrade?[say('Are you thinking of trading anything in, or keeping your current car?','An easy either/or. Never assume.')]
-  :f.hastrade==='Yes'?[say('What do you think it’s worth?','You learn their number before the appraisal, so yours is no surprise.'),dir(isPh(g)?'Ask them to bring the keys, title and payoff info to the appointment.':'Walk the car together and let them point out anything wrong first.','When they name the flaws, the appraisal feels fair instead of like a lowball.')]:[]},
+  :f.hastrade==='Yes'?[say('What do you think it’s worth?','You learn their number before the appraisal, so yours is no surprise.'),dir(gF(g).tg?'They graded it themselves on their phone. Walk it together and compare notes.':'Walk the car together and let them point out anything wrong first. Or show them the QR to grade it on their phone.','When they name the flaws, the appraisal feels fair instead of like a lowball.')]:[]},
  money:g=>{const f=gF(g),a=[];
   if(f.pay==='Cash')a.push(say('Great. Is there a reason you prefer cash? Financing sometimes opens up better offers, and you can pay it off anytime.','Opens a finance conversation without pressure.'));
   else a.push(say('What monthly payment would feel comfortable, not stretched?','“Comfortable” invites an honest number instead of a lowball.'));
@@ -104,20 +106,21 @@ const RULES=[
  [g=>gWaits(g).some(w=>w.late),'Check in with your guest',null,say('Thanks for hanging in there. I’m going to go check on that myself and come right back.','Long, silent waits are when guests get restless and walk. A quick check-in resets the clock.')],
  [g=>!g.fn,'Get their name','why',say('Welcome in, I’m ___. And you are?','Names first make it a conversation.')],
  [g=>g.src==='back'&&!has(gF(g).bbwhy),'Find out why they came back','why',say('Good to see you again! What brought you back in today?','The reason they came back is usually the reason they’ll buy. Let them say it.')],
- [g=>!isPh(g)&&g.src!=='back'&&!has(gF(g).here),'Find out why they came in','why',say('What brought you in today? Did you see something online?','Their reason sets the whole visit, and it tells the desk where to jump in.')],
- [g=>isPh(g)&&!gF(g).appt,'Set the appointment','car',say('I can have it pulled up and ready for you. Is later today or tomorrow morning better?','The goal of a phone-up is the visit. Two easy options make yes the natural answer.')],
+ [g=>g.src==='back'&&!gF(g).bbf,'How did they first come in?','why',say('Remind me, did you first find us online, call in, or stop by?','Be-backs are sold from all three. Knowing which one shows the floor that following up pays off.')],
+ [g=>isLead(g)&&!gF(g).saw,'Confirm what they asked about','why',say('You were asking about the ___, right? I have it pulled up.','Leads come in with a car in mind. Starting there honors the conversation that got them here.')],
+ [g=>g.src!=='back'&&!has(gF(g).here),'Find out why they came in','why',say('What brought you in today? Did you see something online?','Their reason sets the whole visit, and it tells the desk where to jump in.')],
  [g=>!gF(g).use&&!has(gF(g).must),'Find out what they need','car',say('What will you use it for most? Anything that’s a must-have?','Two minutes of questions saves twenty minutes of showing the wrong cars.')],
  [g=>!g.sk&&!gF(g).ymm,'Narrow it to one car','car',say('Based on what you told me, I think this one fits. Want to take a look?','Showing one great match beats walking the whole lot.')],
- [g=>!isPh(g)&&!(g.ts&&g.ts[3]),'Offer the test drive','car',say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it.'),3],
+ [g=>!(g.ts&&g.ts[3]),'Offer the test drive','car',say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it.'),3],
  [g=>!gF(g).hastrade,'Ask about a trade','trade',say('Are you thinking of trading anything in, or keeping your current car?','Easy either/or. Trade equity can make the whole deal work.')],
  [g=>gF(g).hastrade==='Yes'&&!gF(g).twant,'Ask what their car is worth to them','trade',say('What do you think yours is worth?','Their number before the appraisal means no surprise later.')],
- [g=>gF(g).hastrade==='Yes'&&!isPh(g)&&!(g.ts&&g.ts[4]),'Walk the trade together','trade',say('Mind if we take a look at yours together? Point out anything I should know.','When they name the flaws first, the appraisal feels fair.'),4],
+ [g=>gF(g).hastrade==='Yes'&&!(g.ts&&g.ts[4]),'Walk the trade together','trade',say('Mind if we take a look at yours together? Point out anything I should know.','When they name the flaws first, the appraisal feels fair.'),4],
  [g=>gF(g).pay!=='Cash'&&!gF(g).mo&&!gF(g).mor,'Find a comfortable payment','money',say('What monthly payment would feel comfortable, not stretched?','Payment and down, not sticker price.')],
  [g=>!gF(g).who,'Check who else decides','people',say('Is anyone else part of the decision?','Find the other decision-maker now, not at the end.')],
  [g=>gF(g).who&&gF(g).who!=='Just them'&&gF(g).whohere==='At home','Bring the decision-maker in','people',say('Would it help to FaceTime them so they can see it too?','A quick video call beats “we’ll think about it.”')],
  [g=>!gF(g).today,'Ask the soft commitment question','people',say('If the numbers make sense, is this the one you’d want?','A soft “if” finds where they stand without pressure.')],
  [g=>has(gF(g).objs)&&gF(g).beat!=='Yes'&&!gF(g).handled,'Work the objection','obj',null],
- [g=>!isPh(g)&&!(g.ts&&g.ts[5]),'Take it to the desk',null,say('Let me see what we can do on the numbers. There’s no obligation.','“No obligation” keeps them comfortable while you get the numbers.'),5],
+ [g=>!(g.ts&&g.ts[5]),'Take it to the desk',null,say('Let me see what we can do on the numbers. There’s no obligation.','“No obligation” keeps them comfortable while you get the numbers.'),5],
  [g=>!gF(g).dc,'Log it in DriveCentric',null,dir('Tap Copy for DriveCentric, paste it into their notes.')]];
 function gNext(g){const r=RULES.find(([t])=>t(g));if(!r)return {t:'Great visit. Everything’s covered.',i:dir('Thank them by name and tell them exactly when you’ll be in touch.','Ending on a clear, kind promise is what they remember.')};
   let i=r[3];if(!i){const o=(gF(g).objs||[]).find(x=>PLAY[x]);i=o?{ob:o,s:PLAY[o][0],y:PLAY[o][1]}:say('That makes sense. Other than that, is there anything else holding you back?','Separates the real objection from the smoke screen.')}
@@ -126,8 +129,8 @@ function gNext(g){const r=RULES.find(([t])=>t(g));if(!r)return {t:'Great visit. 
 /* ===== follow-up plan: built from the result and the visit date ===== */
 const CAD={
  open:[[0,'Text','Thank them for coming in; recap the car and the next step'],[1,'Call','Follow up on what held them back with a new option or number'],[3,'Text','Send a video or photos of the car, or a similar one'],[7,'Call','See where they are; invite them back in'],[14,'Email','New arrivals that fit what they want'],[30,'Call','Final check-in before long-term follow-up']],
- phone:[[0,'Text','Confirm the appointment and send the car’s link'],[1,'Call','Confirm the day before or that morning'],[2,'Text','If they no-show: offer two new times']]};
-function gPlan(g){if(g.st==='fin')return null;const base=new Date(g.at||now());return (isPh(g)&&gF(g).appt?CAD.phone:CAD.open).map(([d,how,what])=>{const t=new Date(base);t.setDate(t.getDate()+d);return {date:t,day:d,how,what}})}
+ phone:[[0,'Text','Thank them, confirm the time they’re coming back, and send the car’s link'],[1,'Call','Confirm the day before or that morning'],[2,'Text','If they no-show: offer two new times']]};
+function gPlan(g){if(g.st==='fin')return null;const base=new Date(g.at||now());return (gF(g).appt?CAD.phone:CAD.open).map(([d,how,what])=>{const t=new Date(base);t.setDate(t.getDate()+d);return {date:t,day:d,how,what}})}
 const pdate=d=>d.toLocaleDateString([],{weekday:'short',month:'numeric',day:'numeric'});
 
 /* ===== names only: strip phone numbers and emails out of anything typed ===== */
@@ -137,11 +140,11 @@ const capW=w=>String(w||'').trim().replace(/\s+/g,' ').replace(/(^|[\s'’-])([a
 /* ===== quick fill: one sentence, typed or dictated, fills the sheet ===== */
 const money=s=>{if(!s)return'';let t=String(s).replace(/[$,\s]/g,'').toLowerCase(),n=parseFloat(t);if(isNaN(n))return'';if(t.endsWith('k'))n*=1000;return '$'+Math.round(n).toLocaleString()};
 const QSTOP=new Set('saw it its on seen she he they we likes liked trade trading traded with wants want stock stk owes owe owed hot warm cold budget down cash finance financing payment around under about for and miles mi looking paid at on is has credit test drive drove wife husband spouse who that from in to the a an his her my their per month mo'.split(' '));
-const NOTNAME=new Set('Hot Warm Cold Cash Finance Walk Walk-in Phone Phone-up Called Came Appointment Appt Be-back Customer Guest Trade Trading Stock Wants Looking Interested Saw'.split(' '));
+const NOTNAME=new Set('Hot Warm Cold Cash Finance Fresh Walk Walk-in Internet Online Lead Phone Phone-up Called Came Appointment Appt Be-back Customer Guest Trade Trading Stock Wants Looking Interested Saw'.split(' '));
 function qParse(raw){raw=scrub(raw);const t=' '+raw.replace(/\s+/g,' ')+' ',U={},m=re=>t.match(re);let x;
-  if(/walk[- ]?in/i.test(t))U.src='Walk-in';else if(/phone[- ]?up|\bcalled\b|call[- ]in/i.test(t))U.src='Phone-up';else if(/\bappt\b|appointment/i.test(t)&&!/set (an )?appointment/i.test(t))U.src='Appointment';else if(/be[- ]?back|came back/i.test(t))U.src='Be-back';
+  if(/be[- ]?back|came back/i.test(t))U.src='Be-back';else if(/internet|online lead|web lead|\blead\b|email(?:ed)? (?:in|us)/i.test(t))U.src='Internet lead';else if(/phone[- ]?up|\bcalled\b|call[- ]in/i.test(t))U.src='Phone up';else if(/fresh[- ]?up|walk[- ]?in/i.test(t))U.src='Fresh up';
   if(x=m(/(?:name is|name's|this is|customer is|guest is)\s+([A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+){0,2})/))U.name=x[1];
-  else{const t2=raw.replace(/^(?:walk[- ]?in|phone[- ]?up|phone|called(?: in)?|call[- ]in|appointment|appt|be[- ]?back)\b[\s,:.-]*/i,'');const w=[];
+  else{const t2=raw.replace(/^(?:fresh[- ]?up|walk[- ]?in|internet(?: lead)?|online lead|phone[- ]?up|phone|called(?: in)?|call[- ]in|be[- ]?back)\b[\s,:.-]*/i,'');const w=[];
     for(const word of t2.split(/\s+/)){const c=word.replace(/[,.;:]+$/,'');if(/^[A-Z][a-zA-Z'’-]+$/.test(c)&&!NOTNAME.has(c)){w.push(c);if(word!==c||w.length===3)break}else break}
     if(w.length)U.name=w.join(' ')}
   if(x=m(/\b(?:stock|stk)\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9-]{3,})/i)||m(/#\s*([A-Z0-9-]{3,})/))U.sk=x[1].toUpperCase();
@@ -179,7 +182,7 @@ function qApply(g,U){const out=[];
 
 /* ===== copy for DriveCentric: everything on the sheet, as text to paste into the notes ===== */
 function gCopy(g){const f=gF(g),L=[],v=g.sk&&IMAP.get(g.sk);
-  L.push(`GUEST: ${gName(g)} · ${GSRC[g.src]||''} · ${clock(g.at)}`,`Salesperson: ${g.sp}`);
+  L.push(`GUEST: ${gName(g)} · ${srcLabel(g.src,gF(g).bbf)} · ${clock(g.at)}`,`Salesperson: ${g.sp}`);
   for(const s of GSEC){const rows=s.f.filter(fl=>gShown(g,fl)&&fl.k!=='src').map(fl=>{let val=gGet(g,fl.k);
       if(fl.c==='stock')val=val?(val+(v?' · '+vtxt(v):'')):'';if(fl.c==='shown')val=(val||[]).map(x=>x.x+(x.r?' ('+x.r+')':'')).join('; ');
       if(fl.c==='dt'&&val){const d=new Date(val);if(!isNaN(d))val=d.toLocaleString([],{weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}

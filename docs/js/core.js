@@ -25,6 +25,7 @@ function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return fresh
   if(!Array.isArray(s.d)||!s.d.length)s.d=f.d;
   s.sp.forEach(x=>{if(!Array.isArray(x.w)||x.w.length!==7)x.w=z7();if(x.st==null)x.st=0;if(x.pr==null)x.pr=0;if(x.t==null)x.t=''});
   if(!s.sp.length)s.sp=ROSTER.map(([n,u,t])=>spRow(n,u,t));
+  Object.values(s.g||{}).forEach(g=>{if(g.src==='walk')g.src='fresh';else if(g.src==='appt')g.src='internet'});
   if(!Array.isArray(s.ev))s.ev=[];if(typeof s.gq!=='object'||Array.isArray(s.gq))s.gq={};if(typeof s.lr!=='object'||Array.isArray(s.lr))s.lr={};
   if(!Array.isArray(s.wk)||s.wk.length!==7)s.wk=z7();if(!Array.isArray(s.td))s.td=[];if(typeof s.post!=='object'||Array.isArray(s.post))s.post={};if(typeof s.g!=='object'||Array.isArray(s.g))s.g={};
   return s}
@@ -288,7 +289,7 @@ let menuT=0;document.addEventListener('pointermove',()=>{if(!$('menu')||$('menu'
      sound, awake, still (no 30-second redraw), spread */
 let PAGE={},booted=false;
 const run=(f,...a)=>{if(f)try{f(...a)}catch(e){console.error(e)}};
-function render(){if(!booted)return;if(gateKey()!==openedFor){enter();return}if(!document.body.classList.contains('ready'))return;run(PAGE.render);run(demoTag)}
+function render(){if(!booted)return;if(gateKey()!==openedFor){enter();return}if(!document.body.classList.contains('ready'))return;run(PAGE.render);run(demoTag);if(typeof msgBar==='function')run(msgBar)}
 function route(){const h=location.hash.slice(1).split('/');hashArg=h.find(x=>x&&x!=='full')||'';const full=h.includes('full');
   document.body.classList.toggle('kiosk',full);document.body.classList.toggle('tour',h.includes('tour'));document.body.classList.remove('showmenu');
   run(PAGE.route);if($('menu'))$('menu').hidden=full||!!hashArg;
@@ -302,7 +303,7 @@ function frame(){const b=document.body;
   /* every screen says whose product this is: a quiet mark on the fixed screens, a footer line on the rest */
   const st=document.querySelector('.stage');
   if(st)st.insertAdjacentHTML('beforeend',`<a class="akrd-st" href="${AKRD_URL}" target="_blank" rel="noopener" tabindex="-1">Floor Tool Kit · an <b>AKRD</b> product</a>`);
-  else document.querySelector('section.v').insertAdjacentHTML('afterend',`<footer class="akrd-ft"><span class="akrd-m">AKRD</span><span>Impex Floor Tool Kit is an AKRD product · designed and built by <a href="${AKRD_URL}" target="_blank" rel="noopener">AK Randall Digital</a></span></footer>`)}
+  else{document.querySelector('section.v').insertAdjacentHTML('beforebegin','<div id="msgbar" aria-live="polite"></div>');document.querySelector('section.v').insertAdjacentHTML('afterend',`<footer class="akrd-ft"><span class="akrd-m">AKRD</span><span>Impex Floor Tool Kit is an AKRD product · designed and built by <a href="${AKRD_URL}" target="_blank" rel="noopener">AK Randall Digital</a></span></footer>`)}}
 async function page(p){
   PAGE=p;frame();setConn(true);
   if(WEB){resume();pull();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode

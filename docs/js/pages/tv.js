@@ -103,11 +103,18 @@ function tv(){
     ${WX?`<div class="wbox"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.5" stroke="#f8d43b"/><path d="M9 2.5v1.2M3.7 4.7l.9.9M2.5 9h1.2M14.3 4.7l-.9.9" stroke="#f8d43b"/><path d="M8 19h10a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A3 3 0 0 0 8 19z" stroke="#cfd6ee" fill="#0b1433"/></svg><span style="display:flex;flex-direction:column"><b class="num" style="font-size:28px;line-height:1">${WX.t}°</b><span style="font-size:12px;color:var(--mut)">${esc(WX.s)}</span></span><span style="display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--soft);padding-left:10px;border-left:1px solid var(--line)"><span>Greensboro</span><span class="num">H ${WX.hi}° · L ${WX.lo}°</span>${WX.ss?`<span style="color:var(--dim)">Sunset ${WX.ss}</span>`:''}</span></div>`:''}
     <div class="qrbox"><span class="qrimg" style="width:66px;height:66px">${qrOf(reviewURL())}</span><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">Review us</b><span style="font-size:12px;color:var(--mut)">Scan with<br>your camera</span></span></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:150px"><b class="num" style="font-size:38px;font-weight:800">${clock(t)}</b><span style="font-size:14px;color:var(--mut)">${dt.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</span></div></header>`;
-  const ftr=`<footer><div style="flex:1;overflow:hidden"><div class="tr">${[...TAGS,...TAGS].map(x=>`<span>${esc(x)}</span><span aria-hidden="true" style="font-weight:900">◆</span>`).join('')}</div></div></footer>`;
+  const TM=msgsFor('tv').map(m=>m.t==='spiff'?[m.title,m.txt].filter(Boolean).join(' · '):m.txt),TT=[...TM,...TAGS];
+  const ftr=`<footer><div style="flex:1;overflow:hidden"><div class="tr">${[...TT,...TT].map(x=>`<span>${esc(x)}</span><span aria-hidden="true" style="font-weight:900">◆</span>`).join('')}</div></div></footer>`;
   const mo=`${moment?`<div class="moment" role="status"><span class="ic"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0b1433" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${moment.icon}"/></svg></span><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:26px">${esc(moment.title)}</b><span style="font-size:17px;color:var(--soft)">${esc(moment.sub)}</span></span></div>`:''}`;
   const fx=`${fxCur?`<div class="fx" role="status" data-k="${fxCur.k}">${fxHTML(fxCur)}</div>`:''}`;
-  put('tvH',hdr,'tv');put('tvM','<main>'+mainH+'</main>','tv');put('tvF',ftr,'tv');put('tvMo',mo,'tv');put('tvX',fx,'tv');
+  put('tvH',hdr,'tv');put('tvM','<main>'+mainH+'</main>','tv');put('tvF',ftr,'tv');put('tvMo',mo,'tv');put('tvX',fx,'tv');put('tvMsg',tvMsgCard(),'tv');
 }
+/* a new message for customers slides in from the side for 12 seconds */
+let tvMsgSeen=null,tvMsgNow=null,tvMsgUntil=0;
+function tvMsgCard(){const L=msgsFor('tv');if(tvMsgSeen===null){tvMsgSeen=new Set(L.map(m=>m.id));return ''}
+  const n=L.find(m=>!tvMsgSeen.has(m.id));if(n){tvMsgSeen.add(n.id);tvMsgNow=n;tvMsgUntil=Date.now()+12000;ping('moment')}
+  if(!tvMsgNow||Date.now()>tvMsgUntil)return '';const m=tvMsgNow;
+  return `<div class="tvmsg" role="status"><span class="cap">${m.t==='spiff'?'Today at Impex':'From the Impex team'}</span><b>${esc(m.t==='spiff'?m.title:m.txt)}</b>${m.t==='spiff'&&m.txt?`<span>${esc(m.txt)}</span>`:''}</div>`}
 function tvTickFn(){tvTick++;const cs=tvCustomers().length;
   if(tvTick%10===0&&cs)spotI=(spotI+1)%cs;if(tvTick%8===0)tvPage++;if(tvTick%12===0)funI++;if(tvTick%600===1)weather().then(tv);tv()}
 

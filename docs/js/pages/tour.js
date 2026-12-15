@@ -11,6 +11,7 @@ const cast=()=>{const sp=S.sp.find(x=>x.n==='Andrew Randall')||S.sp[0]||{n:'Sale
 /* ---------- screens: page, device, native size ---------- */
 const SCR={
  tablet:{u:'guests.html#tour',dev:'tablet',w:820,h:1180,who:'Salesperson · tablet'},
+ hiphone:{u:()=>'hi.html#t=tourmarialopez01'+(WEB?'&u='+encodeURIComponent(WEB.u):''),dev:'phone',w:420,h:860,who:'Maria’s own phone'},
  nums:{u:'guests.html#numbers/tour',dev:'tablet',w:820,h:1180,who:'Salesperson · tablet · My numbers'},
  desk:{u:'desk.html#tour',dev:'laptop',w:1440,h:960,who:'Desk manager · computer'},
  tv:{u:'tv.html#full/tour',dev:'tv',w:1280,h:720,who:'Customer TV · lobby'},
@@ -31,11 +32,11 @@ const STEPS=[
   y:'The floor tool kit connects the salesperson, the desk, finance, the delivery crew and the customer through one record. Nobody types anything twice, and everyone sees the same thing at the same time.',
   async play(c){c.say('This is the lobby TV, between customers. It only ever shows friendly things: who’s up, celebrations and the review QR. No prices and no wait times, ever.');await wait(2500)}},
  {ch:'Hello',t:'Maria walks in',scr:'tablet',
-  d:()=>`${T.X.SP} taps New guest and types her first and last name. That’s all the sheet needs. Phone and email stay in DriveCentric, so nothing personal lives here.`,
+  d:()=>`Maria is an internet lead: she messaged about a RAV4 and came in. ${T.X.SP} taps New guest, types her name and taps Internet lead. Every guest is a Fresh up, Internet lead, Phone up or Be-back, so the store can see how each car was sold. Phone and email stay in DriveCentric.`,
   y:'Starting the guest takes seconds, so salespeople actually do it, and the desk knows someone is on the lot from the first hello.',
-  m:[S0=>{const {SP}=T.X,t=now(),id=S.gseq++;T.X.G=id;const g=S.g[id]={id,fn:'Maria',ln:'Lopez',sp:SP,src:'walk',why:'',sk:'',temp:'warm',notes:[{t,x:QUICK}],step:0,ts:{0:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
-    const U=qParse(QUICK);delete U.name;qApply(g,U);if(T.X.car)g.sk=T.X.car.sk;else if(!g.f.ymm)g.f.ymm='2025 Toyota RAV4 LE';gHeat(g);addLog(`${first(SP)} greeted Maria L. · Walk-in`)}],
-  async play(c){await c.show('tablet');await c.tap('[data-new]','Tap + New guest',true);await c.type('#gfn','Maria');await c.type('#gln','Lopez');await c.tap('[data-nsrc="walk"]','Walk-in',true);
+  m:[S0=>{const {SP}=T.X,t=now(),id=S.gseq++;T.X.G=id;const g=S.g[id]={id,mt:'tourmarialopez01',fn:'Maria',ln:'Lopez',sp:SP,src:'internet',why:'',sk:'',temp:'warm',notes:[{t,x:QUICK}],step:0,ts:{0:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
+    const U=qParse(QUICK);delete U.name;qApply(g,U);if(T.X.car)g.sk=T.X.car.sk;else if(!g.f.ymm)g.f.ymm='2025 Toyota RAV4 LE';gHeat(g);addLog(`${first(SP)} greeted Maria L. · Internet lead`)}],
+  async play(c){await c.show('tablet');await c.tap('[data-new]','Tap + New guest',true);await c.type('#gfn','Maria');await c.type('#gln','Lopez');await c.tap('[data-nsrc="internet"]','Internet lead: she messaged about the RAV4 online',true);
     c.say('Quick fill: say or type everything she said in one sentence. The sheet sorts it into the right questions.');await c.type('#gqf0',QUICK,18);await c.spot('#gqf0','Quick fill',1800);
     await c.tap('#gnf .go','Start the visit');c.commit();c.fx(`gNew=false;gSel=${T.X.G};gOpenSec.clear();gOpenSec.add('why');$('gbody').dataset.h='';render()`);await wait(900);
     await c.spot('.gtop','Her visit is live. The desk can already see her.',2600)}},
@@ -54,6 +55,18 @@ const STEPS=[
     await c.tap('[data-fld="saw"]','What did she see?');await c.type('[data-fld="saw"]','The RAV4 on Facebook Marketplace',22,true);
     await c.tap('[data-ch="must"][data-cv="AWD / 4x4"]','Must-have: AWD');await c.tap('[data-ch="tf"][data-cv="This week"]','Buying this week');
     c.commit();c.fx(`document.activeElement&&document.activeElement.blur();$('gbody').dataset.h='';render()`);await wait(700);await c.spot('.ring3d','The score climbs as she answers',2400)}},
+ {ch:'Hello',t:'Her phone, while you get the car',scr:'hiphone',
+  d:()=>`${first(T.X.SP)} shows Maria a QR code. On her own phone she taps what she’s looking for, grades her own trade, and can start the credit application. Her answers land on the tablet and the desk card.`,
+  y:'Customers stay engaged instead of waiting, and a trade the customer graded themselves makes the appraisal conversation fair and easy. Only her first name is ever on that page.',
+  m:[S0=>{const g=G();setF(g,{hastrade:'Yes',tymm:'2016 Honda Civic',tmi:'98,000',tg:{ext:4,int:4,tires:3,lights:'None',acc:'None',smoke:'Neither',keys:'2 or more',note:'New brakes last spring',by:'guest',at:now()}});
+    g.cf={tg:g.f.tg,tmi:'98,000',must:g.f.must};g.cfAt=now();g.notes.push({t:now(),x:'Filled in her own answers on her phone'})}],
+  async play(c){await c.show('tablet');c.fx(`$('gbody').dataset.h='';render()`);await wait(400);await c.spot('.phc','One QR, just for this visit',2600);
+    await c.show('hiphone');await wait(600);await c.spot('.hcard','Maria’s own phone: “Hi Maria!”',2400);await c.tap('[data-k="must"][data-v="Leather"]','She adds a must-have',true);
+    c.fx(`card=1;draw()`);await wait(700);await c.spot('.hcard h1','Grade your trade',1800);
+    for(const [k,v] of [['tg.ext','4'],['tg.int','4'],['tg.tires','3']]){await c.tap(`[data-k="${k}"][data-v="${v}"]`,'',true);await wait(250)}
+    await c.spot('.hgr','Her grade, live',2200);await c.tap('[data-k="tg.acc"][data-v="None"]','No accidents',true);
+    c.commit();c.fx(`done=true;draw()`);await wait(900);await c.spot('.hdone','Sent to Andrew',1800);
+    await c.show('tablet');c.fx(`gOpenSec.add('trade');$('gbody').dataset.h='';render()`);await wait(600);await c.spot('.tgc','Her grade, on the tablet',2800)}},
  {ch:'The desk',t:'The desk sees her right away',scr:'desk',
   d:()=>`${T.X.DM}, the desk manager, sees a card for Maria the moment she’s started: why she’s here, the car, what’s happening and what she’s saying.`,
   y:'Managers get involved earlier and smarter. Cards that need a manager lift to the top on their own: long waits, cooling off, open objections and T.O.s.',
@@ -156,6 +169,17 @@ const STEPS=[
   d:'The GM view shows the whole floor live, what’s stuck, and a Coaching table: every salesperson’s habits this month, with anyone 10 points under the store in red.',
   y:'One-on-ones get specific: “you ask about the trade on 52% of visits, the store does 80%”.',
   async play(c){await c.show('gm');await c.spot('.kpis','The floor right now',2400);c.fx(`gmCoachOpen=true;const d=document.querySelector('.gmc');if(d)d.open=true`);await wait(600);await c.spot('.gmc','Coaching: every salesperson against the store',4000)}},
+ {ch:'Running it',t:'Post to the floor',scr:'desk',
+  d:()=>`${first(T.X.DM)} on the desk (or anyone in Admin) can post to any screen: a message or a spiff, shown on the sales board, the customer TV, the managers’ screens or the salespeople’s tablets. Pin it, and pick how long it lasts.`,
+  y:'Management talks to the whole floor in ten seconds, without a group text, and it shows exactly where it should. Customer TV posts are for customers, so pay and spiffs stay off it.',
+  async play(c){await c.show('desk');c.fx(`const d=$('dmsg');if(d){d.open=true;d.scrollIntoView({block:'center'})}`);await wait(700);
+    await c.tap('#dmsgb [data-mk="spiff"]','Spiff',true);c.fx(`const f=document.querySelector('#dmsgb .msgf');f.querySelector('#mst').value='Any be-back delivered today';f.querySelector('#msa').value='$100';f.querySelector('#msx').value='Paid on funding'`);await wait(900);
+    await c.tap('#dmsgb [data-mt="tab"]','Also on the salespeople’s tablets',true);await c.spot('#dmsgb #mpin','Spiffs pin to the sales board',2200);await c.spot('#dmsgb [data-me]','Today, until a date, or until removed',2200);await c.spot('#dmsgb #mpost','Post it',1800)}},
+ {ch:'Running it',t:'Pinned on the sales board',scr:'board',
+  d:'The spiff drops onto the sales board once, full screen, then stays pinned in From management until it ends. It also sits at the top of every salesperson’s tablet. A message to the lobby TV slides in for customers, then rides the ticker.',
+  y:'Everyone on the floor knows what’s paying today, and nobody can say they didn’t hear about it.',
+  m:[S0=>{if(!S.msgs)S.msgs=[];S.msgs.push({id:'tourspiff',t:'spiff',txt:'Paid on funding',title:'Any be-back delivered today',amt:'$100',to:{board:1,tab:1},pin:1,by:T.X.DM,at:now(),end:endOfDay(now())})}],
+  async play(c){await c.show('board');await wait(900);c.commit();c.say('New spiff on the board.');await wait(8200);await c.spot('.pinp','Pinned until it ends',3000)}},
  {ch:'Running it',t:'Set it up your way',scr:'admin',
   d:'Admin holds the salespeople and their teams (change them any time), finance and desk managers, hours, the gong setting, and an animation setting for slow smart TVs.',
   y:'The store runs it, not IT. Everything lives in a Google Sheet the store owns.',

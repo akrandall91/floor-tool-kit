@@ -18,7 +18,7 @@ The detailed guide is **[apps-script/SETUP.md](apps-script/SETUP.md)**. In short
 1. **Script:** create a Google Sheet, open **Extensions > Apps Script**, and paste in `apps-script/Code.gs`.
 2. **makeKey:** run `makeKey` once from the function menu. It creates the long key every screen uses to connect. Running it again disconnects every screen.
 3. **Deploy:** click **Deploy > New deployment > Web app**. Set *Execute as* to **Me** and *Who has access* to **Anyone**.
-4. **GitHub Pages:** in the repo's **Settings > Pages**, choose **Deploy from a branch**, branch **main**, folder **/docs**.
+4. **GitHub Pages:** in the repo's **Settings > Pages**, choose **Deploy from a branch**, branch **main**, folder **/docs**. `main` is the only live branch. The old `web-only` branch is retired: it's kept for history, but don't commit to it, because Pages never serves it.
 5. **setupLink:** run `setupLink` in Apps Script and open the link it prints on your computer. It connects that computer and opens Admin.
 6. **Admin:** unlock with the PIN (it starts as 1234, so change it), then enter the names, office numbers and the store's Google review link.
 7. **Screens:** open each link under **Admin > Screen links** once on its own device, or write it to the NFC sticker. The device remembers the connection.
@@ -55,11 +55,23 @@ Tap a screen once to turn on its sound.
 - **Salespeople and teams**: the roster starts from the list in `core.js` / `SEED_ROSTER` in `Code.gs`. Teams (A, B or none) are set and changed in Admin > Salespeople; the sales board's team battle follows them.
 - **Guests tab** in the Sheet now gets one column per answer (reason, car, trade, money, decision, objections, visit score, what was missed).
 
+### Messages and spiffs
+Admin and the Desk both have **Post to the floor**. Pick Message or Spiff, write it, then choose where it shows: Sales board, Customer TV, Managers, Salespeople (tablets and phones). Spiffs get a dollar amount and always pin to the sales board. Pin any message to keep it in the board's *From management* panel. Each one lasts today, until a date, or until removed. A new board post drops in full-screen once; a new TV post slides in for 12 seconds and then rides the ticker. Customer TV posts are for customers, so keep pay and spiffs off it.
+
+## How guests came in
+
+Every guest is a **Fresh up**, **Internet lead**, **Phone up** or **Be-back**. A be-back also records how they *first* came in (fresh up, internet lead or phone up). The source rides along to the deal, so the sales board's **How we sold** tab, the gong, the GM view and the Deliveries/Guests tabs in the Sheet all show how each car was sold. The desk can pick it on the send form for deals that didn't start on the guest sheet.
+
+## The customer's phone and the credit application
+
+- **Their phone** (`hi.html`): every guest gets a private QR on the tablet. On their own phone they tap what they're looking for, **grade their own trade** (outside, inside, tires, lights, accidents, smoke/pets, keys, what they think it's worth) and can open the credit application. Answers fill in only what the salesperson hasn't, and show on the tablet and desk card. The code works only for that visit, only while they're on the lot (8 hours at most), and phone numbers and emails are stripped out. Needs the updated `Code.gs` (its `me` action) published as a new version.
+- **Credit application**: paste the store's application link in Admin > Store settings. The guest sheet then shows its QR, an *Open on this iPad* button and Started / Finished / Not today.
+
 ## Demo: Guided tour and Showtime
 
 Open **Demo** (`demo.html`, behind the manager password). Both modes run on a pretend copy of the board; the real board is set aside and put back exactly when you stop.
 
-- **Guided tour** (`tour.html`): follows one customer, Maria Lopez, from hello to drive-off across 23 steps in 6 chapters (Hello, The desk, Finance, Delivery, Learning, Running it). Each step opens the real screen in a device frame (tablet, phone, laptop, TV), taps it the way the team would, spotlights what matters, and explains what it does and why. Back, Next, chapters, Play (auto), Quick pace and Read aloud. Every step's board changes are scripted, so Back and chapter jumps rebuild the same story exactly. Arrow keys and the space bar work too.
+- **Guided tour** (`tour.html`): follows one customer, Maria Lopez, from hello to drive-off across 26 steps in 6 chapters (including posting a spiff to the floor) (Hello, The desk, Finance, Delivery, Learning, Running it). Each step opens the real screen in a device frame (tablet, phone, laptop, TV), taps it the way the team would, spotlights what matters, and explains what it does and why. Back, Next, chapters, Play (auto), Quick pace and Read aloud. Every step's board changes are scripted, so Back and chapter jumps rebuild the same story exactly. Arrow keys and the space bar work too.
 - **Showtime** (`showtime.html`): the whole floor on one screen (sales board, customer TV, finance phone, deliveries, salesperson tablet, desk and GM view), all live, with a busy pretend store running. Click any screen to bring it forward. The older way, separate windows and devices, is still on the Demo page.
 
 ## Making changes

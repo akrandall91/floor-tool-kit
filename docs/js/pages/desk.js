@@ -28,12 +28,14 @@ function combo(inp,box,source,onPick){let items=[],ix=-1;
 function chips(el,opts,val,on){el.innerHTML=opts.map(o=>`<button type="button" aria-pressed="${o.v===val}" data-v="${esc(o.v)}">${esc(o.l)}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>on(b.dataset.v))}
 
-let type='',dlv='lot',reqv=-1;
+let type='',dlv='lot',reqv=-1,dsrc='',dbbf='';
 /* desk */
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));goes()});
 combo($('sk'),$('skl'),stockFind,()=>vinfo());
 $('sk').addEventListener('change',vinfo);
 function deskChips(){
+  chips($('srcc'),Object.entries(GSRC).map(([v,l])=>({v,l})),dsrc,v=>{dsrc=dsrc===v?'':v;if(dsrc!=='back')dbbf='';deskChips()});
+  $('bbfc').hidden=dsrc!=='back';if(dsrc==='back')chips($('bbfc'),Object.entries(GSRC1).map(([v,l])=>({v,l:'First: '+l})),dbbf,v=>{dbbf=v;deskChips()});
   chips($('dlc'),DLK.map(k=>({v:k,l:DL[k].label})),dlv,v=>{dlv=v;deskChips()});
   chips($('reqc'),[{v:'-1',l:'Use the rotation'},...S.m.map((m,i)=>({v:String(i),l:m.n+(avail(i)?'':' (away)')}))],String(reqv),v=>{reqv=+v;deskChips();goes()});
   chips($('sprecent'),P.recent.filter(n=>S.sp.some(x=>x.n===n)).map(n=>({v:n,l:n})),$('sp').value,v=>{$('sp').value=v;deskChips()});
@@ -68,7 +70,7 @@ function send(base){
     deskToast(`<b>${esc(short(d.cu))}</b> → <b>${esc(m.n)}</b>, ${m.line.length===1?'up now':'#'+m.line.length+' in line'}. ${esc(m.n)}’s phone is ringing. <button type="button" class="ghost" id="undo">Undo</button>`);
     $('undo').onclick=()=>{const u=undo;if(!u||rt()>u.until){deskToast('Undo window has passed (60 seconds).',1);return}
       let ok=false;act(()=>{ok=undoIt(u)});undo=null;deskToast(ok?'Undone.':'That customer already moved or finished. Tap them on the floor to fix it.',!ok)}});
-  gPending=0;$('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;$('sp2').value='';vinfo();deskChips();goes();
+  gPending=0;$('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;dsrc='';dbbf='';$('sp2').value='';vinfo();deskChips();goes();
 }
 $('f').onsubmit=e=>{
   e.preventDefault();
@@ -76,7 +78,7 @@ $('f').onsubmit=e=>{
   if(!$('sp').value){deskToast('Pick the salesperson.',1);return}
   const di=+$('sm').value||0,sk=$('sk').value.trim().toUpperCase(),v=IMAP.get(sk),sp=$('sp').value,s2=$('sp2').value;
   const typed=$('cu').value.trim().toLowerCase(),same=gLot().filter(g=>gName(g).toLowerCase()===typed); // typed by hand: still the same guest
-  const d={gid:(same.find(g=>g.id===gPending)||(same.length===1?same[0]:{})).id||0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv};
+  const d={gid:(same.find(g=>g.id===gPending)||(same.length===1?same[0]:{})).id||0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv,src:dsrc,bbf:dsrc==='back'?dbbf:''};
   d.cd='0'.repeat(NCK);d.co=defOwners(d);
   P.recent=[sp,...P.recent.filter(x=>x!==sp)].slice(0,5);P.desk=d.sm;saveP();
   const dup=Object.values(S.deals).find(x=>x.sk===d.sk&&S.m.some(m=>m.line.includes(x.id)));
@@ -131,6 +133,7 @@ function editBox(d,i){return `<div class="edit"><div class="two"><div><label for
   <div class="two"><button type="button" class="go" style="min-height:44px;font-size:15px" data-sv="${d.id}">Save</button><button type="button" class="ghost" data-rm="${d.id}">Remove</button></div></div>`}
 /* desk: everyone on the lot, live */
 let gSeenAsk;
+const tgL=tg=>{const a=['ext','int','tires'].map(k=>+tg[k]||0).filter(Boolean),m=a.length?a.reduce((x,y)=>x+y,0)/a.length:0;return !m?'':m>=4.6?'A':m>=4?'A−':m>=3.6?'B+':m>=3.2?'B':m>=2.8?'B−':m>=2.4?'C+':m>=2?'C':'D'};
 const TEMPL3={hot:'Hot',warm:'Warm',cold:'Cold'};
 /* what makes a guest need a manager now */
 function deskNeeds(g){const r=[],w=gWaits(g),f=gF(g);if(w.some(x=>x.late))r.push(w.find(x=>x.late).l+' too long');
@@ -146,13 +149,13 @@ function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)
     return `<div class="tile t3 b-${b}${tr>0?' up':tr<0?' down':''}${need.length?' lift':''}${a&&!a.ok?' ask':''}${g.step===7?' yes':''}" data-k="t${g.id}" data-v="${g.step}|${b}|${tr}|${a?a.s+'-'+a.ok:''}|${n?n.t:''}|${dk?dk.at:''}|${need.join()}" style="--tc:${b==='hot'?'var(--bad)':b==='warm'?'var(--yel)':'var(--cash)'}">
       ${tr<0?'<i class="frost" aria-hidden="true"></i>':''}
       <div class="tt"><b>${g.src==='back'?'↺ ':''}${esc(gName(g))}</b><span class="num">${mins(t-g.at)}m</span></div>
-      <div class="meta" style="font-size:12px">${esc(first(g.sp))} · ${esc(GSRC[g.src]||'')}${g.src==='back'?' <b style="color:var(--yel)">BE-BACK</b>':''}</div>
+      <div class="meta" style="font-size:12px">${esc(first(g.sp))} · ${g.src==='back'?'<b style="color:var(--yel)">BE-BACK</b>'+(GSRC1[f.bbf]?' · first came in as '+esc(GSRC1[f.bbf].toLowerCase()):''):esc(GSRC[g.src]||'')}${g.cfAt?' · 📱 answered on their phone':''}</div>
       ${need.length?`<div class="needs">${need.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
       <dl class="dk3"><dt>Here for</dt><dd>${esc(gReason(g)||'Not asked yet')}${f.saw?`<br><q>${esc(f.saw)}</q>`:''}</dd>
         <dt>Car</dt><dd>${v?esc(vname(v)):esc(f.ymm||'Not picked')}${f.pay?` · ${esc(f.pay==='Cash'?'Cash'+(f.total?' '+f.total:''):[f.mo?f.mo+'/mo':f.mor,f.down&&f.down+' down'].filter(Boolean).join(', ')||f.pay)}`:''}${f.hastrade==='Yes'?' · trade: '+esc(f.tymm||'yes'):''}</dd>
         <dt>Doing</dt><dd>${w.length?w.map(x=>`<span class="${x.late?'late':''}">${esc(x.l)} ${mins(x.m)}m</span>`).join(' · '):esc(GSTEP[g.step][1])+` <span class="meta">${mins(t-(g.up||g.at))}m ago</span>`}</dd>
         <dt>Saying</dt><dd>${has(f.objs)?esc(f.objs.join(', ')):''}${f.objx?`<q>${esc(f.objx)}</q>`:n?`<q>${esc(n.x)}</q>`:has(f.objs)?'':'<span class="meta">Nothing logged</span>'}</dd></dl>
-      ${gSteps(g)}<div class="tl"><span class="hb3 b-${b}"><i style="width:${hs.s*10}%"></i>${b==='hot'?'Hot':b==='warm'?'Warm':'Cold'}${tr>0?' ↑':tr<0?' ↓':''}</span><span class="pill" title="Visit score">${sc}/${CHK.length}</span>${f.who&&f.who!=='Just them'?`<span class="pill pw">${esc(f.who)}${f.whohere==='At home'?' · not here':''}</span>`:''}</div>
+      ${gSteps(g)}<div class="tl"><span class="hb3 b-${b}"><i style="width:${hs.s*10}%"></i>${b==='hot'?'Hot':b==='warm'?'Warm':'Cold'}${tr>0?' ↑':tr<0?' ↓':''}</span><span class="pill" title="Visit score">${sc}/${CHK.length}</span>${f.tg?`<span class="pill" title="Their own grade">Trade graded ${tgL(f.tg)}</span>`:''}${f.capp==='Yes'?'<span class="pill pok">Credit app ✓</span>':f.capp==='Sent'?'<span class="pill">Credit app started</span>':''}${f.who&&f.who!=='Just them'?`<span class="pill pw">${esc(f.who)}${f.whohere==='At home'?' · not here':''}</span>`:''}</div>
       ${a&&!a.ok?(a.s===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(GSTEP[a.s][1])} · On my way</button>`):a&&a.ok&&!dk?`<span class="ok">${esc(first(a.by))} is on it</span>${g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
       ${a&&!a.ok?'':`<div class="dka">${[['way','On my way'],['nums','Send numbers'],['hold','Hold, I’m coming']].map(([k,l])=>`<button type="button" data-dka="${k}" data-g="${g.id}" class="${dk&&dk.a===k?'on':''}">${l}</button>`).join('')}</div>`}
       ${dk?`<span class="meta" style="font-size:12px">${esc(first(dk.by))}: ${esc({way:'on the way',nums:'send the numbers',hold:'hold, coming'}[dk.a])} · ${mins(t-dk.at)}m ago</span>`:''}
@@ -162,7 +165,7 @@ function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)
   el.querySelectorAll('[data-dka]').forEach(b=>b.onclick=()=>{const id=+b.dataset.g,a=b.dataset.dka;gupd(id,g=>{if(g.dk&&g.dk.a===a){g.dk=null;return}g.dk={a,by:desk,at:now()};if(g.ask&&!g.ask.ok)gAnswer(g,desk);addLog(`${desk} → ${short(gName(g))}: ${b.textContent}`)});ptoast('Sent to '+first((S.g[id]||{}).sp||'the salesperson')+'.')});
   el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${GSTEP[g.ask.s][1]}`)}})});
   el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>gAnswer(x,desk));
-    gPending=g.id;$('cu').value=gName(g);if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
+    gPending=g.id;$('cu').value=gName(g);dsrc=srcOf(g.src)||'';dbbf=gF(g).bbf||'';if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
     deskToast(`Sending <b>${esc(gName(g))}</b>. ${g.sk?'Pick cash or finance and send.':'Add the stock #, pick cash or finance and send.'}`);setTimeout(()=>{if(!g.sk)$('sk').focus()},MOT?450:0);$('f').scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});$('f').classList.remove('m-chg');void $('f').offsetWidth;$('f').classList.add('m-chg')});
 }
 let gPending=0;
@@ -177,5 +180,11 @@ function delivering(){const list=journey();put('dfs',floorStrip(list),'dstrip');
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
   el.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{if(twoTap(b,'Tap again to confirm'))act(()=>droveOff(+b.dataset.off,'Desk'))})}
 
+
+
+/* post a message or spiff from the desk */
+function deskMsg(){const b=$('dmsgb');if(!b||b.contains(document.activeElement))return;const who=(S.d[+$('sm').value]||{}).n||P.desk||'Desk';
+  const h=msgForm(who);if(b.dataset.h===h)return;b.dataset.h=h;b.innerHTML=h;msgWire(b,(t,w)=>{$('dmsgt').innerHTML=`<div class="toast ${w?'warn':''}">${t}</div>`})}
+
 page({signedIn(n){const d=S.d.find(x=>x.n.trim().toLowerCase()===n);if(d){P.desk=d.n;saveP()}},
-  sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(delivering);run(vinfo)}});
+  sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(delivering);run(vinfo);run(deskMsg)}});

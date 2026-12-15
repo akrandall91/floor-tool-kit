@@ -8,7 +8,7 @@
  *   Inventory   - the vehicle list as CSV text (from a CSV upload or the website pull)
  *   Deliveries  - one row per finished customer, added automatically, for reports
  *   Passwords   - one password per person and per screen. Type them in column B, or tick column C for a new one
- *   Guests      - one row per guest visit (walk-in, phone-up, be-back) once they go to finance or leave
+ *   Guests      - one row per guest visit (fresh up, internet lead, phone up, be-back) once they go to finance or leave
  *
  * Setup (once): see apps-script/SETUP.md.
  */
@@ -38,6 +38,7 @@ const props_ = () => PropertiesService.getScriptProperties();
 const cache_ = () => CacheService.getScriptCache();
 
 function handle_(p) {
+  if (p.a === 'me') { try { return me_(p, Date.now()); } catch (err) { console.error(err); return out_({ status: 500 }); } }
   const key = props_().getProperty('BOARD_KEY') || FALLBACK_KEY;
   if (!key || p.k !== key) return out_({ status: 403 });
   const now = Date.now();
@@ -80,6 +81,64 @@ function handle_(p) {
     console.error(err);
     return out_({ status: 500, err: String(err) });
   }
+}
+
+/* ---------- the customer's own phone (hi.html) ----------
+   No board key here. A guest's private code (made by the tablet, shown as a QR) opens only that guest,
+   only while they're on the lot and for 8 hours at most, and can only fill in their own answers.
+   Names only: phone numbers and emails are stripped out of anything typed. */
+const ME_ALLOW = ['here', 'ymm', 'must', 'use', 'tf', 'hastrade', 'tymm', 'tmi', 'owe', 'twant', 'tg', 'pay', 'mor', 'down', 'who', 'capp'];
+const meScrub_ = t => String(t == null ? '' : t).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '').replace(/(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, '').trim().slice(0, 160);
+function meGuest_(s, t, now) {
+  return s && Object.keys(s.g || {}).map(k => s.g[k]).find(g => g.mt === t && g.st === 'lot' && now - (g.at || 0) < 8 * 3600000);
+}
+function meMerge_(g, ans, now) {
+  const c = {};
+  ME_ALLOW.forEach(k => {
+    let v = ans && ans[k];
+    if (v == null) return;
+    if (k === 'tg' && typeof v === 'object' && !Array.isArray(v)) {
+      const o = {};
+      ['ext', 'int', 'tires'].forEach(x => { const n = +v[x]; if (n >= 1 && n <= 5) o[x] = Math.round(n); });
+      ['lights', 'acc', 'smoke', 'keys', 'note'].forEach(x => { if (v[x]) o[x] = meScrub_(v[x]).slice(0, x === 'note' ? 160 : 30); });
+      o.by = 'guest'; o.at = now; v = o;
+    } else if (Array.isArray(v)) v = v.slice(0, 10).map(x => meScrub_(x).slice(0, 40)).filter(Boolean);
+    else if (typeof v === 'object') return;
+    else v = meScrub_(v);
+    if (k === 'who' && v === 'Just me') v = 'Just them';
+    if ((Array.isArray(v) && v.length) || (typeof v === 'string' && v) || (typeof v === 'object' && !Array.isArray(v))) c[k] = v;
+  });
+  g.f = g.f || {};
+  Object.keys(c).forEach(k => { const cur = g.f[k]; if (k === 'tg' || cur == null || cur === '' || (Array.isArray(cur) && !cur.length)) g.f[k] = c[k]; });
+  if (c.capp === 'Yes') g.f.capp = 'Yes';
+  g.cf = c; g.cfAt = now; g.up = now;
+}
+function me_(p, now) {
+  const t = String(p.t || '');
+  if (!/^[a-z0-9]{12,40}$/.test(t)) return out_({ status: 404 });
+  const c = cache_(), rk = 'me:' + t, n = +(c.get(rk) || 0);
+  if (n > 80) return out_({ status: 429 });
+  c.put(rk, String(n + 1), 3600);
+  if (p.ans === undefined) {
+    const st = readState_(), g = meGuest_(st.s, t, now);
+    if (!g) return out_({ status: 404 });
+    const f = {}; ME_ALLOW.forEach(k => { if (g.f && g.f[k] != null) f[k] = g.f[k]; });
+    return out_({ status: 200, g: { fn: g.fn || '', sp: String(g.sp || '').split(' ')[0], f: f }, capUrl: (st.s && st.s.capUrl) || '' });
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return out_({ status: 503 });
+  try {
+    const st = readState_(), s = st.s, g = meGuest_(s, t, now);
+    if (!g) return out_({ status: 404 });
+    meMerge_(g, p.ans, now);
+    const txt = JSON.stringify(s);
+    if (txt.length > MAX_STATE) return out_({ status: 413 });
+    writeBig_('Board', txt);
+    const nv = +(props_().getProperty('v') || 0) + 1;
+    props_().setProperty('v', String(nv));
+    if (txt.length < 95000) c.putAll({ v: String(nv), s: txt }, 21600); else { c.put('v', String(nv), 21600); c.remove('s'); }
+    return out_({ status: 200 });
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- the board ---------- */
@@ -354,23 +413,24 @@ function logDeliveries_(s) {
     rows.push([
       s.day || '', new Date(x.a || Date.now()), x.id, x.h ? 'Guest' : x.c, m,
       x.t === 'c' ? 'Cash' : 'Finance', x.o === 'd' ? 'Deal done' : 'Left finance',
-      x.n || '', x.s || '', x.s2 || '', x.v || '', x.tm || ''
+      x.n || '', x.s || '', x.s2 || '', x.v || '', x.tm || '', srcText_(x.src, x.bbf)
     ]);
   });
   if (!rows.length) return;
   const sh = sheet_('Deliveries');
   if (!sh.getLastRow()) {
     sh.appendRow(['Day', 'Finished at', 'Deal #', 'Customer', 'Finance manager', 'Cash or finance',
-      'Result', 'Minutes with finance', 'Salesperson', 'Split with', 'Vehicle', 'Team']);
+      'Result', 'Minutes with finance', 'Salesperson', 'Split with', 'Vehicle', 'Team', 'How they came in']);
     sh.setFrozenRows(1);
-  }
+  } else if (sh.getLastColumn() < 13) sh.getRange(1, 13).setValue('How they came in');
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   props_().setProperty('logged', JSON.stringify(seen.filter(k => k.startsWith((s.day || '') + ':')).slice(-300)));
 }
 
 /* ---------- guest log ---------- */
 
-const GSRC = { walk: 'Walk-in', phone: 'Phone-up', appt: 'Appointment', back: 'Be-back' };
+const GSRC = { fresh: 'Fresh up', internet: 'Internet lead', phone: 'Phone up', back: 'Be-back', walk: 'Fresh up', appt: 'Internet lead' };
+const srcText_ = (src, bbf) => src === 'back' ? 'Be-back' + (GSRC[bbf] ? ' (first came in as ' + GSRC[bbf].toLowerCase() + ')' : '') : (GSRC[src] || '');
 const GWHY = { car: 'A specific car', shop: 'Shopping around', trade: 'Trading in', pay: 'Payment / numbers', other: 'Something else' };
 const GSTEP = ['Greeted', 'Needs', 'Car picked', 'Test drive', 'Trade to appraisal', 'Numbers to desk', 'Manager T.O.', 'Said yes'];
 const GLEFT = { back: 'Coming back', look: 'Just looking', pay: 'Payment', credit: 'Credit', else: 'Bought elsewhere', other: 'Other' };
@@ -381,19 +441,21 @@ const AMMO_HEAD = ['Reason', 'What they saw', 'Heard about us', 'Car in mind', '
   'Trade', 'Trade miles', 'Trade condition', 'Payoff', 'Trade payment', 'Trade worth (their number)', 'Paying by', 'Monthly range',
   'Target payment', 'Down', 'Cash budget', 'Credit (their words)', 'Credit app', 'Decision-maker', 'Decision-maker was', 'Buys today',
   'What would stop them', 'Objections', 'Their words', 'How it was handled', 'Did it land', 'Visit score', 'Missed', 'Follow up by',
-  'Appointment', 'Desk wait minutes'];
+  'Appointment', 'Desk wait minutes', 'Trade grade (customer)', 'Answered on their phone', 'Who they dealt with before'];
 const VCHK = ['Name', 'Reason', 'Needs', 'Car', 'Test drive', 'Trade asked', 'Budget', 'Commitment', 'Decision-maker', 'Next step', 'Logged'];
 function ammo_(g) {
   const f = g.f || {}, j = v => Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v)), ts = g.ts || {};
   const done = [!!g.fn, !!((f.here || []).length || (f.bbwhy || []).length), !!(f.use || (f.must || []).length), !!(g.sk || f.ymm),
-    g.src === 'phone' ? !!f.appt : !!ts[3], !!f.hastrade, !!(f.mo || f.mor || f.pay === 'Cash'), !!f.today, !!f.who,
+    !!ts[3], !!f.hastrade, !!(f.mo || f.mor || f.pay === 'Cash'), !!f.today, !!f.who,
     g.st === 'fin' || !!ts[7] || !!(f.appt || f.fu), !!f.dc];
   return [j(g.src === 'back' ? f.bbwhy : f.here), j(f.saw), j(f.heard) + (f.heardx ? ' (' + f.heardx + ')' : ''), j(f.ymm), j(f.use), j(f.must), j(f.tf),
     (f.shown || []).map(x => x.x + (x.r ? ' (' + x.r + ')' : '')).join('; '), ts[3] ? 'Yes' : 'No',
     f.hastrade === 'Yes' ? (f.tymm || 'Yes') : j(f.hastrade), j(f.tmi), j(f.cond), [f.owe, f.oweamt].filter(Boolean).join(' '), j(f.tpay), j(f.twant),
     j(f.pay), j(f.mor), j(f.mo), j(f.down), j(f.total), j(f.credit), j(f.capp), j(f.who), j(f.whohere), j(f.today), j(f.stop),
     j(f.objs), j(f.objx), j(f.handled), j(f.beat), done.filter(Boolean).length + '/' + done.length,
-    VCHK.filter((_, k) => !done[k]).join(', '), j(f.fu), j(f.appt), g.rn ? Math.round((g.rw || 0) / g.rn / 60000) : ''];
+    VCHK.filter((_, k) => !done[k]).join(', '), j(f.fu), j(f.appt), g.rn ? Math.round((g.rw || 0) / g.rn / 60000) : '',
+    f.tg ? ['ext', 'int', 'tires'].filter(k => f.tg[k]).map(k => k + ' ' + f.tg[k] + '/5').concat(['lights', 'acc', 'smoke', 'keys'].filter(k => f.tg[k]).map(k => k + ': ' + f.tg[k])).join(', ') + (f.tg.note ? ' · ' + f.tg.note : '') : '',
+    g.cfAt ? 'Yes' : '', j(f.prev)];
 }
 function logGuests_(prev, s) {
   const now = (s && s.g) || {}, before = (prev && prev.g) || {};
@@ -405,7 +467,7 @@ function logGuests_(prev, s) {
     if (set.has(k)) return;
     set.add(k); seen.push(k);
     const end = g.end || g.up || Date.now();
-    rows.push([day, new Date(g.at), ((g.fn || '') + ' ' + (g.ln || '')).trim(), g.sp || '', GSRC[g.src] || '', GWHY[g.why] || '',
+    rows.push([day, new Date(g.at), ((g.fn || '') + ' ' + (g.ln || '')).trim(), g.sp || '', srcText_(g.src, (g.f || {}).bbf), GWHY[g.why] || '',
       g.sk || '', g.temp || '', GSTEP[g.step] || '', result, g.st === 'gone' ? (GLEFT[g.left] || '') : '',
       Math.round((end - g.at) / 60000), g.calls || 0, (g.notes || []).map(n => n.x).join(' / ')].concat(ammo_(g)));
   };

@@ -1,8 +1,13 @@
-/* ===== Guest sheet: walk-ins and phone-ups, from hello to finance =====
+/* ===== Guest sheet: every showroom guest, from hello to finance =====
    Names only (first and last). No phone, no email: DriveCentric keeps those.
    Shared by every screen that shows guests. The tablet's coaching and questions live in guest-coach.js. */
 'use strict';
-const GSRC={walk:'Walk-in',phone:'Phone-up',appt:'Appointment',back:'Be-back'};
+/* how they came to be in the showroom. A be-back first came in as one of the other three, and that is kept too (f.bbf) */
+const GSRC={fresh:'Fresh up',internet:'Internet lead',phone:'Phone up',back:'Be-back'};
+const GSRC1={fresh:'Fresh up',internet:'Internet lead',phone:'Phone up'};
+const OLDSRC={walk:'fresh',appt:'internet'}; // earlier names
+const srcOf=x=>OLDSRC[x]||x;
+const srcLabel=(src,bbf)=>{src=srcOf(src);return src==='back'?'Be-back'+(GSRC1[bbf]?' ('+GSRC1[bbf].toLowerCase()+')':''):GSRC[src]||''};
 const GWHY={car:'A specific car',shop:'Shopping around',trade:'Trading in',pay:'Payment / numbers',other:'Something else'};
 const GTEMP={cold:['Cold','#7fb8ff'],warm:['Warm','#f8d43b'],hot:['Hot','#ff8a6b']};
 /* id, label, kind: 0 = step, 1 = tapping it calls the desk, 2 = ready for finance */
@@ -21,7 +26,7 @@ const gStale=g=>g.st==='lot'&&now()-(g.up||g.at)>15*60000;
 function gupd(id,fn){act(()=>{const g=S.g[id];if(!g)return;fn(g);g.up=now();gHeat(g)})}
 function gSteps(g,big){return `<div class="gst${big?' big':''}" role="img" aria-label="${esc(GSTEP[g.step][1])}">${GSTEP.map((s,k)=>`<i class="${k<g.step?'d':k===g.step?'c':''}${s[2]===1?' dk':''}"></i>`).join('')}</div>`}
 /* reason they came in, in words */
-const gReason=g=>{const f=gF(g),r=g.src==='back'?f.bbwhy:f.here;return has(r)?r.join(', '):(GWHY[g.why]||'')};
+const gReason=g=>{const f=gF(g),r=g.src==='back'&&has(f.bbwhy)?f.bbwhy:f.here;return has(r)?r.join(', '):(GWHY[g.why]||'')};
 /* open waits on a guest right now */
 const gWaits=g=>{if(g.st!=='lot')return [];const t=now(),ts=g.ts||{},tx=g.tx||{};return GWAIT.filter(([s,e])=>ts[s]&&!tx[e]).map(([s,e,l,lim])=>({s,e,l,m:t-ts[s],late:lim&&t-ts[s]>lim*60000}))};
 
@@ -31,7 +36,7 @@ const CHK=[
  ['Reason',g=>has(gF(g).here)||has(gF(g).bbwhy),'What brought you in today? Their reason sets the whole visit and tells the desk where to jump in.'],
  ['Needs',g=>!!gF(g).use||has(gF(g).must),'What will you use it for most? Anything that’s a must-have? Two minutes of questions saves twenty minutes of showing the wrong cars.'],
  ['Car',g=>!!(g.sk||gF(g).ymm),'Based on what you told me, I think this one fits. Showing one great match beats walking the whole lot.'],
- ['Test drive',g=>g.src==='phone'?!!gF(g).appt:!!(g.ts&&g.ts[3]),'Want to take it for a quick spin? No commitment. The drive is where they picture owning it.'],
+ ['Test drive',g=>!!(g.ts&&g.ts[3]),'Want to take it for a quick spin? No commitment. The drive is where they picture owning it.'],
  ['Trade asked',g=>!!gF(g).hastrade,'Are you thinking of trading anything in, or keeping your current car? Trade equity can make the whole deal work.'],
  ['Budget',g=>{const f=gF(g);return !!(f.mo||f.mor||f.pay==='Cash')},'What monthly payment would feel comfortable, not stretched? Talk payment and down, not sticker.'],
  ['Commitment',g=>!!gF(g).today,'If the numbers make sense, is this the one you’d want? A soft “if” shows where they stand.'],
@@ -74,3 +79,9 @@ function gLearn(g){if(!g||g.lrn||!g.sp)return;g.lrn=1;const r=lrRow(g.sp);if(!r)
   if(sc===CHK.length){m.pf++;if(typeof pushEv==='function')pushEv({k:'perfect',sp:g.sp,c:first(g.fn)})}}
 /* the deal a guest turned into was delivered */
 function gSold(g){if(!g||g.sld)return;g.sld=1;const r=lrRow(g.sp);if(r)r.m.sold++}
+
+/* the customer's own phone: a private link per guest (QR on the tablet). Names only, answers only. */
+const gToken=()=>{let s='';const a='abcdefghjkmnpqrstuvwxyz23456789';const r=crypto&&crypto.getRandomValues?crypto.getRandomValues(new Uint8Array(18)):[...Array(18)].map(()=>Math.random()*256|0);r.forEach(x=>s+=a[x%a.length]);return s};
+/* how the month was sold: fresh ups, internet leads, phone ups, and be-backs (by how they first came in) */
+function soldBy(d){const mk=S.mon||dayKey(now()).slice(0,7);if(!S.sm||S.sm.mk!==mk)S.sm={mk,c:{fresh:0,internet:0,phone:0,back:0},bb:{fresh:0,internet:0,phone:0}};
+  const src=srcOf(d.src);if(!src||S.sm.c[src]==null)return;S.sm.c[src]++;if(src==='back'&&S.sm.bb[d.bbf]!=null)S.sm.bb[d.bbf]++}

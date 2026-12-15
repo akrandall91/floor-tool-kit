@@ -28,6 +28,7 @@
 <div class="chips" id="sprecent" aria-label="Recent salespeople"></div>
 <label>Deal type</label>
 <div class="seg" id="seg"><button type="button" data-t="cash" aria-pressed="false">Cash</button><button type="button" data-t="finance" aria-pressed="false">Finance</button></div>
+<label>How they came in</label><div class="chips" id="srcc"></div><div class="chips" id="bbfc" style="margin-top:6px"></div>
 <label>Delivery</label><div class="chips" id="dlc"></div>
 <div class="meta" style="font-size:12px;margin-top:4px">Delivery never changes who's next.</div>
 <label for="sm">Desk manager</label><select id="sm"></select>
@@ -43,12 +44,14 @@
 <div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h3 style="font-size:20px;font-weight:900">Finance floor</h3><span class="meta">Tap a customer to move, fix or remove them</span></div>
 <div class="floor" id="floor"></div></div>
 <div class="side">
+<details class="card dmsg" id="dmsg" style="margin-bottom:14px"><summary><span class="cap">Post to the floor</span><small class="meta">Messages and spiffs for the board, TV, managers or salespeople</small></summary><div id="dmsgb"></div><div id="dmsgt"></div></details>
 <div id="alerts"></div>
 <div class="card"><span class="cap">Up next</span><div id="upnext" style="margin-top:6px"></div></div>
 <div class="card" style="margin-top:14px"><span class="cap">Today · cash / finance</span><div id="even" style="margin-top:6px"></div></div>
 <div class="card" style="margin-top:14px"><span class="cap">Activity</span><div class="log" id="log" style="margin-top:8px"></div></div>
 </div></div></div></section>
 <script src="js/core.js"></script>
+<script src="js/messages.js"></script>
 <script src="js/deals.js"></script>
 <script src="js/inventory.js"></script>
 <script src="js/history.js"></script>
