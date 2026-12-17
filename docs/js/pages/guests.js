@@ -33,7 +33,7 @@ function gongs(me){const L=myGongs(me);put1('ggong',L.map(q=>{const e=q.e||{},le
 
 function switcher(me){const L=myLot(me),t=now();if(gSel&&!(S.g[gSel]&&S.g[gSel].st==='lot'&&S.g[gSel].sp===me))gSel=null;if(!gSel&&!gNew&&L.length)gSel=L[L.length-1].id;
   put1('gsw',L.map(g=>{const w=gWaits(g),dk=(g.ask&&g.ask.ok)||g.dk,b=heatBand(gHeatScore(g).s);
-    return `<button type="button" class="gchip t-${b}" data-sel="${g.id}" aria-current="${g.id===gSel&&!gNew}"><b>${g.src==='back'?'↺ ':''}${esc(g.fn?short(gName(g)):'New guest')}${dk?' <span class="dot">●</span>':''}</b><small class="${w.some(x=>x.late)?'late':''}">${w.length?esc(w[0].l)+' '+fmin(mins(w[0].m)):esc(GSTEP[g.step][1])} · ${fmin(mins(t-g.at))}</small></button>`}).join('')
+    return `<button type="button" class="gchip t-${b}" data-sel="${g.id}" aria-current="${g.id===gSel&&!gNew}"><b>${g.src==='back'?'↺ ':''}${esc(g.fn?short(gName(g)):'New guest')}${dk?' <span class="dot">●</span>':''}</b><small class="${w.some(x=>x.late)?'late':''}">${w.length?esc(w[0].l)+' '+fmin(mins(w[0].m)):esc(gCur(g).l)} · ${fmin(mins(t-g.at))}</small></button>`}).join('')
     +`<button type="button" class="gchip add" data-new="1" aria-current="${gNew}">+ New guest</button>`)}
 
 function body(me){const B=$('gbody');if(typing(B))return;let h;
@@ -54,20 +54,20 @@ function newForm(){return `<form class="card gnew" id="gnf" autocomplete="off"><
 /* ===== one guest ===== */
 function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g),b=heatBand(hs.s),tr=gTrend(g),w=gWaits(g),v=g.sk&&IMAP.get(g.sk);
   const ask=g.ask,dk=g.dk;
-  const banner=ask&&!ask.ok?`<div class="gban wait"><b>${ask.s===7?'The desk is getting finance ready':'Desk called · '+esc(GSTEP[ask.s][1])}</b><span class="num">${fmin(mins(t-ask.at))}</span></div>`
+  const banner=ask&&!ask.ok?`<div class="gban wait"><b>${isYes(ask.s)?'The desk is getting finance ready':'Desk called · '+esc(stepL(ask.s))}</b><span class="num">${fmin(mins(t-ask.at))}</span></div>`
     :dk?`<div class="gban door"><span class="dav">${esc(ini(dk.by))}</span><b>${esc(first(dk.by))} ${esc(DKA[dk.a][1])}</b><span class="num">${fmin(mins(t-dk.at))} ago</span><button type="button" class="x" data-dkok="1" aria-label="Got it">✓</button></div>`
     :ask&&ask.ok&&t-ask.at<15*60000?`<div class="gban door"><span class="dav">${esc(ini(ask.by))}</span><b>${esc(first(ask.by||'Desk'))} is on the way</b></div>`:'';
   /* the next step on the road */
-  let nk=-1;for(let k=1;k<GSTEP.length;k++){if(!(g.ts&&g.ts[k])&&k>g.step){nk=k;break}}
-  const road=`<div class="road3d" aria-label="Visit: ${esc(GSTEP[g.step][1])}"><div class="rd"><i></i>${GSTEP.map((s,k)=>`<span class="stp ${g.ts&&g.ts[k]?'d':''} ${k===g.step?'c':''} ${s[2]===1?'dk':''}" style="--x:${k/(GSTEP.length-1)}"></span>`).join('')}<span class="car3d" style="--x:${g.step/(GSTEP.length-1)}"><i></i></span></div>
-    <div class="rdl">${GSTEP.map((s,k)=>`<span class="${k===g.step?'c':''}">${esc(s[1])}</span>`).join('')}</div></div>`;
-  const nextBtns=`<div class="gnext">${w.map(x=>`<button type="button" class="wbtn ${x.late?'late':''}" data-tx="${x.e}"><small>${esc(x.l)} · <b class="num">${fmin(mins(x.m))}</b>${x.late?' · check in':''}</small>${esc(GWAIT.find(q=>q[1]===x.e)[4])} · now</button>`).join('')}
-    ${nk>0?`<button type="button" class="go nbtn ${GSTEP[nk][2]?'dk':''}" data-step="${nk}">${esc(GSTEP[nk][1])} · now${GSTEP[nk][2]===1?'<small>Calls the desk</small>':GSTEP[nk][2]===2?'<small>Tells the desk they said yes</small>':''}</button>`:''}</div>`;
-  const ring=`<div class="ring3d" role="img" aria-label="Visit score ${sc} of ${CHK.length}">${CHK.map((c,k)=>`<i class="${c[1](g)?'on':''}" style="--a:${k/CHK.length}turn"></i>`).join('')}<b class="num">${sc}<small>/${CHK.length}</small></b></div>`;
+  const ck=gK(g),nx1=VSTEPS.find((s,k)=>k>ck&&!gAt(g,s.id)),last=VSTEPS.length-1;
+  const road=`<div class="road3d" aria-label="Visit: ${esc(VSTEPS[ck].l)}"><div class="rd"><i></i>${VSTEPS.map((s,k)=>`<span class="stp ${gAt(g,s.id)?'d':''} ${k===ck?'c':''} ${s.kind===1?'dk':''}" style="--x:${k/last}"></span>`).join('')}<span class="car3d" style="--x:${ck/last}"><i></i></span></div>
+    <div class="rdl">${VSTEPS.map((s,k)=>`<span class="${k===ck?'c':''}">${esc(s.l)}</span>`).join('')}</div></div>`;
+  const nextBtns=`<div class="gnext">${w.map(x=>`<button type="button" class="wbtn ${x.late?'late':''}" data-tx="${x.e}"><small>${esc(x.l)} · <b class="num">${fmin(mins(x.m))}</b>${x.late?' · check in':''}</small>${esc(waitDone(x.e))} · now</button>`).join('')}
+    ${nx1?`<button type="button" class="go nbtn ${nx1.kind?'dk':''}" data-step="${nx1.id}">${esc(nx1.l)} · now${nx1.kind===1?'<small>Calls the desk</small>':nx1.kind===2?'<small>Tells the desk they said yes</small>':''}</button>`:''}</div>`;
+  const ring=`<div class="ring3d" role="img" aria-label="Visit score ${sc} of ${CHK.length}">${CHK.map((c,k)=>`<i class="${c.done(g)?'on':''}" style="--a:${k/CHK.length}turn"></i>`).join('')}<b class="num">${sc}<small>/${CHK.length}</small></b></div>`;
   const coach=`<section class="coach2"><div class="cm"><span class="k">Next move</span><h3>${esc(nx.t)}</h3>${nx.i.ob?`<span class="ob">${esc(nx.i.ob)}</span>`:''}${nx.i.s?`<q>${esc(nx.i.s)}</q>`:`<span class="dir">${esc(nx.i.d)}</span>`}
       ${nx.i.y?`<details><summary>Why it works</summary><p>${esc(nx.i.y)}</p></details>`:''}
-      ${nx.step&&!(g.ts&&g.ts[nx.step])?`<button type="button" class="cbtn" data-step="${nx.step}">${esc(GSTEP[nx.step][1])} · now</button>`:nx.sec?`<button type="button" class="cbtn ghost" data-goto="${nx.sec}">Fill it in</button>`:''}</div>
-    <div class="cs">${ring}<details class="chk2"><summary>Checklist</summary><ul>${CHK.map(c=>`<li class="${c[1](g)?'ok':''}">${esc(c[0])}</li>`).join('')}</ul></details></div></section>`;
+      ${nx.step&&!gAt(g,nx.step)?`<button type="button" class="cbtn" data-step="${nx.step}">${esc(stepL(nx.step))} · now</button>`:nx.sec?`<button type="button" class="cbtn ghost" data-goto="${nx.sec}">Fill it in</button>`:''}</div>
+    <div class="cs">${ring}<details class="chk2"><summary>Checklist</summary><ul>${CHK.map(c=>`<li class="${c.done(g)?'ok':''}">${esc(c.l)}</li>`).join('')}</ul></details></div></section>`;
   const temp=`<div class="tsw t-${b}" role="radiogroup" aria-label="Your read">${['cold','warm','hot'].map(k=>`<button type="button" role="radio" aria-checked="${g.temp===k}" data-temp="${k}">${TICON[k]} ${TEMPL[k]}</button>`).join('')}</div>`;
   const secs=GSEC.map(s=>{const fl=s.f.filter(x=>gShown(g,x)),tips=TIPS[s.id]?TIPS[s.id](g):[],pk=s.peek(g);
     return `<details class="sec2" data-sec="${s.id}"${gOpenSec.has(s.id)?' open':''}><summary><h4>${esc(s.t)}</h4><span class="peek">${esc(pk||'')}</span>${pk?'<span class="okd">✓</span>':''}</summary><div class="sb">
@@ -79,11 +79,11 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
       <label for="gappt">Coming back? Set the time <span class="opt">(optional)</span></label><input id="gappt" type="datetime-local" data-fld="appt" value="${esc(f.appt||'')}">
       <div class="two" style="margin-top:12px"><button type="button" class="ghost" data-leavex="1">Not yet</button><button type="button" class="go" data-leavego="1" ${f._lr?'':'disabled'}>Save and see the replay</button></div></div>`:'';
   const fromPhone=g.cfAt&&t-g.cfAt<10*60000?`<div class="gban door phn"><span class="dav">📱</span><b>${esc(g.fn||'They')} answered on their phone</b><span class="num">${fmin(mins(t-g.cfAt))} ago</span></div>`:'';
-  return `<article class="gp" data-k="gp${g.id}" data-v="${g.step}">
+  return `<article class="gp" data-k="gp${g.id}" data-v="${ck}">
     <div class="gtop"><div><h2>${esc(gName(g)||'New guest')}</h2><span class="meta">${esc(GSRC[g.src]||'')}${gReason(g)?' · '+esc(gReason(g)):''}${v?' · '+esc(vname(v)):f.ymm?' · '+esc(f.ymm):''}</span></div><div class="gclock"><b class="num">${fmin(mins(t-g.at))}</b><small>on the lot</small></div></div>
     ${temp}<div class="heat t-${b}"><i style="width:${hs.s*10}%"></i><span>${b==='hot'?'Heating up':b==='warm'?'Warm':'Cooling'}${tr>0?' ↑':tr<0?' ↓':''}</span></div>
     ${banner}${fromPhone}${coach}${road}${nextBtns}
-    <details class="tl2"><summary>Every step and time</summary><div class="gsteps">${GSTEP.map((s,k)=>k===0?'':`<button type="button" data-step="${k}" class="${g.ts&&g.ts[k]?'on':''}${s[2]===1?' dk':s[2]===2?' yes':''}" aria-pressed="${!!(g.ts&&g.ts[k])}">${esc(s[1])}<small>${g.ts&&g.ts[k]?clock(g.ts[k])+' · tap to undo':s[2]===1?'Calls the desk':s[2]===2?'Tells the desk':'Tap when it happens'}</small></button>`).join('')}</div>
+    <details class="tl2"><summary>Every step and time</summary><div class="gsteps">${VSTEPS.map((s,k)=>{const at=gAt(g,s.id);return k===0?'':`<button type="button" data-step="${s.id}" class="${at?'on':''}${s.kind===1?' dk':s.kind===2?' yes':''}" aria-pressed="${!!at}">${esc(s.l)}<small>${at?clock(at)+' · tap to undo':s.kind===1?'Calls the desk':s.kind===2?'Tells the desk':'Tap when it happens'}</small></button>`}).join('')}</div>
       <div class="tlist">${gTimeline(g).map(r=>`<span><b>${clock(r.t)}</b> ${esc(r.l)}</span>`).join('')}</div></details>
     ${secs}
     <div class="card gsay"><label for="gnt" style="margin-top:0">What are they saying? <span class="opt">Goes to the desk</span></label>${notes}<div class="gnote"><input id="gnt" placeholder="Wants AWD, wife has to see it" maxlength="140" enterkeyhint="send"><button type="button" class="ghost" data-note="1">Send</button></div></div>
@@ -109,13 +109,13 @@ function field(g,fl,guest){const v=gGet(g,fl.k),lab=esc(guest&&fl.g?fl.g:fl.l),i
 /* ===== visit replay: what went well face up, what was missed face down until tapped ===== */
 function replay(){const R=$('grp'),g=gRP&&S.g[gRP];if(!g){put1('grp','');return}if(R.dataset.h&&R.dataset.id==String(g.id))return;R.dataset.id=g.id;
   const sc=gScore(g),ts=g.ts||{},tx=g.tx||{},end=g.end||now(),tm=(a,b,lim,l)=>a&&b?{l,m:mins(b-a),late:lim&&b-a>lim*60000,lim}:null;
-  const times=[tm(g.at,ts[2],15,'Hello to car picked'),tm(ts[3],tx.tdBack,0,'Test drive'),tm(ts[4],tx.apBack,15,'Appraisal wait'),tm(ts[5],tx.pencil,10,'Desk wait'),{l:'Whole visit',m:mins(end-g.at)}].filter(Boolean);
-  const miss=CHK.filter(c=>!c[1](g)),pl=gPlan(g);
+  const times=[tm(g.at,ts.pick,15,'Hello to car picked'),tm(ts.drive,tx.tdBack,0,'Test drive'),tm(ts.trade,tx.apBack,15,'Appraisal wait'),tm(ts.nums,tx.pencil,10,'Desk wait'),{l:'Whole visit',m:mins(end-g.at)}].filter(Boolean);
+  const miss=CHK.filter(c=>!c.done(g)),pl=gPlan(g);
   const h=`<div class="rpbg"><div class="rp" role="dialog" aria-label="Visit replay"><button type="button" class="x rpx" data-rpx="1" aria-label="Close">✕</button>
     <span class="cap">Visit replay</span><h2>${esc(gName(g))}</h2><span class="meta">${g.st==='fin'?'Sent to finance':'Left · '+esc(GLEFT[g.left]||'')} · ${fmin(mins(end-g.at))} on the lot</span>
-    <div class="rptop"><div class="ring3d big">${CHK.map((c,k)=>`<i class="${c[1](g)?'on':''}" style="--a:${k/CHK.length}turn;--d:${k*70}ms"></i>`).join('')}<b class="num">${sc}<small>/${CHK.length}</small></b></div>
-      <div><b style="font-size:20px">${sc===CHK.length?'Perfect visit. That’s the standard.':sc>=8?'Strong visit.':sc>=5?'Good start. A few things to tighten.':'Lots of room on this one.'}</b>${miss.length?`<p class="meta">Next time: <b style="color:var(--ink)">${esc(miss[0][0].toLowerCase())}</b>. Flip the cards below.</p>`:''}</div></div>
-    <div class="hand">${CHK.map((c,k)=>{const ok=c[1](g);return `<button type="button" class="pcard ${ok?'up':'down'}" style="--i:${k}" ${ok?'':'data-flip="1"'} aria-label="${esc(c[0])}: ${ok?'done':'missed, tap to see what to say'}"><span class="fr"><b>${ok?'✓':''} ${esc(c[0])}</b></span><span class="bk"><b>${esc(c[0])}</b><small>${esc(c[2])}</small></span></button>`}).join('')}</div>
+    <div class="rptop"><div class="ring3d big">${CHK.map((c,k)=>`<i class="${c.done(g)?'on':''}" style="--a:${k/CHK.length}turn;--d:${k*70}ms"></i>`).join('')}<b class="num">${sc}<small>/${CHK.length}</small></b></div>
+      <div><b style="font-size:20px">${sc===CHK.length?'Perfect visit. That’s the standard.':sc>=8?'Strong visit.':sc>=5?'Good start. A few things to tighten.':'Lots of room on this one.'}</b>${miss.length?`<p class="meta">Next time: <b style="color:var(--ink)">${esc(miss[0].l.toLowerCase())}</b>. Flip the cards below.</p>`:''}</div></div>
+    <div class="hand">${CHK.map((c,k)=>{const ok=c.done(g);return `<button type="button" class="pcard ${ok?'up':'down'}" style="--i:${k}" ${ok?'':'data-flip="1"'} aria-label="${esc(c.l)}: ${ok?'done':'missed, tap to see what to say'}"><span class="fr"><b>${ok?'✓':''} ${esc(c.l)}</b></span><span class="bk"><b>${esc(c.l)}</b><small>${esc(c.tip)}</small></span></button>`}).join('')}</div>
     <h3 class="rph">Times</h3><div class="rpt">${times.map(x=>`<span class="${x.late?'late':''}"><b class="num">${fmin(x.m)}</b><small>${esc(x.l)}${x.lim?' · target '+x.lim+'m':''}</small></span>`).join('')}</div>
     ${pl?`<h3 class="rph">Follow-up plan</h3><ol class="plan2">${pl.map(p=>`<li><time>${esc(pdate(p.date))}</time><span><b>${esc(p.how)}</b> · ${esc(p.what)}</span></li>`).join('')}</ol>`:''}
     <div class="two" style="margin-top:14px"><button type="button" class="ghost" data-rpcopy="${g.id}">${gF(g).dc?'✓ Copied':'Copy for DriveCentric'}</button><button type="button" class="go" data-rpx="1">Done</button></div></div></div>`;
@@ -144,22 +144,22 @@ function guestMode(){const M=$('ggm'),g=gGM&&S.g[gGM];if(!g){put1('ggm','');docu
 
 /* ===== my numbers: private to this salesperson (managers see everyone on the GM view) ===== */
 const pct=(a,b)=>b?Math.round(a/b*100):0;
-function storeLr(){const T=lrBlank();Object.values(S.lr||{}).forEach(r=>{if(r.mk!==(S.mon||dayKey(now()).slice(0,7)))return;const m=r.m;['v','fin','sold','sc','pf','lot','dw','dn'].forEach(k=>T[k]+=m[k]||0);m.ck.forEach((x,k)=>T.ck[k]+=x);
+function storeLr(){const T=lrBlank();Object.values(S.lr||{}).forEach(r=>{if(r.mk!==(S.mon||dayKey(now()).slice(0,7)))return;const m=r.m;['v','fin','sold','sc','pf','lot','dw','dn'].forEach(k=>T[k]+=m[k]||0);Object.entries(m.ck||{}).forEach(([id,x])=>T.ck[id]=(T.ck[id]||0)+x);
   ['src','why','dr','ob','tp'].forEach(o=>Object.entries(m[o]||{}).forEach(([k,[a,b]])=>{const t=T[o][k]||(T[o][k]=[0,0]);t[0]+=a;t[1]+=b}))});return T}
 function nums(me){const B=$('gbody');const r=S.lr[me],mk=S.mon||dayKey(now()).slice(0,7),m=r&&r.mk===mk?r.m:lrBlank(),T=storeLr(),sp=S.sp.find(x=>x.n===me)||{u:0},rk=rankMap()[me];
   const tiles=[[fu(sp.u),'Units this month',rk?'#'+rk+' on the floor':''],[m.v,'Visits logged',T.v?Math.round(m.v/Math.max(1,T.v)*100)+'% of the store’s':''],[pct(m.fin,m.v)+'%','Sent to finance',`Store ${pct(T.fin,T.v)}%`],[m.v?(m.sc/m.v).toFixed(1):'–','Avg visit score',`Store ${T.v?(T.sc/T.v).toFixed(1):'–'} · ${m.pf} perfect`]];
-  const rate=(a,k)=>a.v?a.ck[k]/a.v:0,gaps=CHK.map((c,k)=>({c,k,me:rate(m,k),st:rate(T,k)})).sort((a,b)=>(a.me-a.st)-(b.me-b.st));
+  const rate=(a,id)=>a.v?(a.ck[id]||0)/a.v:0,gaps=CHK.map((c,k)=>({c,k,me:rate(m,c.id),st:rate(T,c.id)})).sort((a,b)=>(a.me-a.st)-(b.me-b.st));
   const ins=[];
-  if(m.v>=3){const lo=gaps[0];if(lo.st-lo.me>.1)ins.push(['📉',`You ${lo.c[0]==='Test drive'?'get the test drive':'cover “'+lo.c[0].toLowerCase()+'”'} on ${Math.round(lo.me*100)}% of visits`,`The store does it on ${Math.round(lo.st*100)}%. Try: ${lo.c[2]}`]);
+  if(m.v>=3){const lo=gaps[0];if(lo.st-lo.me>.1)ins.push(['📉',`You ${lo.c.id==='drive'?'get the test drive':'cover “'+lo.c.l.toLowerCase()+'”'} on ${Math.round(lo.me*100)}% of visits`,`The store does it on ${Math.round(lo.st*100)}%. Try: ${lo.c.tip}`]);
     const y=m.dr.y||[0,0],n=m.dr.n||[0,0];if(y[0]&&n[0]){const a=pct(y[1],y[0]),b=pct(n[1],n[0]);if(a>b)ins.push(['🚗',`Your guests who drive go to finance ${a}% of the time`,`Without a drive it’s ${b}%. You offered it on ${pct(y[0],y[0]+n[0])}% of visits.`])}
     const ob=Object.entries(m.ob).filter(([,x])=>x[0]>=2).sort((a,b)=>a[1][1]/a[1][0]-b[1][1]/b[1][0]);if(ob[0])ins.push(['🧱',`“${ob[0][0]}” is beating you`,`${ob[0][1][0]} times this month, ${pct(ob[0][1][1],ob[0][1][0])}% still went to finance. Talk track: ${(PLAY[ob[0][0]]||['Agree, find the real reason, solve it.'])[0]}`]);
-    const hi=gaps[gaps.length-1];if(hi.me-hi.st>.1)ins.push(['💪',`Your strength: ${hi.c[0].toLowerCase()}`,`${Math.round(hi.me*100)}% of your visits vs ${Math.round(hi.st*100)}% for the store.`])}
+    const hi=gaps[gaps.length-1];if(hi.me-hi.st>.1)ins.push(['💪',`Your strength: ${hi.c.l.toLowerCase()}`,`${Math.round(hi.me*100)}% of your visits vs ${Math.round(hi.st*100)}% for the store.`])}
   const tbl=(o,names,lab)=>{const rows=Object.entries(o).sort((a,b)=>b[1][0]-a[1][0]);return rows.length?`<table class="nt"><thead><tr><th>${lab}</th><th>Visits</th><th>To finance</th></tr></thead><tbody>${rows.map(([k,[a,b]])=>`<tr><td>${esc((names&&names[k])||k)}</td><td class="num">${a}</td><td class="num">${pct(b,a)}%</td></tr>`).join('')}</tbody></table>`:'<span class="meta">Nothing yet.</span>'};
   const h=`<section class="nums"><div class="ntiles">${tiles.map(([b,l,s])=>`<div class="ntile"><b class="num">${b}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>
     ${m.v<3?`<div class="card"><b>Finish a few visits and this fills in.</b><p class="meta">Every guest you log teaches you something: which questions you skip, what works for your guests, which objections beat you. Only you and your managers see this.</p></div>`
       :`<div class="ins">${ins.slice(0,3).map(([i,t,s],k)=>`<div class="card in1" style="--i:${k}"><span class="ic">${i}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`).join('')}</div>`}
     <div class="card"><h3>Your habits vs the store</h3><p class="meta" style="margin-top:2px">How often each visit covers it. Yellow is you, the line is the store.</p>
-      ${gaps.slice().sort((a,b)=>a.k-b.k).map(x=>`<div class="hab"><span>${esc(x.c[0])}</span><i><i style="width:${Math.round(x.me*100)}%"></i><em style="left:${Math.round(x.st*100)}%"></em></i><b class="num">${Math.round(x.me*100)}%</b></div>`).join('')}</div>
+      ${gaps.slice().sort((a,b)=>a.k-b.k).map(x=>`<div class="hab"><span>${esc(x.c.l)}</span><i><i style="width:${Math.round(x.me*100)}%"></i><em style="left:${Math.round(x.st*100)}%"></em></i><b class="num">${Math.round(x.me*100)}%</b></div>`).join('')}</div>
     <details class="card"><summary><h3>What works for your guests</h3></summary>
       <h4>Test drive</h4>${tbl(m.dr,{y:'Drove',n:'Didn’t drive'},'')}<h4>How they came in</h4>${tbl(m.src,GSRC,'')}<h4>Why they came in</h4>${tbl(m.why,null,'')}<h4>Your read</h4>${tbl(m.tp,TEMPL,'')}</details>
     <details class="card"><summary><h3>Objections</h3></summary>${tbl(m.ob,null,'Objection')}<p class="meta">“To finance” means the guest still went to finance after raising it.</p></details>
@@ -191,12 +191,12 @@ function wire(){const root=$('gv').parentElement;
     if(d.gmx){gGM=0;$('ggm').dataset.done='';render();ptoast('Their answers are on the sheet.');return}
     if(d.gmdone){$('ggm').dataset.done='1';$('ggm').dataset.h='';render();return}
     if(!g)return;
-    if(d.step){const k=+d.step;gupd(g.id,x=>{if(!x.ts)x.ts={};
-        if(x.ts[k]&&b.closest('.gsteps')){delete x.ts[k];if(x.ask&&x.ask.s===k&&!x.ask.ok)x.ask=null;x.step=Math.max(0,...Object.keys(x.ts).map(Number));return}
-        if(!x.ts[k])x.ts[k]=now();if(k>x.step)x.step=k;const kind=GSTEP[k][2];
-        if(kind&&!(x.ask&&!x.ask.ok&&x.ask.s===k)){x.ask={s:k,at:now(),ok:0,by:''};x.calls=(x.calls||0)+1;addLog(`${first(x.sp)} ${kind===2?'has '+short(gName(x))+' ready for finance':'called the desk: '+GSTEP[k][1]+' with '+short(gName(x))}`)}});
-      ptoast(GSTEP[k][2]===2?'The desk sees they said yes. Stay with them.':GSTEP[k][2]===1?'Desk called. Stay with your guest.':GSTEP[k][1]+' at '+clock(now()));return}
-    if(d.tx){gupd(g.id,x=>{(x.tx||(x.tx={}))[d.tx]=now()});ptoast(GWAIT.find(q=>q[1]===d.tx)[4]+' at '+clock(now()));return}
+    if(d.step){const id=d.step,st=VSTEP[id];if(!st)return;gupd(g.id,x=>{if(!x.ts)x.ts={};
+        if(x.ts[id]&&b.closest('.gsteps')){delete x.ts[id];if(x.ask&&x.ask.s===id&&!x.ask.ok)x.ask=null;return}
+        if(!x.ts[id])x.ts[id]=now();const kind=st.kind;
+        if(kind&&!(x.ask&&!x.ask.ok&&x.ask.s===id)){x.ask={s:id,at:now(),ok:0,by:''};x.calls=(x.calls||0)+1;addLog(`${first(x.sp)} ${kind===2?'has '+short(gName(x))+' ready for finance':'called the desk: '+st.l+' with '+short(gName(x))}`)}});
+      ptoast(st.kind===2?'The desk sees they said yes. Stay with them.':st.kind===1?'Desk called. Stay with your guest.':st.l+' at '+clock(now()));return}
+    if(d.tx){gupd(g.id,x=>{(x.tx||(x.tx={}))[d.tx]=now()});ptoast(waitDone(d.tx)+' at '+clock(now()));return}
     if(d.temp){gupd(g.id,x=>{x.temp=d.temp});return}
     if(d.dkok){gupd(g.id,x=>{x.dk=null});return}
     if(d.goto){gOpenSec.add(d.goto);$('gbody').dataset.h='';render();const s=document.querySelector(`[data-sec="${d.goto}"]`);if(s)s.scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});return}
@@ -222,8 +222,8 @@ function wire(){const root=$('gv').parentElement;
       gRP=g.id;gLeave=false;gSel=null;$('grp').dataset.h='';render();return}
   });
   root.addEventListener('submit',e=>{if(e.target.id!=='gnf')return;e.preventDefault();const me=ME(),fn=capW(scrub($('gfn').value)).slice(0,30),ln=capW(scrub($('gln').value)).slice(0,30),qf=$('gqf0').value;if(!fn)return;
-    let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();const g=S.g[id]={id,mt:gToken(),fn,ln,sp:me,src:gNF.src,why:'',sk:'',temp:'warm',notes:[],step:0,ts:{0:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
-      if(qf.trim()){const U=qParse(qf);delete U.name;qApply(g,U);g.notes.push({t,x:scrub(qf).slice(0,140)})}gHeat(g);
+    let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();const g=S.g[id]={id,mt:gToken(),fn,ln,sp:me,src:gNF.src,why:'',sk:'',temp:'warm',notes:[],ts:{[VSTEPS[0].id]:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
+      if(qf.trim()){const U=qParse(qf);delete U.name;qApply(g,U);g.notes.push({t,x:scrub(qf).slice(0,140)})}gHeat(g);g.vs=gVs(g);
       addLog(`${first(me)} greeted ${short(gName(g))} · ${GSRC[g.src]}`)});
     if(document.activeElement)document.activeElement.blur();gNew=false;gSel=nid;gNF={src:'fresh'};gOpenSec.clear();gOpenSec.add('why');$('gbody').dataset.h='';render();ptoast('On the desk’s screen now.')});
   root.addEventListener('toggle',e=>{const s=e.target.dataset&&e.target.dataset.sec;if(!s)return;if(e.target.open)gOpenSec.add(s);else gOpenSec.delete(s)},true);

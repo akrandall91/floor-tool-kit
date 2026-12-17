@@ -18,7 +18,7 @@ const fresh=()=>({m:FIN.map(newMgr),d:DESK.map(([n,t])=>({n,t})),
   team:{A:{t:0,mo:0},B:{t:0,mo:0}},alerts:[],call:null,celeb:null,off:0,thr:20,sp:ROSTER.map(([n,u,t])=>spRow(n,u,t)),owed:{cash:zn(FIN.length),finance:zn(FIN.length)},pull:[],store:'Impex Auto Sales',pin:'1234',open:9,close:20,day:'',mon:'',
   td:[],post:{},wk:z7(),goal:500,rev:'',g:{},gx:[],gseq:1,sv:[],
   gong:'both',fx:'full',ev:[],gq:{},lr:{}});
-function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return fresh();const f=fresh();for(const k in f)if(s[k]==null)s[k]=f[k];
+function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return migrateProc(fresh());const f=fresh();for(const k in f)if(s[k]==null)s[k]=f[k];
   s.m.forEach((m,i)=>{if(m.o==null)m.o=i+1;if(!Array.isArray(m.h)||m.h.length!==7)m.h=defHours(s.open,s.close);if(m.ov==null)m.ov=''});
   const n=s.m.length;['skip','owed'].forEach(k=>['cash','finance'].forEach(t=>{let a=Array.isArray(s[k][t])?s[k][t]:[];a=a.slice(0,n);while(a.length<n)a.push(0);s[k][t]=a}));
   ['cash','finance'].forEach(t=>{if(!(s.ptr[t]>=0&&s.ptr[t]<n))s.ptr[t]=0});
@@ -28,7 +28,7 @@ function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return fresh
   Object.values(s.g||{}).forEach(g=>{if(g.src==='walk')g.src='fresh';else if(g.src==='appt')g.src='internet'});
   if(!Array.isArray(s.ev))s.ev=[];if(typeof s.gq!=='object'||Array.isArray(s.gq))s.gq={};if(typeof s.lr!=='object'||Array.isArray(s.lr))s.lr={};
   if(!Array.isArray(s.wk)||s.wk.length!==7)s.wk=z7();if(!Array.isArray(s.td))s.td=[];if(typeof s.post!=='object'||Array.isArray(s.post))s.post={};if(typeof s.g!=='object'||Array.isArray(s.g))s.g={};
-  return s}
+  return migrateProc(s)} // steps, checklist and visit score: saved by id (process.js)
 
 let P={};try{P=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}
 if(!Array.isArray(P.recent))P.recent=[];if(P.me==null)P.me=0;if(P.spme==null)P.spme='';if(!P.open)P.open={car:1,cust:1,hand:0};

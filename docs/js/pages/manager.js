@@ -21,14 +21,14 @@ function phone(){
   const offS=m.s==='in'&&!onShift(i);
   if(offS&&!cur)h+=`<div class="clear" style="background:var(--card);border-color:var(--line)"><b>You're off the schedule right now</b><span class="meta">Today: ${esc(shiftToday(i))}. You won't get new deals until you're ${esc(nextShift(i)||'on')}.</span><button type="button" class="go" data-ov="1" style="margin-top:8px">I'm working today</button></div>`;
   else if(m.s!=='in')h+=`<div class="clear" style="background:var(--card);border-color:var(--line)"><b>${m.s==='lunch'?'At lunch':'Out today'}</b><span class="meta">${m.s==='lunch'?"You're skipped in both rotations until you're back, and you catch up on the turns you missed.":"You're skipped for the rest of today. Being out doesn't build up catch-up turns."}</span><button type="button" class="go" data-st="in" style="margin-top:8px">I'm back</button></div>`;
-  else if(cur){const g=ckGet(cur),cr=ckCount(g,CAR),bind=isOn(g,6);
+  else if(cur){const g=ckGet(cur),cr=ckCount(g,CAR),bind=isOn(g,'binder');
     h+=`<section class="now" data-id="${cid}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">With you now</span><span class="num" style="font-size:14px;font-weight:800;color:${mins(t-(cur.startAt||cur.at))>=45?'var(--bad)':mins(t-(cur.startAt||cur.at))>=30?'var(--warn)':'var(--mut)'}">${mins(t-(cur.startAt||cur.at))} min</span></div>
     <span class="nm">${esc(cur.cu)}</span>
     ${jbar(cur.sg?5:4)}
     <div class="tags"><span class="pill ${tcl(cur.t)}">${TY(cur.t)}</span><span class="pill">Stock ${esc(cur.sk)}</span><span class="pill">${DL[cur.dl||'lot'].label}</span>${cur.hide?'<span class="pill">Guest on TV</span>':''}</div>
     ${cur.v?`<span style="font-size:16px">${esc(cur.v)}</span>`:''}
     <span class="meta">Sales: ${esc(cur.sp)}${cur.sp2?' + '+esc(cur.sp2):''} · Desk: ${esc(cur.sm)} (Team ${esc(cur.team)})</span>
-    <div class="tags"><span class="pill ${cr===6?'pok':''}">Car ready ${cr}/6</span><span class="pill ${bind?'pok':cur.t==='finance'?'pw':''}">Insurance binder ${bind?'✓':'not yet'}</span></div>
+    <div class="tags"><span class="pill ${cr===CAR.length?'pok':''}">Car ready ${cr}/${CAR.length}</span><span class="pill ${bind?'pok':cur.t==='finance'?'pw':''}">Insurance binder ${bind?'✓':'not yet'}</span></div>
     ${cur.sg?`<div class="sig">✓ Signed at ${clock(cur.sg)}<button type="button" data-a="unsign">Undo</button></div>`:`<button type="button" class="big ghost" data-a="sign" style="border-color:var(--ok);color:var(--ok)">Signed ✍︎ <span style="font-weight:600;font-size:14px">(shows on the TV)</span></button>`}
     <button type="button" class="big yb" data-a="done">Deal done</button>
     <div class="g2"><button type="button" data-a="left">Customer left</button><button type="button" data-a="flip">Switch to ${cur.t==='cash'?'finance':'cash'}</button></div>

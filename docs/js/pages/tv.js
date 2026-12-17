@@ -10,10 +10,11 @@ const FUN=[
   ['Car trivia','The average car has about 30,000 parts.','Counting every screw. Every one of yours was checked.']];
 /* customer TV: no wait times, no prices, no deal type */
 let tvSeen=null,fxQ=[],fxCur=null,fxUntil=0,moment=null,momentUntil=0,spotI=0,tvPage=0,tvTick=0,funI=0,WX=null,wxAt=0;
-const PREPI=[['Wash',0,'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z','just got a fresh wash','Detailed inside and out, ready to shine.','is getting a fresh wash'],
-  ['Gas',1,'M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h4','is fueled up','Filled up so you can drive straight home.','is getting gas'],
-  ['Plates',3,'M3 7h18v10H3zM7 12h10','has its plates on','Tagged and road-legal.','is getting its plates'],
-  ['Ready',-1,'M5 12.5l4.5 4.5L19 7','is ready','Keys are waiting.','is almost ready']];
+/* the car-prep strip: [label, checklist id ('' = the whole car is ready), icon, ...] */
+const PREPI=[['Wash','detail','M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z','just got a fresh wash','Detailed inside and out, ready to shine.','is getting a fresh wash'],
+  ['Gas','gas','M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h4','is fueled up','Filled up so you can drive straight home.','is getting gas'],
+  ['Plates','tag','M3 7h18v10H3zM7 12h10','has its plates on','Tagged and road-legal.','is getting its plates'],
+  ['Ready','','M5 12.5l4.5 4.5L19 7','is ready','Keys are waiting.','is almost ready']];
 const DLI={lot:['M4 17h16v-3l-2-1-2-4H8l-2 4-2 1zM7 17v2M17 17v2','var(--okbg)','var(--ok)'],express:['M5 21V9l7-5 7 5v12M9 21v-6h6v6','#13325e','#7fb8ff'],home:['M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z','var(--warnbg)','var(--warn)']};
 function tvCustomers(){const out=[];S.m.forEach((m,i)=>m.line.forEach((id,k)=>{const d=S.deals[id];if(d)out.push({id,d,m,k})}));
   return out.sort((a,b)=>(a.k?1+a.k:0)-(b.k?1+b.k:0)||a.d.at-b.d.at)}
@@ -27,8 +28,8 @@ function tvEvents(){
     if(S.call&&S.call.at!==tvSeen.call&&fresh(S.call.at))fxQ.push({k:'turn',name:S.call.name,mgr:S.call.mgr,o:S.call.o,ms:6000});
     cs.forEach(c=>{if(c.d.sg&&tvSeen.sg[c.id]===false)fxQ.push({k:'signed',name:tvName(c.d),ms:5200})});
     const all=[...cs.map(c=>[c.id,c.d]),...Object.entries(S.post).map(([id,d])=>[+id,d])];
-    all.forEach(([id,d])=>{const was=tvSeen.cd[id],nowc=ckGet(d).cd;if(!was||d.hide||was===nowc)return;
-      const P2=PREPI.find(p=>p[1]>=0&&nowc[p[1]]==='1'&&was[p[1]]!=='1');const ready=carReady(d)&&CAR.some(k=>was[k]!=='1');
+    all.forEach(([id,d])=>{const was=tvSeen.cd[id],nowc=ckGet(d).cd;if(!was||d.hide)return;
+      const P2=PREPI.find(p=>p[1]&&nowc[p[1]]&&!was[p[1]]);const ready=carReady(d)&&CAR.some(k=>!was[k]);
       const p=ready?PREPI[3]:P2;if(p){moment={icon:p[2],title:short(d.cu)+'’s '+model(d)+' '+p[3],sub:p[4]};momentUntil=Date.now()+4200;ping('moment')}});
     S.pull.filter(p=>p.ok&&!tvSeen.ok.has(p.cu+p.at)&&rt()-p.at<3600000).forEach(p=>{const d=S.post[p.pid];if(!d||d.hide||p.dl==='home')return;if(fxQ.some(f=>f.pid===p.pid))return;fxQ.push({k:p.dl==='express'?'carExpress':'carLot',name:short(d.cu),model:model(d),pid:p.pid,ms:5600})});
   }
@@ -82,7 +83,7 @@ function tv(){
     let cur=steps.findIndex(s=>!s[1]);if(sp.k&&cur>1)cur=1;
     const title=sp.k?(sp.k===1?`You’re next with ${sp.m.n}`:`#${sp.k+1} in line for ${sp.m.n}`):d.sg?'Signed! Final details now':`With ${sp.m.n}${sp.m.o?' in office '+sp.m.o:''}`;
     const sub=sp.k?'While you wait, your car is getting ready. Watch it happen here.':d.sg?'A few more minutes and the keys are yours.':'Ask about protection plans and warranties.';
-    const pk=PREPI.map(p=>p[1]>=0?isOn(g,p[1]):cr),pcur=pk.findIndex(x=>!x),md=d.hide?'':model(d);
+    const pk=PREPI.map(p=>p[1]?isOn(g,p[1]):cr),pcur=pk.findIndex(x=>!x),md=d.hide?'':model(d);
     const pline=d.hide||!d.vn?'We’re getting your car ready.':cr?`Your ${md} is ready and waiting.`:`Your ${md} ${PREPI[pcur].slice(5)[0]} right now.`;
     const f=FUN[funI%FUN.length];
     const rows=cs.slice(tvPage*per,tvPage*per+per).map(c=>{const st=c.k?(c.k===1?'Next · ':'#'+(c.k+1)+' · ')+c.m.n:(c.d.sg?'Signed · ':'With ')+c.m.n,col=c.k?'#7fb8ff':c.d.sg?'var(--ok)':'var(--yel)',pct=c.k?Math.max(8,30-c.k*8):c.d.sg?80:55;

@@ -52,6 +52,7 @@ Everything is on the **Passwords** tab of the Google Sheet. It lists every scree
 
 - **Guests**: one row per guest visit once they go to finance or leave (salesperson, how they came in, what they're here for, temperature, furthest step, why they left, minutes on the lot, desk calls, notes).
 - **Deliveries**: one row per customer as finance finishes them (day, time, customer, finance manager, cash or finance, minutes with finance, salesperson, split, vehicle, team). Ready for the weekly spreadsheet and month-end.
+- **Events**: one row for everything that happens on the floor, in time order: each visit step, desk call and answer, wait, deal sent, called in, signed, done or lost, each delivery checklist item, the car pulled up and the drive-off. Rows are only ever added. Each row keeps the item's id (column E) next to its name, so the history stays right even after a step or checklist item is renamed. Pretend customers from the demo never show up here.
 - **Inventory**: the vehicle list (CSV upload in Admin, or *Pull from the website* using the Algolia settings).
 - **Passwords**: one per person and per screen, see step 5.
 - **Board**: the live board. Don't edit it by hand.

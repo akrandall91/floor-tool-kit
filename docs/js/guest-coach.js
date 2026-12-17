@@ -84,7 +84,7 @@ const TIPS={
  car:g=>{const f=gF(g),a=[];
   if(f.tf==='Just looking')a.push(say('Totally fine. My only goal today is to help you narrow it down, so when you’re ready it’s easy.','Taking the pressure off keeps them engaged instead of heading for the door.'));
   if(!f.use&&!has(f.must))a.push(say('What do you like most about what you drive now? What would you change?','Their answer tells you exactly what to show, and what to skip.'));
-  if((g.sk||f.ymm)&&!(g.ts&&g.ts[3]))a.push(say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it. Guests who drive buy far more often.'));
+  if((g.sk||f.ymm)&&!gAt(g,'drive'))a.push(say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it. Guests who drive buy far more often.'));
   return a},
  trade:g=>{const f=gF(g);return !f.hastrade?[say('Are you thinking of trading anything in, or keeping your current car?','An easy either/or. Never assume.')]
   :f.hastrade==='Yes'?[say('What do you think it’s worth?','You learn their number before the appraisal, so yours is no surprise.'),dir(gF(g).tg?'They graded it themselves on their phone. Walk it together and compare notes.':'Walk the car together and let them point out anything wrong first. Or show them the QR to grade it on their phone.','When they name the flaws, the appraisal feels fair instead of like a lowball.')]:[]},
@@ -111,16 +111,16 @@ const RULES=[
  [g=>g.src!=='back'&&!has(gF(g).here),'Find out why they came in','why',say('What brought you in today? Did you see something online?','Their reason sets the whole visit, and it tells the desk where to jump in.')],
  [g=>!gF(g).use&&!has(gF(g).must),'Find out what they need','car',say('What will you use it for most? Anything that’s a must-have?','Two minutes of questions saves twenty minutes of showing the wrong cars.')],
  [g=>!g.sk&&!gF(g).ymm,'Narrow it to one car','car',say('Based on what you told me, I think this one fits. Want to take a look?','Showing one great match beats walking the whole lot.')],
- [g=>!(g.ts&&g.ts[3]),'Offer the test drive','car',say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it.'),3],
+ [g=>!gAt(g,'drive'),'Offer the test drive','car',say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it.'),'drive'],
  [g=>!gF(g).hastrade,'Ask about a trade','trade',say('Are you thinking of trading anything in, or keeping your current car?','Easy either/or. Trade equity can make the whole deal work.')],
  [g=>gF(g).hastrade==='Yes'&&!gF(g).twant,'Ask what their car is worth to them','trade',say('What do you think yours is worth?','Their number before the appraisal means no surprise later.')],
- [g=>gF(g).hastrade==='Yes'&&!(g.ts&&g.ts[4]),'Walk the trade together','trade',say('Mind if we take a look at yours together? Point out anything I should know.','When they name the flaws first, the appraisal feels fair.'),4],
+ [g=>gF(g).hastrade==='Yes'&&!gAt(g,'trade'),'Walk the trade together','trade',say('Mind if we take a look at yours together? Point out anything I should know.','When they name the flaws first, the appraisal feels fair.'),'trade'],
  [g=>gF(g).pay!=='Cash'&&!gF(g).mo&&!gF(g).mor,'Find a comfortable payment','money',say('What monthly payment would feel comfortable, not stretched?','Payment and down, not sticker price.')],
  [g=>!gF(g).who,'Check who else decides','people',say('Is anyone else part of the decision?','Find the other decision-maker now, not at the end.')],
  [g=>gF(g).who&&gF(g).who!=='Just them'&&gF(g).whohere==='At home','Bring the decision-maker in','people',say('Would it help to FaceTime them so they can see it too?','A quick video call beats “we’ll think about it.”')],
  [g=>!gF(g).today,'Ask the soft commitment question','people',say('If the numbers make sense, is this the one you’d want?','A soft “if” finds where they stand without pressure.')],
  [g=>has(gF(g).objs)&&gF(g).beat!=='Yes'&&!gF(g).handled,'Work the objection','obj',null],
- [g=>!(g.ts&&g.ts[5]),'Take it to the desk',null,say('Let me see what we can do on the numbers. There’s no obligation.','“No obligation” keeps them comfortable while you get the numbers.'),5],
+ [g=>!gAt(g,'nums'),'Take it to the desk',null,say('Let me see what we can do on the numbers. There’s no obligation.','“No obligation” keeps them comfortable while you get the numbers.'),'nums'],
  [g=>!gF(g).dc,'Log it in DriveCentric',null,dir('Tap Copy for DriveCentric, paste it into their notes.')]];
 function gNext(g){const r=RULES.find(([t])=>t(g));if(!r)return {t:'Great visit. Everything’s covered.',i:dir('Thank them by name and tell them exactly when you’ll be in touch.','Ending on a clear, kind promise is what they remember.')};
   let i=r[3];if(!i){const o=(gF(g).objs||[]).find(x=>PLAY[x]);i=o?{ob:o,s:PLAY[o][0],y:PLAY[o][1]}:say('That makes sense. Other than that, is there anything else holding you back?','Separates the real objection from the smoke screen.')}
@@ -190,13 +190,13 @@ function gCopy(g){const f=gF(g),L=[],v=g.sk&&IMAP.get(g.sk);
     if(rows.length)L.push('',s.t.toUpperCase(),...rows)}
   if(g.notes&&g.notes.length)L.push('','WHAT THEY SAID',...g.notes.map(n=>`${clock(n.t)} ${n.x}`));
   const tl=gTimeline(g);if(tl.length>1)L.push('','VISIT',...tl.map(r=>`${clock(r.t)} ${r.l}`));
-  L.push('',`Visit score: ${gScore(g)}/${CHK.length}`+(CHK.some(c=>!c[1](g))?' · missed: '+CHK.filter(c=>!c[1](g)).map(c=>c[0]).join(', '):''));
+  const miss=CHK.filter(c=>!c.done(g));L.push('',`Visit score: ${gScore(g)}/${CHK.length}`+(miss.length?' · missed: '+miss.map(c=>c.l).join(', '):''));
   L.push(`Result: ${g.st==='fin'?'Sent to finance':g.st==='gone'?'Left · '+(GLEFT[g.left]||'other'):'Still on the lot'}${f.fu?' · follow up by '+f.fu:''}`);
   const pl=gPlan(g);if(pl&&g.st==='gone')L.push('','FOLLOW-UP PLAN',...pl.map(p=>`${pdate(p.date)} · ${p.how}: ${p.what}`));
   return L.join('\n')}
 /* every stamp on the visit, in time order */
 function gTimeline(g){const ts=g.ts||{},tx=g.tx||{},out=[];
-  Object.keys(ts).forEach(k=>out.push({t:ts[k],l:k==0?'Greeted':GSTEP[k][1]}));
-  GWAIT.forEach(([,e,,,l])=>{if(tx[e])out.push({t:tx[e],l})});
+  VSTEPS.forEach(s=>{if(ts[s.id])out.push({t:ts[s.id],l:s.l})});
+  GWAIT.forEach(w=>{if(tx[w.e])out.push({t:tx[w.e],l:w.done})});
   if(g.end&&g.st!=='lot')out.push({t:g.end,l:g.st==='fin'?'Sent to finance':'Left'});
   return out.sort((a,b)=>a.t-b.t)}

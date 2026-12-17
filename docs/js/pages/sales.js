@@ -23,27 +23,27 @@ function sales(){
   if(!c)h+=`<div class="clear" style="background:var(--card);border-color:var(--line)"><b>No customers in finance</b><span class="meta">When the desk sends one of yours, the checklist shows up here.</span></div>`;
   else{const d=c.d,g=ckGet(d),dn=ckCount(g),C=2*Math.PI*24,split=!!d.sp2,myC=d.sp===me?'a':'b',partner=split?(d.sp===me?d.sp2:d.sp):'';
     const stage=!c.live?4:c.k?0:d.sg?3:1,labels=['Waiting','With finance','Signed','Car ready','Done'];
-    const cr=CAR.every(k=>isOn(g,k));
+    const cr=CAR.every(id=>isOn(g,id));
     h+=`<section class="cust"><div class="hd"><div><b>${esc(d.cu)}</b><span>${esc(d.v||d.vn||'Stock '+d.sk)}</span></div>
       <span class="ringw"><svg width="58" height="58" viewBox="0 0 58 58" role="img" aria-label="${dn} of ${NCK} checklist items done"><circle cx="29" cy="29" r="24" fill="none" stroke="#22336a" stroke-width="7"/><circle cx="29" cy="29" r="24" fill="none" stroke="${dn===NCK?'#2fd17a':'#f8d43b'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(dn/NCK*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 29 29)"/></svg><span class="num">${dn}/${NCK}</span></span></div>
       <div class="tags"><span class="pill ${tcl(d.t)}">${TY(d.t)}</span><span class="pill">${DL[d.dl||'lot'].label}</span><span class="pill">Stock ${esc(d.sk)}</span></div>
       ${jbar(!c.live?6:c.k?3:d.sg?5:4)}
       <div class="stg">${labels.slice(1).map((l,k)=>{const on=k===2?cr:k===3?!c.live:k+1<=stage;return `<span class="${on?'d':k+1===stage+1?'c':''}"><i></i>${l}</span>`}).join('')}</div>
       <span class="meta" style="font-size:13px">${c.live?(c.k?`Waiting for ${esc(c.m.n)} · #${c.k+1} in line · ${mins(now()-d.at)} min`:`With ${esc(c.m.n)} · ${mins(now()-(d.startAt||d.at))} min in${d.sg?' · signed':''}`):`Finished with ${esc(d.mg)} at ${clock(d.at)}`}</span></section>`;
-    if(split){const own=w=>CK.map((_,k)=>k).filter(k=>g.co[k]===w),openN=CK.filter((_,k)=>g.co[k]==='-'&&!isOn(g,k)).length;
+    if(split){const own=w=>CK.map(c=>c.id).filter(id=>g.co[id]===w),openN=CK.filter(c=>g.co[c.id]==='-'&&!isOn(g,c.id)).length;
       h+=`<section class="splitc"><b style="font-size:15px">Split deal with ${esc(partner)}</b>
         ${[['a',d.sp,'#7fb8ff'],['b',d.sp2,'#c9a2ff']].map(([w,n,col])=>{const its=own(w),dd=its.filter(k=>isOn(g,k)).length;return `<div class="bar"><span style="width:56px;font-weight:800;color:${col}">${esc(first(n))}</span><i><i style="width:${its.length?Math.round(dd/its.length*100):0}%;background:${col}"></i></i><span class="num" style="width:40px;text-align:right">${dd}/${its.length}</span></div>`}).join('')}
         <div class="bar"><span style="width:56px;font-weight:800;color:var(--mut)">Open</span><span class="meta" style="font-size:13px">${openN?openN+' task'+(openN>1?'s':'')+' nobody has claimed yet':'Every task has an owner'}</span></div>
         <div class="g3"><button type="button" data-sx="even">Split evenly</button><button type="button" data-sx="take">I'll take the open ones</button><button type="button" data-sx="mine" aria-pressed="${mineOnly}">Just mine</button></div>
         <span style="font-size:12px;color:var(--dim)">Tap the name on any task to hand it off. ${esc(first(partner))} sees every change.</span></section>`}
-    ['car','cust','hand'].forEach(gr=>{const all=CK.map((_,k)=>k).filter(k=>CK[k][2]===gr),its=all.filter(k=>!(split&&mineOnly)||g.co[k]===myC||(g.co[k]==='-'&&!isOn(g,k))),dd=all.filter(k=>isOn(g,k)).length,op=!!P.open[gr];
+    Object.keys(GRPN).forEach(gr=>{const all=CK.filter(c=>c.grp===gr).map(c=>c.id),its=all.filter(k=>!(split&&mineOnly)||g.co[k]===myC||(g.co[k]==='-'&&!isOn(g,k))),dd=all.filter(k=>isOn(g,k)).length,op=!!P.open[gr];
       h+=`<section class="grp"><button type="button" data-g="${gr}" aria-expanded="${op}"><b>${GRPN[gr]}</b><span class="num" style="font-size:13px;font-weight:800;color:${dd===all.length?'var(--ok)':'var(--yel)'}">${dd}/${all.length}</span><span aria-hidden="true" style="color:var(--mut)">${op?'▲':'▼'}</span></button>
         ${op?`<div class="its">${its.map(k=>{const on=isOn(g,k),o=g.co[k],ol=o==='a'||o==='b'?(o===myC&&split?'Me':ownerName(d,o)):ownerName(d,o);
           return `<div class="it ${on?'on':''}" data-k="c${c.id}-${k}" data-v="${on?1:0}|${o}"><button type="button" class="bx" role="checkbox" aria-checked="${on}" aria-label="${esc(ckLabel(k,d.dl))}" data-t="${k}">${on?'✓':''}</button>
           <span class="tx"><b>${esc(ckLabel(k,d.dl))}</b><span>${o==='x'?'Not needed':on?'Done'+(o!=='-'?' · '+esc(ownerName(d,o)):''):o==='p'?'Porter':o==='-'?(split?'Either of you':'Open'):'Assigned to '+esc(o===myC?'you':ownerName(d,o))}</span></span>
-          ${CK[k][4]&&!on?`<button type="button" class="act" data-x="${k}">${CK[k][4]}</button>`:''}
+          ${CKI[k].act&&!on?`<button type="button" class="act" data-x="${k}">${esc(CKI[k].act)}</button>`:''}
           ${o!=='x'?`<button type="button" class="own" data-o="${k}" aria-label="Assigned to ${esc(ownerName(d,o))}. Tap to change." style="${o==='p'?'color:var(--ok);border-color:var(--ok)':o===myC?'color:#7fb8ff;border-color:#7fb8ff':o==='a'||o==='b'?'color:#c9a2ff;border-color:#c9a2ff':''}">${esc(ol)}</button>`:''}</div>`}).join('')}
-          ${gr==='cust'?`<button type="button" class="act" data-nt="1" style="align-self:flex-start;margin-top:4px">${g.co[8]==='x'?'They do have a trade-in':'No trade-in'}</button>`:''}</div>`:''}</section>`});
+          ${gr==='cust'?`<button type="button" class="act" data-nt="1" style="align-self:flex-start;margin-top:4px">${g.co[TRADE_CK[0]]==='x'?'They do have a trade-in':'No trade-in'}</button>`:''}</div>`:''}</section>`});
     if(!c.live)h+=`<button type="button" class="go" data-dv="${c.id}">Delivered · they drove off</button>`;
   }
   h+='</main>';
@@ -53,24 +53,25 @@ function sales(){
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{spSel=+b.dataset.c;sales()});
   el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const at=+b.dataset.ok,mp=S.pull.find(p=>p.at===at&&p.sp===me);let taken='';act(()=>{const grp=S.pull.filter(p=>Math.abs(p.at-at)<50&&mp&&p.cu===mp.cu&&p.sk===mp.sk);const had=grp.find(p=>p.ok&&p.by&&p.by!==me);if(had){taken=had.by;return}grp.forEach(p=>{p.ok=1;p.by=me})});ptoast(taken?first(taken)+' already has it.':'Thanks. The desk and the TV can see you’re on it.')});
   if(!c)return;
-  const id=c.id,upd=fn=>act(()=>{const d=dealRef(id);if(!d)return;const g=ckGet(d);fn(d,g);d.cd=g.cd;d.co=g.co});
+  const id=c.id,upd=fn=>act(()=>{const d=dealRef(id);if(!d)return;const g=ckGet(d);fn(d,g);ckPut(d,g)});
   const myC=c.d.sp===me?'a':'b';
   el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const gr=b.dataset.g;P.open[gr]=P.open[gr]?0:1;saveP();sales()});
-  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=+b.dataset.t,want=b.getAttribute('aria-checked')==='true'?'0':'1';let carNow=false;upd((d,g)=>{if(g.cd[k]===want)return;const on=want==='0';g.cd=setCh(g.cd,k,want);if(!on&&g.co[k]==='-')g.co=setCh(g.co,k,myC);
-    if(!on&&CAR.includes(k)&&CAR.every(j=>isOn(g,j)))carNow=true});if(carNow)ptoast('Car is ready. Finance and the TV can see it.')});
-  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=+b.dataset.o,d0=dealRef(id),g0=d0&&ckGet(d0);if(!g0)return;const order=d0.sp2?['a','b','p','-']:['a','p','-'];const to=order[(order.indexOf(g0.co[k])+1)%order.length],from=g0.co[k];upd((d,g)=>{if(g.co[k]!==from)return;g.co=setCh(g.co,k,to)});
+  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(!CKI[k])return;const wantOn=b.getAttribute('aria-checked')!=='true';let carNow=false;upd((d,g)=>{if(!!g.cd[k]===wantOn)return;
+    if(!wantOn){delete g.cd[k];return}g.cd[k]=1;if(g.co[k]==='-')g.co[k]=myC;
+    if(CAR.includes(k)&&CAR.every(j=>isOn(g,j)))carNow=true});if(carNow)ptoast('Car is ready. Finance and the TV can see it.')});
+  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o,d0=dealRef(id),g0=d0&&ckGet(d0);if(!g0||!CKI[k])return;const order=d0.sp2?['a','b','p','-']:['a','p','-'];const to=order[(order.indexOf(g0.co[k])+1)%order.length],from=g0.co[k];upd((d,g)=>{if(g.co[k]!==from)return;g.co[k]=to});
     const d=dealRef(id);ptoast(to==='p'?'Given to the porter.':to==='-'?'Left open.':to===myC?'It’s yours.':first(to==='a'?d.sp:d.sp2)+' has it now. It’s on their phone.')});
-  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=+b.dataset.x;if(CK[k][0]==='photo'){qrOpen=id;showQR(c.d,me);return}upd((d,g)=>{g.cd=setCh(g.cd,k,'1')});if(CK[k][0]==='binder')ptoast(`${c.live?c.m.n:'Finance'} can see the insurance binder is in.`)});
-  el.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{const d0=dealRef(id),none=!!d0&&ckGet(d0).co[8]!=='x';upd((d,g)=>{if((g.co[8]==='x')===none)return;[8,9].forEach(k=>{g.co=setCh(g.co,k,none?'x':(d.sp2?'-':'a'));if(!none)g.cd=setCh(g.cd,k,'0')})})});
+  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;if(k==='photo'){qrOpen=id;showQR(c.d,me);return}if(!CKI[k])return;upd((d,g)=>{g.cd[k]=1});if(k==='binder')ptoast(`${c.live?c.m.n:'Finance'} can see the insurance binder is in.`)});
+  el.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{const d0=dealRef(id),none=!!d0&&ckGet(d0).co[TRADE_CK[0]]!=='x';upd((d,g)=>{if((g.co[TRADE_CK[0]]==='x')===none)return;TRADE_CK.forEach(k=>{g.co[k]=none?'x':(d.sp2?'-':'a');if(!none)delete g.cd[k]})})});
   el.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const x=b.dataset.sx;if(x==='mine'){mineOnly=!mineOnly;sales();return}let n=0;
-    upd((d,g)=>{const cntOf=w=>[...g.co].filter(c=>c===w).length;CK.forEach((_,k)=>{if(g.co[k]!=='-'||isOn(g,k))return;n++;const w=x==='take'?myC:(cntOf('a')<=cntOf('b')?'a':'b');g.co=setCh(g.co,k,w)})});
+    upd((d,g)=>{const cntOf=w=>Object.values(g.co).filter(c=>c===w).length;CK.forEach(({id:k})=>{if(g.co[k]!=='-'||isOn(g,k))return;n++;const w=x==='take'?myC:(cntOf('a')<=cntOf('b')?'a':'b');g.co[k]=w})});
     ptoast(n?(x==='take'?`You took ${n} open task${n>1?'s':''}.`:'Open tasks split evenly.'):'Nothing open to take.')});
   el.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{if(!twoTap(b,'Tap again: they drove off'))return;const id2=+b.dataset.dv;act(()=>droveOff(id2,me));ptoast('Delivered. Nice work.');spSel=null});
 }
 
 function showQR(d,me){const p=$('pop');p.innerHTML=`<div class="qrfull" role="dialog" aria-label="Review QR code"><small style="font-weight:900;letter-spacing:.14em">THANK YOU, ${esc(first(d.cu).toUpperCase())}</small><b>Scan to review<br>Impex on Google</b><div class="q">${qrOf(reviewURL())}</div>
   <span style="font-weight:700">Point your phone camera here. Mention ${esc(first(me))} if we earned it.</span><button type="button" class="d" id="qrd">Done, they scanned it</button><button type="button" id="qrc" style="text-decoration:underline">Close</button></div>`;
-  $('qrc').onclick=()=>{p.innerHTML=''};$('qrd').onclick=()=>{p.innerHTML='';const k=CK.findIndex(c=>c[0]==='photo');act(()=>{const x=dealRef(qrOpen);if(!x)return;const g=ckGet(x);x.cd=setCh(g.cd,k,'1');x.co=g.co});ptoast('Review ask done. Nice work.')}}
+  $('qrc').onclick=()=>{p.innerHTML=''};$('qrd').onclick=()=>{p.innerHTML='';act(()=>{const x=dealRef(qrOpen);if(!x)return;const g=ckGet(x);g.cd.photo=1;ckPut(x,g)});ptoast('Review ask done. Nice work.')}}
 
 page({who:()=>hashArg==='follow'&&demoOn()?'':S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
   sound:1,spread:4000,render(){run(sales);run(spBadge)},

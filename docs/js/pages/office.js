@@ -15,7 +15,7 @@ function office(){
   const sel=list.find(e=>e.id===offSel);
   let det='<div class="meta" style="margin:auto;text-align:center;font-size:18px">No deals yet today.<br>Your next customer shows up here.</div>';
   if(sel){const d=sel.d,g=d?ckGet(d):null,dn=g?ckCount(g):0,tm=sel.st==='cur'?mins(t-(d.startAt||d.at)):sel.x?sel.x.n:0;
-    const need=d&&d.t==='finance'&&!isOn(g,6);
+    const need=d&&d.t==='finance'&&!isOn(g,'binder');
     det=`<div style="display:flex;flex-direction:column;gap:14px;animation:rise .3s">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><span class="cap">${sub(sel)}</span><span style="font-size:34px;font-weight:900;font-stretch:112%;line-height:1">${esc(nmOf(sel))}</span><span style="font-size:16px">${esc(d?(d.v||d.vn):sel.x.v)}</span></div>
     ${sel.st==='cur'||sel.x?`<span class="num" style="font-size:28px;font-weight:900;color:${sel.st==='cur'&&tm>=45?'var(--bad)':sel.st==='cur'&&tm>=30?'var(--warn)':'var(--mut)'}">${tm} min</span>`:''}</div>
@@ -23,8 +23,8 @@ function office(){
     ${sel.st==='cur'||sel.st==='wait'?jbar(sel.st==='wait'?3:d.sg?5:4):sel.st==='done'&&d?jbar(6):''}
     ${g?`<div style="background:var(--bg2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between"><b>Delivery checklist · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''}</b><b class="num" style="color:${dn===NCK?'var(--ok)':'var(--yel)'}">${dn} of ${NCK}</b></div>
       <div class="prog"><i style="width:${Math.round(dn/NCK*100)}%;background:${dn===NCK?'var(--ok)':'var(--yel)'}"></i></div>
-      <div class="ckg">${CK.map((c,k)=>`<span class="${isOn(g,k)?'on':''}"><i>${isOn(g,k)?'✓':''}</i>${esc(ckLabel(k,d.dl))}</span>`).join('')}</div>
-      ${sel.st==='cur'||sel.st==='wait'?(need?'<span style="font-size:13px;color:var(--warn);font-weight:700">Waiting on the insurance binder before you can fund this one.</span>':CAR.some(k=>!isOn(g,k))?`<span style="font-size:13px;color:var(--mut)">Car isn’t fully ready yet. ${esc(first(d.sp))} sees the same list.</span>`:''):''}</div>`:''}
+      <div class="ckg">${CK.map(c=>`<span class="${isOn(g,c.id)?'on':''}"><i>${isOn(g,c.id)?'✓':''}</i>${esc(ckLabel(c.id,d.dl))}</span>`).join('')}</div>
+      ${sel.st==='cur'||sel.st==='wait'?(need?'<span style="font-size:13px;color:var(--warn);font-weight:700">Waiting on the insurance binder before you can fund this one.</span>':CAR.some(id=>!isOn(g,id))?`<span style="font-size:13px;color:var(--mut)">Car isn’t fully ready yet. ${esc(first(d.sp))} sees the same list.</span>`:''):''}</div>`:''}
     ${sel.st==='cur'?`<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:8px">
       <button type="button" class="yb" data-a="done" style="min-height:52px;font-size:16px">Deal done</button>
       ${d.sg?'<button type="button" class="ob" data-a="unsign" style="font-size:13px;color:var(--ok)">Signed ✓</button>':'<button type="button" class="ob" data-a="sign" style="font-size:13px">Signed</button>'}

@@ -4,13 +4,7 @@ const DL={lot:{label:'On the lot',sp:'Pull the car up!',tv:'Your car is being pu
   express:{label:'Express Pickup',sp:'Express Pickup: stage the car.',tv:'Your car will be ready for Express Pickup.',pill:'Express Pickup',head:'ALL SET · CONGRATULATIONS',line:'Your car will be waiting for you at Express Pickup.',last:'Staged'},
   home:{label:'Home delivery',sp:'Home delivery: get it scheduled.',tv:'We will deliver it right to your door.',pill:'Home delivery',head:'ALL SIGNED · CONGRATULATIONS',line:'We’ll bring it right to your door. Watch for our call or text.',last:'Scheduled'}};
 const DLK=['lot','express','home'];
-/* delivery checklist: id, label, group, default owner (a = salesperson, p = porter, - = open), action */
-const CK=[['detail','Cleanup / detail','car','p'],['gas','Gas filled','car','-'],['keys','Two keys / fobs','car','a'],['tag','Plates or temp tag on','car','a'],['mats','Floor mats and owner’s manual in','car','a'],['walk','Final walk-around for dings','car','a'],
-  ['binder','Insurance binder','cust','a','Mark sent'],['dl','Driver’s license copy','cust','a'],['trade','Trade title or payoff info','cust','a'],['tkeys','Trade keys and registration','cust','a'],
-  ['pair','Pair their phone','hand','a'],['tour','Show 3 favorite features','hand','a'],['photo','Delivery photo and review ask','hand','a','Show QR'],['svc','Book the first service','hand','a'],['last','','hand','a']];
-const NCK=CK.length,CAR=[0,1,2,3,4,5],GRPN={car:'The car',cust:'From the customer',hand:'At delivery'};
-const LASTL={lot:'Car parked out front, running and cool',express:'Stage the car at Express Pickup',home:'Set the home delivery time'};
-const ckLabel=(k,dl)=>k===NCK-1?LASTL[dl||'lot']:CK[k][1];
+/* the delivery checklist itself (CK, CAR, ckLabel) is in process.js */
 let undo=null;
 
 /* fairness: +1 = this manager got a deal of type t outside their turn (they skip their next one),
@@ -56,13 +50,15 @@ function undoIt(u){const m=S.m[u.i],d=S.deals[u.id];if(!d||!m.line.includes(u.id
   backToLot(d);delete S.deals[u.id];if(wasCur){if(S.call&&S.call.mgr===m.n)S.call=null;if(m.line.length)call(u.i)}
   addLog(`Desk undid ${short(d.cu)} → ${m.n}`);return true}
 
-/* delivery checklist, stored on each deal as two short strings: cd = done (0/1), co = owner (a sp, b split partner, p porter, - open, x not needed) */
-const defOwners=d=>CK.map(c=>c[3]==='p'?'p':c[3]==='-'?'-':(d.sp2?'-':'a')).join('');
-function ckGet(d){let cd=d.cd,co=d.co;if(typeof cd!=='string'||cd.length!==NCK)cd='0'.repeat(NCK);if(typeof co!=='string'||co.length!==NCK)co=defOwners(d);return {cd,co}}
-const setCh=(s,i,ch)=>s.slice(0,i)+ch+s.slice(i+1);
-const isOn=(g,k)=>g.cd[k]==='1'||g.co[k]==='x';
-const ckCount=(g,ks)=>(ks||CK.map((_,k)=>k)).filter(k=>isOn(g,k)).length;
-const carReady=d=>{const g=ckGet(d);return CAR.every(k=>isOn(g,k))};
+/* delivery checklist, stored on each deal by item id: ck = done ({id:1}), ko = owner (a sp, b split partner, p porter, - open, x not needed).
+   ckGet hands back a working copy {cd, co} with every item filled in; change it, then ckPut it back on the deal. */
+const defOwner=(d,c)=>c.own==='p'?'p':c.own==='-'?'-':(d.sp2?'-':'a');
+const defOwners=d=>Object.fromEntries(CK.map(c=>[c.id,defOwner(d,c)]));
+function ckGet(d){const dn=d.ck||{},ow=d.ko||{},cd={},co={};CK.forEach(c=>{if(dn[c.id])cd[c.id]=1;co[c.id]=ow[c.id]||defOwner(d,c)});return {cd,co}}
+const ckPut=(d,g)=>{d.ck=g.cd;d.ko=g.co};
+const isOn=(g,id)=>g.cd[id]===1||g.co[id]==='x';
+const ckCount=(g,ids)=>(ids||CK.map(c=>c.id)).filter(id=>isOn(g,id)).length;
+const carReady=d=>{const g=ckGet(d);return CAR.every(id=>isOn(g,id))};
 const ownerName=(d,c)=>c==='a'?first(d.sp):c==='b'?first(d.sp2):c==='p'?'Porter':c==='x'?'Not needed':'Open';
 const dealRef=id=>S.deals[id]||S.post[id];
 
@@ -82,7 +78,7 @@ function roll(){if(demoOn())return;const k=dayKey(now());if(S.day===k)return;if(
     S.day=k2;S.mon=k2.slice(0,7)})}
 
 /* a guest and their deal stay linked (deal.gid), so nobody drops off the board between the lot, finance and delivery */
-function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.dk=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[7]=g.ts[7]||t;g.step=7;d.ga=g.at;d.gb=g.src==='back'?1:0;if(!d.src){d.src=srcOf(g.src);d.bbf=gF(g).bbf||''}if(typeof gLearn==='function')gLearn(g)}
+function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.dk=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[YES]=g.ts[YES]||t;d.ga=g.at;d.gb=g.src==='back'?1:0;if(!d.src){d.src=srcOf(g.src);d.bbf=gF(g).bbf||''}if(typeof gLearn==='function')gLearn(g)}
 function backToLot(d){const g=d.gid&&S.g[d.gid];if(g&&g.st==='fin'){g.st='lot';g.end=0;g.up=now()}}
 /* a desk manager answers a guest's call: keeps how long it took */
 function gAnswer(g,by){if(!g.ask||g.ask.ok)return false;g.ask.ok=1;g.ask.by=by;g.rw=(g.rw||0)+now()-g.ask.at;g.rn=(g.rn||0)+1;return true}
@@ -103,7 +99,7 @@ function done(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const
   {const rk1=rankMap(),e={sp:d.sp,sp2:d.sp2||'',car:d.vn||'',u:sps.map(n=>(S.sp.find(x=>x.n===n)||{u:0}).u),r0:sps.map(n=>rk0[n]||0),r1:sps.map(n=>rk1[n]||0),n:S.wk[6],first:S.wk[6]===1?1:0,bb:d.gb||d.src==='back'?1:0,src:d.src||'',bbf:d.bbf||''};
     if((demoOn()&&!S.demo.tour)||S.gong==='auto')pushEv({k:'gong',...e});else S.gq[id]={at:t,sp:d.sp,sp2:d.sp2||'',e}}
   S.td.unshift(tdRow({id,c:short(d.cu),h:d.hide?1:0,m:i,t:d.t[0],o:'d',a:t,n:mins(t-(d.startAt||d.at)),s:d.sp,s2:d.sp2||'',v:String(d.vn||'').slice(0,28),tm:d.team,vt:d.ga?mins(t-d.ga):0,src:d.src||'',bbf:d.bbf||''}));if(typeof soldBy==='function')soldBy(d);
-  const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',cd:g.cd,co:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||''};
+  const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',ck:g.cd,ko:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||''};
   S.pull=S.pull.filter(x=>!x.ok||t-x.at<3600000).slice(0,20);delete S.deals[id];closeAlerts(m);
   if(m.line.length)call(i)}
 function removeMgr(i){const m=S.m[i];if(!m||m.line.length||S.m.length<2)return;const n=S.m.length;

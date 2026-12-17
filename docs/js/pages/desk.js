@@ -79,7 +79,7 @@ $('f').onsubmit=e=>{
   const di=+$('sm').value||0,sk=$('sk').value.trim().toUpperCase(),v=IMAP.get(sk),sp=$('sp').value,s2=$('sp2').value;
   const typed=$('cu').value.trim().toLowerCase(),same=gLot().filter(g=>gName(g).toLowerCase()===typed); // typed by hand: still the same guest
   const d={gid:(same.find(g=>g.id===gPending)||(same.length===1?same[0]:{})).id||0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv,src:dsrc,bbf:dsrc==='back'?dbbf:''};
-  d.cd='0'.repeat(NCK);d.co=defOwners(d);
+  d.ck={};d.ko=defOwners(d);
   P.recent=[sp,...P.recent.filter(x=>x!==sp)].slice(0,5);P.desk=d.sm;saveP();
   const dup=Object.values(S.deals).find(x=>x.sk===d.sk&&S.m.some(m=>m.line.includes(x.id)));
   if(dup){deskToast(`Stock ${esc(d.sk)} is already in line with ${esc(short(dup.cu))}. <button type="button" class="ghost" id="anyway">Send anyway</button>`,1);
@@ -109,7 +109,7 @@ function floor(){
     const st=offS?'OFF SHIFT':away?(m.s==='lunch'?'LUNCH':'OUT'):ds.length?'WITH A CUSTOMER':'OPEN';
     const pc=away?'':ds.length?'pf':'pok';
     const cust=(d,k)=>{const g=ckGet(d),cr=ckCount(g,CAR),open=openEdit===d.id;
-      return `<button type="button" class="cu ${k?'w':''}" data-k="d${d.id}" data-v="${k}|${d.sg?1:0}|${cr}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===6?'pok':''}" title="Car prep">Car ${cr}/6</span>`}</span>
+      return `<button type="button" class="cu ${k?'w':''}" data-k="d${d.id}" data-v="${k}|${d.sg?1:0}|${cr}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===CAR.length?'pok':''}" title="Car prep">Car ${cr}/${CAR.length}</span>`}</span>
         <small>${k?'':TY(d.t)+' · '}${esc(d.sk)} · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''} · ${DL[d.dl||'lot'].label}${!k?' · '+mins(t-(d.startAt||d.at))+' min':''}${d.sg?' · <b style="color:var(--ok)">Signed</b>':''}</small></button>
         ${open?editBox(d,i):''}`};
     return `<div class="mg ${i===nx?'nx':''} ${away?'away':''} ${rt()-m.flash<2600?'fl':''}"><div class="mgh"><span class="av ${ds.length?'on':''}">${esc(ini(m.n))}</span><b>${esc(m.n)}</b><span class="pill ${pc}">${st}</span></div>
@@ -137,33 +137,34 @@ const tgL=tg=>{const a=['ext','int','tires'].map(k=>+tg[k]||0).filter(Boolean),m
 const TEMPL3={hot:'Hot',warm:'Warm',cold:'Cold'};
 /* what makes a guest need a manager now */
 function deskNeeds(g){const r=[],w=gWaits(g),f=gF(g);if(w.some(x=>x.late))r.push(w.find(x=>x.late).l+' too long');
-  if(g.ts&&g.ts[6]&&!g.ts[7]&&!(g.ask&&g.ask.ok))r.push('T.O. called');
-  if(has(f.objs)&&f.beat!=='Yes'&&g.ts&&g.ts[5]&&!g.ts[7]&&!r.length)r.push('Open objection');
-  if(gTrend(g)<0&&!(g.ts&&g.ts[7]))r.push('Cooling off');return r}
+  if(gAt(g,'to')&&!gAt(g,YES)&&!(g.ask&&g.ask.ok))r.push('T.O. called');
+  if(has(f.objs)&&f.beat!=='Yes'&&gAt(g,'nums')&&!gAt(g,YES)&&!r.length)r.push('Open objection');
+  if(gTrend(g)<0&&!gAt(g,YES))r.push('Cooling off');return r}
 function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)=>(deskNeeds(b).length>0)-(deskNeeds(a).length>0)||gOrder(a)-gOrder(b)||a.at-b.at);
   const asks=L.filter(g=>g.ask&&!g.ask.ok);{const k=asks.map(g=>g.id+':'+g.ask.at);if(gSeenAsk&&k.some(x=>!gSeenAsk.includes(x)))ping('desk',[200,100,200]);gSeenAsk=k}
   const hot=L.filter(g=>heatBand(gHeatScore(g).s)==='hot').length,nd=L.filter(g=>deskNeeds(g).length).length,avg=L.length?Math.round(L.reduce((s,g)=>s+(t-g.at),0)/L.length/60000):0;
   const desk=(S.d[+($('sm')&&$('sm').value)||0]||S.d[0]||{n:'Desk'}).n;
   const h=`<div class="lothd"><span class="cap">On the lot</span><span class="lots"><b class="num">${L.length}</b> guests${hot?` · <b style="color:var(--bad)">${hot} hot</b>`:''}${asks.length?` · <b style="color:var(--yel)">${asks.length} called the desk</b>`:''}${nd?` · <b style="color:var(--bad)">${nd} need you</b>`:''}${L.length?` · avg ${avg} min`:''}</span></div>
   ${L.length?`<div class="tiles">${L.map(g=>{const tc=GTEMP[g.temp]||GTEMP.warm,a=g.ask,v=g.sk&&IMAP.get(g.sk),n=g.notes&&g.notes[g.notes.length-1],f=gF(g),hs=gHeatScore(g),b=heatBand(hs.s),tr=gTrend(g),w=gWaits(g),need=deskNeeds(g),sc=gScore(g),dk=g.dk;
-    return `<div class="tile t3 b-${b}${tr>0?' up':tr<0?' down':''}${need.length?' lift':''}${a&&!a.ok?' ask':''}${g.step===7?' yes':''}" data-k="t${g.id}" data-v="${g.step}|${b}|${tr}|${a?a.s+'-'+a.ok:''}|${n?n.t:''}|${dk?dk.at:''}|${need.join()}" style="--tc:${b==='hot'?'var(--bad)':b==='warm'?'var(--yel)':'var(--cash)'}">
+    const cur=gCur(g),yes=cur.kind===2;
+    return `<div class="tile t3 b-${b}${tr>0?' up':tr<0?' down':''}${need.length?' lift':''}${a&&!a.ok?' ask':''}${yes?' yes':''}" data-k="t${g.id}" data-v="${cur.id}|${b}|${tr}|${a?a.s+'-'+a.ok:''}|${n?n.t:''}|${dk?dk.at:''}|${need.join()}" style="--tc:${b==='hot'?'var(--bad)':b==='warm'?'var(--yel)':'var(--cash)'}">
       ${tr<0?'<i class="frost" aria-hidden="true"></i>':''}
       <div class="tt"><b>${g.src==='back'?'↺ ':''}${esc(gName(g))}</b><span class="num">${mins(t-g.at)}m</span></div>
       <div class="meta" style="font-size:12px">${esc(first(g.sp))} · ${g.src==='back'?'<b style="color:var(--yel)">BE-BACK</b>'+(GSRC1[f.bbf]?' · first came in as '+esc(GSRC1[f.bbf].toLowerCase()):''):esc(GSRC[g.src]||'')}${g.cfAt?' · 📱 answered on their phone':''}</div>
       ${need.length?`<div class="needs">${need.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
       <dl class="dk3"><dt>Here for</dt><dd>${esc(gReason(g)||'Not asked yet')}${f.saw?`<br><q>${esc(f.saw)}</q>`:''}</dd>
         <dt>Car</dt><dd>${v?esc(vname(v)):esc(f.ymm||'Not picked')}${f.pay?` · ${esc(f.pay==='Cash'?'Cash'+(f.total?' '+f.total:''):[f.mo?f.mo+'/mo':f.mor,f.down&&f.down+' down'].filter(Boolean).join(', ')||f.pay)}`:''}${f.hastrade==='Yes'?' · trade: '+esc(f.tymm||'yes'):''}</dd>
-        <dt>Doing</dt><dd>${w.length?w.map(x=>`<span class="${x.late?'late':''}">${esc(x.l)} ${mins(x.m)}m</span>`).join(' · '):esc(GSTEP[g.step][1])+` <span class="meta">${mins(t-(g.up||g.at))}m ago</span>`}</dd>
+        <dt>Doing</dt><dd>${w.length?w.map(x=>`<span class="${x.late?'late':''}">${esc(x.l)} ${mins(x.m)}m</span>`).join(' · '):esc(cur.l)+` <span class="meta">${mins(t-(g.up||g.at))}m ago</span>`}</dd>
         <dt>Saying</dt><dd>${has(f.objs)?esc(f.objs.join(', ')):''}${f.objx?`<q>${esc(f.objx)}</q>`:n?`<q>${esc(n.x)}</q>`:has(f.objs)?'':'<span class="meta">Nothing logged</span>'}</dd></dl>
       ${gSteps(g)}<div class="tl"><span class="hb3 b-${b}"><i style="width:${hs.s*10}%"></i>${b==='hot'?'Hot':b==='warm'?'Warm':'Cold'}${tr>0?' ↑':tr<0?' ↓':''}</span><span class="pill" title="Visit score">${sc}/${CHK.length}</span>${f.tg?`<span class="pill" title="Their own grade">Trade graded ${tgL(f.tg)}</span>`:''}${f.capp==='Yes'?'<span class="pill pok">Credit app ✓</span>':f.capp==='Sent'?'<span class="pill">Credit app started</span>':''}${f.who&&f.who!=='Just them'?`<span class="pill pw">${esc(f.who)}${f.whohere==='At home'?' · not here':''}</span>`:''}</div>
-      ${a&&!a.ok?(a.s===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(GSTEP[a.s][1])} · On my way</button>`):a&&a.ok&&!dk?`<span class="ok">${esc(first(a.by))} is on it</span>${g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:g.step===7?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
+      ${a&&!a.ok?(isYes(a.s)?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(stepL(a.s))} · On my way</button>`):a&&a.ok&&!dk?`<span class="ok">${esc(first(a.by))} is on it</span>${yes?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:yes?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
       ${a&&!a.ok?'':`<div class="dka">${[['way','On my way'],['nums','Send numbers'],['hold','Hold, I’m coming']].map(([k,l])=>`<button type="button" data-dka="${k}" data-g="${g.id}" class="${dk&&dk.a===k?'on':''}">${l}</button>`).join('')}</div>`}
       ${dk?`<span class="meta" style="font-size:12px">${esc(first(dk.by))}: ${esc({way:'on the way',nums:'send the numbers',hold:'hold, coming'}[dk.a])} · ${mins(t-dk.at)}m ago</span>`:''}
       <details class="why3"><summary>Why ${b}</summary><span class="meta">${esc(TEMPL3[g.temp]||'')} from ${esc(first(g.sp))}${hs.why.length?' · '+esc(hs.why.join(', ')):''}</span></details>
     </div>`}).join('')}</div>`:'<div class="meta" style="font-size:14px">Nobody on the lot yet. Guests show up here the moment a salesperson starts one.</div>'}`;
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
   el.querySelectorAll('[data-dka]').forEach(b=>b.onclick=()=>{const id=+b.dataset.g,a=b.dataset.dka;gupd(id,g=>{if(g.dk&&g.dk.a===a){g.dk=null;return}g.dk={a,by:desk,at:now()};if(g.ask&&!g.ask.ok)gAnswer(g,desk);addLog(`${desk} → ${short(gName(g))}: ${b.textContent}`)});ptoast('Sent to '+first((S.g[id]||{}).sp||'the salesperson')+'.')});
-  el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${GSTEP[g.ask.s][1]}`)}})});
+  el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${stepL(g.ask.s)}`)}})});
   el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>gAnswer(x,desk));
     gPending=g.id;$('cu').value=gName(g);dsrc=srcOf(g.src)||'';dbbf=gF(g).bbf||'';if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
     deskToast(`Sending <b>${esc(gName(g))}</b>. ${g.sk?'Pick cash or finance and send.':'Add the stock #, pick cash or finance and send.'}`);setTimeout(()=>{if(!g.sk)$('sk').focus()},MOT?450:0);$('f').scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});$('f').classList.remove('m-chg');void $('f').offsetWidth;$('f').classList.add('m-chg')});
@@ -176,7 +177,7 @@ function delivering(){const list=journey();put('dfs',floorStrip(list),'dstrip');
   const h=`<div class="lothd"><span class="cap">Delivery</span><span class="lots"><b class="num">${L.length}</b> deal done, not finished</span></div><div class="tiles">${L.map(e=>{const bad=holdUp(e),c=CAR.length-carLeft(e.d).length;
     return `<div class="tile" data-k="p${e.id}" data-v="${e.now}|${c}" style="--tc:${bad&&bad.sev===2?'var(--bad)':'var(--ok)'}"><div class="tt"><b>${esc(e.name)}</b><span class="num">${mins(t-e.since)}m</span></div>
       <div class="meta" style="font-size:12px">${esc(first(e.sp))}${e.sp2?' + '+esc(first(e.sp2)):''} · ${esc(e.d.vn||e.d.sk)} · ${DL[e.d.dl||'lot'].label}</div>
-      <div class="tl"><b>${esc(e.now)}</b>${e.by?`<span class="ok">${esc(first(e.by.by))} has it</span>`:''}<span class="pill ${c===6?'pok':''}">Car ${c}/6</span></div><button type="button" class="ghost" data-off="${e.id}" style="min-height:38px;font-size:13px">${e.d.dl==='home'?'Delivered':'Drove off'}</button></div>`}).join('')}</div>`;
+      <div class="tl"><b>${esc(e.now)}</b>${e.by?`<span class="ok">${esc(first(e.by.by))} has it</span>`:''}<span class="pill ${c===CAR.length?'pok':''}">Car ${c}/${CAR.length}</span></div><button type="button" class="ghost" data-off="${e.id}" style="min-height:38px;font-size:13px">${e.d.dl==='home'?'Delivered':'Drove off'}</button></div>`}).join('')}</div>`;
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
   el.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{if(twoTap(b,'Tap again to confirm'))act(()=>droveOff(+b.dataset.off,'Desk'))})}
 

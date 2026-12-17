@@ -9,6 +9,8 @@
  *   Deliveries  - one row per finished customer, added automatically, for reports
  *   Passwords   - one password per person and per screen. Type them in column B, or tick column C for a new one
  *   Guests      - one row per guest visit (fresh up, internet lead, phone up, be-back) once they go to finance or leave
+ *   Events      - one row for everything that happens: each step, desk call, wait, checklist item, signing, delivery.
+ *                 Only ever added to, and kept by id, so reports can be built from it even after a process changes
  *
  * Setup (once): see apps-script/SETUP.md.
  */
@@ -180,6 +182,7 @@ function save_(p, now) {
     const demo = p.s.demo || (prev && prev.demo);   // pretend customers never reach the reports
     if (!demo) try { logDeliveries_(p.s); } catch (e) { console.error(e); }
     if (!demo) try { logGuests_(prev, p.s); } catch (e) { console.error(e); }
+    if (!demo) try { logEvents_(prev, p.s, now); } catch (e) { console.error(e); }
     try { pwPeople_(prev, p.s); } catch (e) { console.error(e); }
     return out_({ status: 200, v: nv, now: now });
   } finally {
@@ -432,8 +435,32 @@ function logDeliveries_(s) {
 const GSRC = { fresh: 'Fresh up', internet: 'Internet lead', phone: 'Phone up', back: 'Be-back', walk: 'Fresh up', appt: 'Internet lead' };
 const srcText_ = (src, bbf) => src === 'back' ? 'Be-back' + (GSRC[bbf] ? ' (first came in as ' + GSRC[bbf].toLowerCase() + ')' : '') : (GSRC[src] || '');
 const GWHY = { car: 'A specific car', shop: 'Shopping around', trade: 'Trading in', pay: 'Payment / numbers', other: 'Something else' };
-const GSTEP = ['Greeted', 'Needs', 'Car picked', 'Test drive', 'Trade to appraisal', 'Numbers to desk', 'Manager T.O.', 'Said yes'];
-const GLEFT = { back: 'Coming back', look: 'Just looking', pay: 'Payment', credit: 'Credit', else: 'Bought elsewhere', other: 'Other' };
+const GLEFT = { back: 'Coming back', look: 'Just looking', pay: 'Payment', credit: 'Credit', else: 'Bought elsewhere', other: 'Other', fin: 'Left from finance' };
+
+/* ---------- the floor's processes, as the screens describe them ----------
+   The screens save the board with s.pl: every visit step, checklist item and visit-score point as [id, label, ...], in order
+   (docs/js/process.js). Everything is kept by id, so a renamed or moved item never mixes up the rows. */
+const plOf_ = s => { const p = (s && s.pl) || {}; return { s: p.s || [], c: p.c || [], v: p.v || [] }; };
+const plLabel_ = (list, id) => { const r = list.find(x => x[0] === id); return r ? r[1] : String(id || ''); };
+// Boards saved before ids kept steps and checklist items by position. Only for reading those.
+const OLD_STEPS_ = ['greet', 'needs', 'pick', 'drive', 'trade', 'nums', 'to', 'yes'];
+const OLD_CK_ = ['detail', 'gas', 'keys', 'tag', 'mats', 'walk', 'binder', 'dl', 'trade', 'tkeys', 'pair', 'tour', 'photo', 'svc', 'last'];
+const isNum_ = k => /^\d+$/.test(String(k));
+const stepId_ = k => isNum_(k) ? OLD_STEPS_[+k] || '' : String(k || '');
+/* when the guest reached each step, by id */
+function tsOf_(g) { const ts = (g && g.ts) || {}, o = {}; Object.keys(ts).forEach(k => { const id = stepId_(k); if (id && ts[k]) o[id] = ts[k]; }); return o; }
+/* checklist: {done: {id: true}, own: {id: owner}} */
+function ckOf_(d) {
+  const done = {}, own = {};
+  if (!d) return { done, own };
+  if (typeof d.cd === 'string') OLD_CK_.forEach((id, i) => { if (d.cd[i] === '1') done[id] = true; });
+  if (typeof d.co === 'string') OLD_CK_.forEach((id, i) => { if (d.co[i]) own[id] = d.co[i]; });
+  Object.keys(d.ck || {}).forEach(id => { if (d.ck[id]) done[id] = true; });
+  Object.keys(d.ko || {}).forEach(id => { own[id] = d.ko[id]; });
+  return { done, own };
+}
+/* the furthest step reached, by the order the screens use */
+function furthest_(g, pl) { const ts = tsOf_(g); let l = ''; pl.s.forEach(r => { if (ts[r[0]]) l = r[1]; }); return l; }
 
 // A guest is logged once: when they go to finance or leave, or if they drop off the board (new day) still on the lot.
 /* everything the guest sheet collected, one column each (names only: no phone or email is ever on the sheet) */
@@ -442,23 +469,23 @@ const AMMO_HEAD = ['Reason', 'What they saw', 'Heard about us', 'Car in mind', '
   'Target payment', 'Down', 'Cash budget', 'Credit (their words)', 'Credit app', 'Decision-maker', 'Decision-maker was', 'Buys today',
   'What would stop them', 'Objections', 'Their words', 'How it was handled', 'Did it land', 'Visit score', 'Missed', 'Follow up by',
   'Appointment', 'Desk wait minutes', 'Trade grade (customer)', 'Answered on their phone', 'Who they dealt with before'];
-const VCHK = ['Name', 'Reason', 'Needs', 'Car', 'Test drive', 'Trade asked', 'Budget', 'Commitment', 'Decision-maker', 'Next step', 'Logged'];
-function ammo_(g) {
-  const f = g.f || {}, j = v => Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v)), ts = g.ts || {};
-  const done = [!!g.fn, !!((f.here || []).length || (f.bbwhy || []).length), !!(f.use || (f.must || []).length), !!(g.sk || f.ymm),
-    !!ts[3], !!f.hastrade, !!(f.mo || f.mor || f.pay === 'Cash'), !!f.today, !!f.who,
-    g.st === 'fin' || !!ts[7] || !!(f.appt || f.fu), !!f.dc];
+function ammo_(g, pl) {
+  const f = g.f || {}, j = v => Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v)), ts = tsOf_(g);
+  // the visit score: the screens save which points the visit covered (g.vs), so the rules live in one place
+  const vs = Array.isArray(g.vs) ? g.vs : null;
+  const score = vs && pl.v.length ? vs.filter(id => pl.v.some(r => r[0] === id)).length + '/' + pl.v.length : '';
+  const missed = vs ? pl.v.filter(r => vs.indexOf(r[0]) < 0).map(r => r[1]).join(', ') : '';
   return [j(g.src === 'back' ? f.bbwhy : f.here), j(f.saw), j(f.heard) + (f.heardx ? ' (' + f.heardx + ')' : ''), j(f.ymm), j(f.use), j(f.must), j(f.tf),
-    (f.shown || []).map(x => x.x + (x.r ? ' (' + x.r + ')' : '')).join('; '), ts[3] ? 'Yes' : 'No',
+    (f.shown || []).map(x => x.x + (x.r ? ' (' + x.r + ')' : '')).join('; '), ts.drive ? 'Yes' : 'No',
     f.hastrade === 'Yes' ? (f.tymm || 'Yes') : j(f.hastrade), j(f.tmi), j(f.cond), [f.owe, f.oweamt].filter(Boolean).join(' '), j(f.tpay), j(f.twant),
     j(f.pay), j(f.mor), j(f.mo), j(f.down), j(f.total), j(f.credit), j(f.capp), j(f.who), j(f.whohere), j(f.today), j(f.stop),
-    j(f.objs), j(f.objx), j(f.handled), j(f.beat), done.filter(Boolean).length + '/' + done.length,
-    VCHK.filter((_, k) => !done[k]).join(', '), j(f.fu), j(f.appt), g.rn ? Math.round((g.rw || 0) / g.rn / 60000) : '',
+    j(f.objs), j(f.objx), j(f.handled), j(f.beat), score,
+    missed, j(f.fu), j(f.appt), g.rn ? Math.round((g.rw || 0) / g.rn / 60000) : '',
     f.tg ? ['ext', 'int', 'tires'].filter(k => f.tg[k]).map(k => k + ' ' + f.tg[k] + '/5').concat(['lights', 'acc', 'smoke', 'keys'].filter(k => f.tg[k]).map(k => k + ': ' + f.tg[k])).join(', ') + (f.tg.note ? ' · ' + f.tg.note : '') : '',
     g.cfAt ? 'Yes' : '', j(f.prev)];
 }
 function logGuests_(prev, s) {
-  const now = (s && s.g) || {}, before = (prev && prev.g) || {};
+  const now = (s && s.g) || {}, before = (prev && prev.g) || {}, pl = plOf_(s && s.pl ? s : prev);
   let seen = [];
   try { seen = JSON.parse(props_().getProperty('gLogged') || '[]'); } catch (e) {}
   const set = new Set(seen), rows = [];
@@ -468,8 +495,8 @@ function logGuests_(prev, s) {
     set.add(k); seen.push(k);
     const end = g.end || g.up || Date.now();
     rows.push([day, new Date(g.at), ((g.fn || '') + ' ' + (g.ln || '')).trim(), g.sp || '', srcText_(g.src, (g.f || {}).bbf), GWHY[g.why] || '',
-      g.sk || '', g.temp || '', GSTEP[g.step] || '', result, g.st === 'gone' ? (GLEFT[g.left] || '') : '',
-      Math.round((end - g.at) / 60000), g.calls || 0, (g.notes || []).map(n => n.x).join(' / ')].concat(ammo_(g)));
+      g.sk || '', g.temp || '', furthest_(g, pl), result, g.st === 'gone' ? (GLEFT[g.left] || '') : '',
+      Math.round((end - g.at) / 60000), g.calls || 0, (g.notes || []).map(n => n.x).join(' / ')].concat(ammo_(g, pl)));
   };
   Object.values(now).forEach(g => { if (g.st !== 'lot') add(g, s.day || '', g.st === 'fin' ? 'Sent to finance' : 'Left'); });
   Object.values(before).forEach(g => { if (!now[g.id]) add(g, (prev && prev.day) || '', g.st === 'fin' ? 'Sent to finance' : g.st === 'gone' ? 'Left' : 'Still on the lot at day end'); });
@@ -482,6 +509,85 @@ function logGuests_(prev, s) {
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   const keep = [s.day || '', (prev && prev.day) || ''];
   props_().setProperty('gLogged', JSON.stringify(seen.filter(k => keep.some(d => d && k.startsWith(d + ':'))).slice(-250)));
+}
+
+/* ---------- events log: one row for everything that happens on the floor ----------
+   Each save is compared with the board before it, and every change becomes a row: a step reached, a desk call and its answer,
+   a wait ended, a deal sent, called in, signed, done or lost, each checklist item ticked, the car pulled up, the drive-off.
+   Rows are only ever added. Each keeps the item's id and its label at that moment, so reports stay right after a process changes. */
+const EV_HEAD = ['Time', 'Day', 'Event', 'Item', 'Item ID', 'Guest #', 'Deal #', 'Customer', 'Salesperson', 'Finance manager', 'Detail'];
+function logEvents_(prev, s, now) {
+  if (!s || !prev) return;           // the very first save has nothing to compare with
+  const P = prev, pl = plOf_(s.pl ? s : prev), day = s.day || '', sameDay = (P.day || '') === day, rows = [];
+  const ev = (at, kind, item, id, gid, did, cu, sp, mgr, det) =>
+    rows.push([new Date(at || now), day, kind, item || '', id || '', gid || '', did || '', cu || '', sp || '', mgr || '', det == null ? '' : String(det)]);
+  const nm = g => ((g.fn || '') + ' ' + (g.ln || '')).trim();
+  const sps = d => [d.sp, d.sp2].filter(Boolean).join(' + ');
+  const mgrOf = (st, id) => { const m = (st.m || []).find(x => (x.line || []).indexOf(+id) >= 0); return m ? m.n : ''; };
+  const ownName = (d, o) => o === 'a' ? (d.sp || '') : o === 'b' ? (d.sp2 || '') : o === 'p' ? 'Porter' : '';
+
+  /* guests on the lot */
+  const pg = P.g || {};
+  Object.keys(s.g || {}).forEach(k => {
+    const g = s.g[k], o = pg[k], name = nm(g), ts = tsOf_(g), ots = o ? tsOf_(o) : {}, tx = g.tx || {}, otx = (o && o.tx) || {};
+    if (!o) ev(g.at, 'Guest started', srcText_(g.src, (g.f || {}).bbf), g.src || '', g.id, '', name, g.sp);
+    pl.s.forEach(r => {
+      const id = r[0];
+      if (ts[id] && !ots[id]) ev(ts[id], 'Step', r[1], id, g.id, '', name, g.sp);
+      else if (!ts[id] && ots[id] && o && g.st === 'lot') ev(now, 'Step undone', r[1], id, g.id, '', name, g.sp);
+      if (r[2] && tx[r[2]] && !otx[r[2]]) ev(tx[r[2]], 'Wait ended', r[3] || r[2], r[2], g.id, '', name, g.sp, '', Math.round((tx[r[2]] - (ts[id] || tx[r[2]])) / 60000) + ' min');
+    });
+    const a = g.ask, oa = o && o.ask;
+    if (a && (!oa || oa.at !== a.at)) ev(a.at, 'Called the desk', plLabel_(pl.s, stepId_(a.s)), stepId_(a.s), g.id, '', name, g.sp);
+    if (a && a.ok && (!oa || oa.at !== a.at || !oa.ok)) ev(now, 'Desk answered', plLabel_(pl.s, stepId_(a.s)), stepId_(a.s), g.id, '', name, g.sp, '', (a.by || '') + ' · ' + Math.round((now - a.at) / 60000) + ' min');
+    if (o && o.st === 'lot' && g.st === 'fin') ev(g.end || now, 'Guest to finance', '', '', g.id, '', name, g.sp);
+    if (o && o.st !== 'gone' && g.st === 'gone') ev(g.end || now, 'Guest left', GLEFT[g.left] || g.left || '', g.left || '', g.id, '', name, g.sp);
+  });
+
+  /* deals: in finance (s.deals) and delivering (s.post) */
+  const pd = P.deals || {}, pp = P.post || {}, nd = s.deals || {}, np = s.post || {};
+  Object.keys(nd).forEach(id => {
+    const d = nd[id], o = pd[id], mg = mgrOf(s, id);
+    if (!o && !pp[id]) ev(d.at, 'Sent to finance', d.t === 'cash' ? 'Cash' : 'Finance', d.t || '', d.gid || '', id, d.cu, sps(d), mg, (d.sm ? 'desk ' + d.sm : '') + (d.over ? ' · requested' : ''));
+    if (o && o.t !== d.t) ev(now, 'Switched type', d.t === 'cash' ? 'Cash' : 'Finance', d.t || '', d.gid || '', id, d.cu, sps(d), mg);
+    if (o && mgrOf(P, id) && mg && mgrOf(P, id) !== mg) ev(now, 'Moved', mg, '', d.gid || '', id, d.cu, sps(d), mg, 'from ' + mgrOf(P, id));
+    if (d.startAt && (!o || o.startAt !== d.startAt)) ev(d.startAt, 'In with finance', mg, '', d.gid || '', id, d.cu, sps(d), mg);
+    if (d.sg && (!o || o.sg !== d.sg)) ev(d.sg, 'Signed', mg, '', d.gid || '', id, d.cu, sps(d), mg);
+  });
+  Object.keys(pd).forEach(id => {
+    if (nd[id]) return;
+    const d = pd[id], mg = mgrOf(P, id);
+    if (np[id]) ev(np[id].at, 'Deal done', np[id].mg || mg, '', d.gid || '', id, d.cu, sps(d), np[id].mg || mg);
+    else if ((s.td || []).some(x => String(x.id) === String(id) && x.o === 'l')) ev(now, 'Left finance', mg, '', d.gid || '', id, d.cu, sps(d), mg);
+    else if (sameDay) ev(now, 'Taken off the board', mg, '', d.gid || '', id, d.cu, sps(d), mg, 'undo or removed by the desk');
+  });
+  /* the checklist: compare each deal with how it was, wherever it was (finance or delivering) */
+  const ckBefore = id => pd[id] || pp[id];
+  [nd, np].forEach(list => Object.keys(list).forEach(id => {
+    const d = list[id], ob = ckBefore(id);
+    if (!ob) return;
+    const a = ckOf_(d), b = ckOf_(ob), mg = list === nd ? mgrOf(s, id) : (d.mg || '');
+    pl.c.forEach(r => {
+      const c = r[0];
+      if (a.done[c] && !b.done[c]) ev(now, 'Checklist', r[1], c, d.gid || '', id, d.cu, sps(d), mg, ownName(d, a.own[c]));
+      else if (!a.done[c] && b.done[c]) ev(now, 'Checklist undone', r[1], c, d.gid || '', id, d.cu, sps(d), mg);
+      if (a.own[c] === 'x' && b.own[c] !== 'x') ev(now, 'Checklist not needed', r[1], c, d.gid || '', id, d.cu, sps(d), mg);
+    });
+  }));
+  /* delivering: the car pulled up, then the drive-off */
+  const pk = x => x.pid + '|' + x.sp + '|' + x.at, okBefore = {};
+  (P.pull || []).forEach(x => { okBefore[pk(x)] = !!x.ok; });
+  (s.pull || []).forEach(x => { if (x.ok && !okBefore[pk(x)]) { const d = np[x.pid] || {}; ev(now, x.dl === 'home' ? 'Home delivery picked up' : x.dl === 'express' ? 'Car being staged' : 'Car pulled up', x.dl || 'lot', x.dl || 'lot', d.gid || '', x.pid, d.cu || x.cu, x.sp, x.mgr, x.by || ''); } });
+  Object.keys(pp).forEach(id => {
+    if (np[id] || !sameDay || now - (pp[id].at || 0) > 6 * 3600000 - 60000) return;   // gone at day end or after 6 hours is a clean-up, not a drive-off
+    const d = pp[id]; ev(now, d.dl === 'home' ? 'Home delivery done' : 'Drove off', d.dl || 'lot', d.dl || 'lot', d.gid || '', id, d.cu, sps(d), d.mg || '');
+  });
+
+  if (!rows.length) return;
+  rows.sort((a, b) => a[0] - b[0]);
+  const sh = sheet_('Events');
+  if (!sh.getLastRow()) { sh.appendRow(EV_HEAD); sh.setFrozenRows(1); }
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, EV_HEAD.length).setValues(rows);
 }
 
 /* ---------- inventory ---------- */

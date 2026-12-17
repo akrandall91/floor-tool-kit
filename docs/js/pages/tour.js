@@ -24,7 +24,7 @@ const SCR={
 /* ---------- the story ---------- */
 const QUICK='Saw the RAV4 on Facebook, trading a 2016 Civic 98k miles owes 6k, wants around $420/mo, wife decides too, warm';
 const G=()=>S.g[T.X.G];
-const stampStep=(g,k)=>{if(!g.ts)g.ts={};if(!g.ts[k])g.ts[k]=now();if(k>g.step)g.step=k;const kind=GSTEP[k][2];if(kind){g.ask={s:k,at:now(),ok:0,by:''};g.calls=(g.calls||0)+1;addLog(`${first(g.sp)} ${kind===2?'has '+short(gName(g))+' ready for finance':'called the desk: '+GSTEP[k][1]+' with '+short(gName(g))}`)}g.up=now();gHeat(g)};
+const stampStep=(g,k)=>{if(!g.ts)g.ts={};if(!g.ts[k])g.ts[k]=now();const kind=VSTEP[k].kind;if(kind){g.ask={s:k,at:now(),ok:0,by:''};g.calls=(g.calls||0)+1;addLog(`${first(g.sp)} ${kind===2?'has '+short(gName(g))+' ready for finance':'called the desk: '+VSTEP[k].l+' with '+short(gName(g))}`)}g.up=now();gHeat(g);g.vs=gVs(g)};
 const setF=(g,o)=>{if(!g.f)g.f={};Object.assign(g.f,o);g.up=now();gHeat(g)};
 const STEPS=[
  {ch:'Hello',t:'One customer, start to finish',scr:'tv',
@@ -49,7 +49,7 @@ const STEPS=[
  {ch:'Hello',t:'Every answer is a tap',scr:'tablet',
   d:'Why she’s here, what she saw, who drives it, must-haves and when she’s buying. Each one is a tap, and each answer feeds the desk, the coach and the reports.',
   y:'This is the ammo. Managers can help on numbers because they know what she wants before they walk over. And every answer is saved for learning later.',
-  m:[S0=>{setF(G(),{saw:'The RAV4 on Facebook Marketplace',use:'Her commute and two kids',must:['AWD / 4x4','CarPlay / tech'],tf:'This week'});const g=G();g.ts[1]=now();g.step=Math.max(g.step,1)}],
+  m:[S0=>{setF(G(),{saw:'The RAV4 on Facebook Marketplace',use:'Her commute and two kids',must:['AWD / 4x4','CarPlay / tech'],tf:'This week'});const g=G();g.ts.needs=now()}],
   async play(c){await c.show('tablet');c.fx(`gOpenSec.add('why');gOpenSec.add('car');$('gbody').dataset.h='';render()`);await wait(500);
     await c.spot('[data-sec="why"] .tip2','Say this: talk tracks right inside each section',2600);
     await c.tap('[data-fld="saw"]','What did she see?');await c.type('[data-fld="saw"]','The RAV4 on Facebook Marketplace',22,true);
@@ -76,19 +76,19 @@ const STEPS=[
  {ch:'The desk',t:'Test drive',scr:'tablet',
   d:'The visit is a road. Each tap moves the car one stop. During the test drive a live timer runs, and the desk sees it too.',
   y:'Guests who drive buy far more often, so the coach pushes for the drive. Timing every stop shows where visits really stall.',
-  m:[S0=>{stampStep(G(),2)},S0=>{stampStep(G(),3)},S0=>{shiftPast(14*60000)},S0=>{const g=G();g.tx.tdBack=now();g.up=now();gHeat(g)}],
-  async play(c){await c.show('tablet');await c.tap('.gnext [data-step="2"]','Car picked');c.commit();await wait(900);
-    await c.tap('.gnext [data-step="3"]','Test drive · now');c.commit();await wait(900);await c.spot('.road3d','The car moves down the road',2400);
+  m:[S0=>{stampStep(G(),'pick')},S0=>{stampStep(G(),'drive')},S0=>{shiftPast(14*60000)},S0=>{const g=G();g.tx.tdBack=now();g.up=now();gHeat(g)}],
+  async play(c){await c.show('tablet');await c.tap('.gnext [data-step="pick"]','Car picked');c.commit();await wait(900);
+    await c.tap('.gnext [data-step="drive"]','Test drive · now');c.commit();await wait(900);await c.spot('.road3d','The car moves down the road',2400);
     await c.later(14,'Maria is out on the drive');c.commit();await wait(900);await c.spot('.wbtn','Live timer: 14 minutes on the drive',2600);
     await c.tap('.wbtn','Back from the drive');c.commit();await wait(800)}},
  {ch:'The desk',t:'The trade walk calls the desk',scr:'tablet',
   d:()=>`${T.X.SP} logs her trade, then taps Trade to appraisal. That one tap calls the desk, so ${first(T.X.SP)} can stay with Maria instead of walking to the tower.`,
   y:'Keeping the salesperson with the customer is the whole point. The desk answers from their screen and the tablet shows who’s coming.',
-  m:[S0=>{setF(G(),{hastrade:'Yes',tymm:'2016 Honda Civic',tmi:'98,000',cond:'Good',owe:'Still owe',oweamt:'$6,000',twant:'$9,000'})},S0=>{stampStep(G(),4)},
+  m:[S0=>{setF(G(),{hastrade:'Yes',tymm:'2016 Honda Civic',tmi:'98,000',cond:'Good',owe:'Still owe',oweamt:'$6,000',twant:'$9,000'})},S0=>{stampStep(G(),'trade')},
      S0=>{const g=G();gAnswer(g,T.X.DM);addLog(`${T.X.DM} heading to Maria L. · Trade to appraisal`)},S0=>{shiftPast(9*60000)},S0=>{const g=G();g.tx.apBack=now();g.up=now();gHeat(g)}],
   async play(c){await c.show('tablet');c.fx(`gOpenSec.add('trade');$('gbody').dataset.h='';render()`);await wait(500);
     await c.spot('[data-sec="trade"]','Trade: what it is, what she owes, and what she thinks it’s worth',2600);c.commit();await wait(600);
-    await c.tap('.gnext [data-step="4"]','Trade to appraisal · calls the desk');c.commit();await wait(900);await c.spot('.gban','The desk has been called',2200);
+    await c.tap('.gnext [data-step="trade"]','Trade to appraisal · calls the desk');c.commit();await wait(900);await c.spot('.gban','The desk has been called',2200);
     await c.show('desk');await c.spot(`[data-k="t${T.X.G}"]`,'The card pulses on the desk',2000);await c.tap(`[data-k="t${T.X.G}"] .gack`,'On my way');c.commit();await wait(900);
     await c.show('tablet');await c.spot('.gban','The tablet shows who’s coming',2600);
     await c.later(9,'The appraisal comes back');c.commit();await c.tap('.wbtn','Appraisal back');c.commit();await wait(700)}},
@@ -103,16 +103,16 @@ const STEPS=[
  {ch:'The desk',t:'Numbers to the desk',scr:'tablet',
   d:()=>`${first(T.X.SP)} taps Numbers to desk. The desk is called again, and a timer runs until the first pencil comes back. Over 10 minutes, it turns red and the coach says to check in.`,
   y:'Desk waits are where customers walk. Now they’re timed, visible and coached, and the GM view shows the average for the day.',
-  m:[S0=>{stampStep(G(),5)},S0=>{const g=G();gAnswer(g,T.X.DM);g.dk={a:'nums',by:T.X.DM,at:now()};addLog(`${T.X.DM} → Maria L.: Send numbers`)},S0=>{shiftPast(7*60000)},S0=>{const g=G();g.tx.pencil=now();g.dk=null;g.up=now();gHeat(g)}],
-  async play(c){await c.show('tablet');await c.tap('.gnext [data-step="5"]','Numbers to desk · calls the desk');c.commit();await wait(800);
+  m:[S0=>{stampStep(G(),'nums')},S0=>{const g=G();gAnswer(g,T.X.DM);g.dk={a:'nums',by:T.X.DM,at:now()};addLog(`${T.X.DM} → Maria L.: Send numbers`)},S0=>{shiftPast(7*60000)},S0=>{const g=G();g.tx.pencil=now();g.dk=null;g.up=now();gHeat(g)}],
+  async play(c){await c.show('tablet');await c.tap('.gnext [data-step="nums"]','Numbers to desk · calls the desk');c.commit();await wait(800);
     await c.show('desk');await c.tap(`[data-k="t${T.X.G}"] .gack`,'Desk answers');c.commit();await wait(900);
     await c.later(7,'The first pencil comes back');c.commit();await c.show('tablet');await c.spot('.wbtn','Waiting on numbers: 7 minutes',2200);await c.tap('.wbtn','Numbers back');c.commit();await wait(700)}},
  {ch:'Finance',t:'She says yes',scr:'tablet',
   d:()=>`${first(T.X.SP)} taps Said yes. On the desk, Maria’s card turns into a Send to finance button that fills in the form for ${T.X.DM}.`,
   y:'No re-typing between the lot and finance: name, salesperson and car carry over. The guest and the deal stay linked all the way to drive-off.',
-  m:[S0=>{stampStep(G(),7)},S0=>{const {SP,DM,DMT}=T.X,v=T.X.car,g=G();const d={gid:g.id,cu:'Maria Lopez',sm:DM,team:DMT,sp:SP,sp2:'',sk:v?v.sk:'DEMO1',v:v?vtxt(v):'2025 Toyota RAV4 LE · Gray',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'2025 Toyota RAV4',t:'finance',hide:false,dl:'lot',req:-1,id:S.seq++};
-    d.cd='0'.repeat(NCK);d.co=defOwners(d);T.X.D=d.id;const i=assign(d);T.X.FM=i<0?0:i;if(i>=0)guestSent(S.deals[d.id])}],
-  async play(c){await c.show('tablet');await c.tap('.gnext [data-step="7"]','Said yes');c.commit();await wait(900);
+  m:[S0=>{stampStep(G(),YES)},S0=>{const {SP,DM,DMT}=T.X,v=T.X.car,g=G();const d={gid:g.id,cu:'Maria Lopez',sm:DM,team:DMT,sp:SP,sp2:'',sk:v?v.sk:'DEMO1',v:v?vtxt(v):'2025 Toyota RAV4 LE · Gray',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'2025 Toyota RAV4',t:'finance',hide:false,dl:'lot',req:-1,id:S.seq++};
+    d.ck={};d.ko=defOwners(d);T.X.D=d.id;const i=assign(d);T.X.FM=i<0?0:i;if(i>=0)guestSent(S.deals[d.id])}],
+  async play(c){await c.show('tablet');await c.tap(`.gnext [data-step="${YES}"]`,'Said yes');c.commit();await wait(900);
     await c.show('desk');await c.tap(`[data-k="t${T.X.G}"] .gfin`,'Send to finance',true);await wait(500);
     await c.tap('#seg [data-t="finance"]','Finance deal',true);await c.spot('#goes','The rotation shows who gets it, before you send',3000);
     await c.tap('#f .go','Send to finance');c.commit();c.fx(`$('cu').value='';$('sk').value='';gPending=0;type='';document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed','false'));render()`);await wait(900);
@@ -143,8 +143,8 @@ const STEPS=[
  {ch:'Delivery',t:'The delivery checklist',scr:'sales',
   d:'Cleanup, gas, two keys, plates, insurance binder, pairing her phone. The salesperson (or a split partner, or the porter) checks each one off, and finance can see it from their office screen.',
   y:'No more “who gassed it?”. Nothing gets missed at delivery, which is the moment customers remember most.',
-  m:[0,1,2,3,4,5].map(k=>S0=>{const p=S.post[T.X.D];if(p){const g=ckGet(p);p.cd=setCh(g.cd,k,'1');p.co=g.co}}).concat([S0=>{S.pull.forEach(x=>{if(x.pid===T.X.D){x.ok=1;x.by=x.by||T.X.SP}})}]),
-  async play(c){await c.show('sales');for(let k=0;k<6;k++){await c.tap(`[data-t="${k}"]`,CK[k][1]);c.commit();await wait(350)}
+  m:CAR.map(k=>S0=>{const p=S.post[T.X.D];if(p){const g=ckGet(p);g.cd[k]=1;ckPut(p,g)}}).concat([S0=>{S.pull.forEach(x=>{if(x.pid===T.X.D){x.ok=1;x.by=x.by||T.X.SP}})}]),
+  async play(c){await c.show('sales');for(const k of CAR){await c.tap(`[data-t="${k}"]`,CKI[k].l);c.commit();await wait(350)}
     c.commit();await wait(600);await c.spot('.ctabs, main','The car is ready',2000)}},
  {ch:'Delivery',t:'Her moment on the TV',scr:'tv',
   d:'The lobby TV celebrates Maria and her new car, then shows the store’s Google review QR code.',
@@ -202,8 +202,8 @@ function shiftPast(ms){
 function seedLearning(){const mk=S.mon||dayKey(now()).slice(0,7),{SP}=T.X;
   S.sp.forEach((x,k)=>{const h=n=>hsh(k*31+n)/997,v=8+Math.floor(h(1)*18),me=x.n===SP,m=lrBlank();m.v=v;
     const base=[.98,.9,.72,.85,.62,.78,.7,.6,.66,.8,.55];
-    m.ck=base.map((b,j)=>Math.round(v*Math.max(.15,Math.min(1,b+(h(j+5)-.5)*.35+(me?[0,0,-.32,0,.25,0,0,0,-.3,0,0][j]:0)))));
-    m.sc=m.ck.reduce((a,c)=>a+c,0);m.fin=Math.round(v*(.32+h(30)*.25));m.sold=Math.round(m.fin*.78);m.pf=Math.floor(h(31)*3);m.lot=v*(70+Math.floor(h(32)*40));m.dn=v;m.dw=v*(5+h(33)*8)*60000;
+    m.ck={};CHK.forEach((c,j)=>m.ck[c.id]=Math.round(v*Math.max(.15,Math.min(1,base[j]+(h(j+5)-.5)*.35+(me?[0,0,-.32,0,.25,0,0,0,-.3,0,0][j]:0)))));
+    m.sc=Object.values(m.ck).reduce((a,c)=>a+c,0);m.fin=Math.round(v*(.32+h(30)*.25));m.sold=Math.round(m.fin*.78);m.pf=Math.floor(h(31)*3);m.lot=v*(70+Math.floor(h(32)*40));m.dn=v;m.dw=v*(5+h(33)*8)*60000;
     const dy=Math.round(v*(me?.8:.6)),dyf=Math.round(dy*.6);m.dr={y:[dy,dyf],n:[v-dy,Math.max(0,m.fin-dyf)]};
     m.src={walk:[Math.round(v*.6),Math.round(m.fin*.55)],back:[Math.round(v*.2),Math.round(m.fin*.35)],phone:[v-Math.round(v*.6)-Math.round(v*.2),Math.max(0,m.fin-Math.round(m.fin*.55)-Math.round(m.fin*.35))]};
     m.ob={'Payment':[4,2],'Trade value':[3,me?0:2],'Need to think':[3,1]};m.tp={hot:[Math.round(v*.3),Math.round(v*.3*.7)],warm:[Math.round(v*.5),Math.round(v*.5*.35)],cold:[v-Math.round(v*.3)-Math.round(v*.5),0]};

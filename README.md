@@ -77,6 +77,7 @@ Open **Demo** (`demo.html`, behind the manager password). Both modes run on a pr
 ## Making changes
 
 - **Where things are:** each screen has its own page in `docs/` and its own script in `docs/js/pages/`. `docs/js/core.js` holds saving, live updates and start-up; `docs/js/deals.js` holds the rotation and checklist rules; `docs/css/app.css` is the look of every page.
+- **The processes:** the visit steps, the visit score and the delivery checklist are defined once, in `docs/js/process.js`. Every item has a permanent id, and guests, deals, monthly numbers and the Sheet's Events tab are all saved by id, never by position. To change a label or the order, edit that file. Never change or reuse an id that has shipped. Add new items with new ids.
 - **Screens:** open `docs/index.html` on your computer. Without a setup link it runs in practice mode, which stays in that browser and never touches the real board. Once a change is on `main`, GitHub Pages publishes it and connected screens reload by themselves when nobody is typing.
 - **Back end:** paste the new `Code.gs` into Apps Script, then use **Deploy > Manage deployments > Edit > New version**. The address stays the same, so no screen needs a new link.
 - **Inventory:** load a CSV export or pull from the dealer website in **Admin > Inventory**.

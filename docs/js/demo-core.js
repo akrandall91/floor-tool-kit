@@ -6,7 +6,6 @@ const DLN=['Gonzalez','Thompson','Brooks','Lopez','Hill','Park','Reed','Carter',
 const DCARS=[['2022','Chevrolet','Tahoe','Black'],['2021','Ford','F-150','Blue'],['2019','Toyota','RAV4','Gray'],['2024','Kia','Telluride','White'],['2022','Honda','CR-V','Red'],['2020','Jeep','Wrangler','Green'],['2023','Toyota','Camry','Silver'],['2021','Nissan','Rogue','Black'],['2020','Toyota','Tacoma','White'],['2022','Hyundai','Palisade','Blue'],['2019','BMW','X5','Black'],['2023','Ford','Bronco Sport','Orange']];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const hsh=n=>{n=(n*2654435761)>>>0;return n%997};
-const DEMO_ORDER=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
 function demoStart(spd){
   if(demoOn())return;
   const real=JSON.parse(JSON.stringify(S));delete real.demo;delete real.real;
@@ -22,7 +21,7 @@ function demoStart(spd){
 function demoStop(){if(!demoOn())return;const r=S.real||(()=>{try{return JSON.parse(localStorage.getItem('impex-real-backup'))}catch(e){return null}})();if(!r)return;S=migrate(r);delete S.demo;delete S.real}
 /* pretend guests walk the lot, call the desk, and go to finance or leave */
 function demoGuest(t){const id=S.gseq++,src=rnd(['fresh','fresh','fresh','internet','internet','phone','back']),c=INV.length?rnd(INV):null;
-  S.g[id]={id,fn:rnd(DFN),ln:rnd(DLN),sp:rnd(S.sp).n,src,why:rnd(Object.keys(GWHY)),sk:c?c.sk:'',temp:rnd(['cold','warm','warm','hot']),notes:[],step:0,ts:{0:t},tx:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0,f:demoAnswers(src)};gHeat(S.g[id])}
+  S.g[id]={id,fn:rnd(DFN),ln:rnd(DLN),sp:rnd(S.sp).n,src,why:rnd(Object.keys(GWHY)),sk:c?c.sk:'',temp:rnd(['cold','warm','warm','hot']),notes:[],ts:{[VSTEPS[0].id]:t},tx:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0,f:demoAnswers(src)};gHeat(S.g[id]);S.g[id].vs=gVs(S.g[id])}
 /* pretend answers, so Showtime cards look like a real floor */
 function demoAnswers(src){const f={},m=Math.random;
   if(src==='back')f.bbf=rnd(['fresh','internet','phone']);
@@ -33,22 +32,22 @@ function demoAnswers(src){const f={},m=Math.random;
   f.pay=m()<.75?'Finance':'Cash';if(f.pay==='Finance')f.mor=rnd(['$300–400','$400–500','$500–600']);f.who=rnd(['Just them','Just them','Spouse / partner','Parent']);if(m()<.6)f.today=rnd(['Yes','Maybe','No']);
   if(m()<.45){f.objs=[rnd(['Payment','Trade value','Need to think','Shop around','Price'])];f.objx=rnd(['“Can it get under 450?”','“Carvana offered me more.”','“I want to sleep on it.”','“The other lot had it cheaper.”'])}
   return f}
-function demoLot(t,sec){gLot().forEach(g=>{const h=hsh(g.id+3),step=Math.min(7,Math.floor((t-g.at)/sec(6+h%6)));
+function demoLot(t,sec){gLot().forEach(g=>{const h=hsh(g.id+3),want=Math.min(VSTEPS.length-1,Math.floor((t-g.at)/sec(6+h%6))),k=gK(g),cur=VSTEPS[k];
   if(g.ask&&!g.ask.ok&&t-g.ask.at>sec(5+h%5))gAnswer(g,rnd(S.d).n);
-  if(step>g.step){g.step++;g.ts[g.step]=g.up=t;if(GSTEP[g.step][2]){g.ask={s:g.step,at:t,ok:0,by:''};g.calls++}}
-  else if(g.step>=4&&h%4===0&&t-g.up>sec(5)){g.st='gone';g.left=rnd(['back','look','pay','credit']);g.ask=null;g.end=g.up=t;gLearn(g);addLog(`${short(gName(g))} left · ${GLEFT[g.left]} · ${first(g.sp)}`)}
-  else if(g.step===7&&t-g.ts[7]>sec(8))demoArrive(t,g)})}
+  if(want>k){const s=VSTEPS[k+1];g.ts[s.id]=g.up=t;if(s.kind){g.ask={s:s.id,at:t,ok:0,by:''};g.calls++}g.vs=gVs(g)}
+  else if(k>=VSTEP.trade.k&&h%4===0&&t-g.up>sec(5)){g.st='gone';g.left=rnd(['back','look','pay','credit']);g.ask=null;g.end=g.up=t;gLearn(g);addLog(`${short(gName(g))} left · ${GLEFT[g.left]} · ${first(g.sp)}`)}
+  else if(cur.kind===2&&t-gAt(g,cur.id)>sec(8))demoArrive(t,g)})}
 function demoArrive(t,g){
   const v=INV.length?rnd(INV):null,c=v?null:rnd(DCARS),spA=rnd(S.sp).n,split=Math.random()<.22,spB=split?rnd(S.sp.filter(x=>x.n!==spA)).n:'';const dm=rnd(S.d);
   const d={cu:rnd(DFN)+' '+rnd(DLN),sm:dm.n,team:dm.t,sp:spA,sp2:spB,sk:v?v.sk:'D'+(1000+S.seq),v:v?vtxt(v):c.join(' ').replace(/ (\w+)$/,' · $1'),vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):c.slice(0,3).join(' '),
     t:Math.random()<.58?'finance':'cash',hide:Math.random()<.05,dl:(r=>r<.6?'lot':r<.85?'express':'home')(Math.random()),req:-1,id:S.seq++};
   if(g){d.gid=g.id;d.cu=gName(g);d.sp=g.sp;if(d.sp2===d.sp)d.sp2=''}
-  d.cd='0'.repeat(NCK);d.co=defOwners(d);if(assign(d)<0)S.seq--;else guestSent(d);
+  d.ck={};d.ko=defOwners(d);if(assign(d)<0)S.seq--;else guestSent(d);
 }
 function demoPrep(d,t,sec,cap,start){ // the salesperson (or partners) work down the checklist while the customer is with finance
-  const g=ckGet(d),noTrade=hsh(d.id||1)%5<3;let n=Math.min(cap,Math.floor((t-start)/sec(6+hsh((d.id||1)+3)%4)));let cd=g.cd,co=g.co;
-  for(const k of DEMO_ORDER){if(n<=0)break;if(isOn({cd,co},k))continue;if((k===8||k===9)&&noTrade){co=setCh(co,k,'x');continue}cd=setCh(cd,k,'1');if(co[k]==='-')co=setCh(co,k,d.sp2&&Math.random()<.5?'b':'a');n--}
-  d.cd=cd;d.co=co}
+  const g=ckGet(d),noTrade=hsh(d.id||1)%5<3;let n=Math.min(cap,Math.floor((t-start)/sec(6+hsh((d.id||1)+3)%4)));
+  for(const {id:k} of CK){if(n<=0)break;if(isOn(g,k))continue;if(TRADE_CK.includes(k)&&noTrade){g.co[k]='x';continue}g.cd[k]=1;if(g.co[k]==='-')g.co[k]=d.sp2&&Math.random()<.5?'b':'a';n--}
+  ckPut(d,g)}
 function demoStep(){
   const D=S.demo;if(!D||!D.on)return;const t=now(),sp=D.spd||1,sec=x=>x*1000/sp;
   const inF=S.m.reduce((a,m)=>a+m.line.length,0),open=S.m.filter((m,i)=>avail(i)).length;
