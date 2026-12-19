@@ -784,3 +784,12 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 @keyframes ppfall{0%{opacity:1;transform:translateY(0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translateY(85vh) rotate(calc(var(--r) + 540deg))}}
 @keyframes pppop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.ppconf{display:none}.ppyes.anim .ppok,.ppyes.anim .ppsel,.ppyes.anim .ppyes1>p{animation:none}}
+/* numbers are in: the button at the top of the guest, the 💲 on their chip, every pencil, the car tabs */
+.ppnew{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a c" "b c";gap:2px 14px;align-items:center;width:100%;text-align:left;min-height:72px;padding:12px 16px;margin-bottom:12px;border:0;border-radius:16px;background:linear-gradient(135deg,#2fd17a,#1f9e5a);color:#06210f;box-shadow:0 8px 24px #2fd17a40;animation:ppglow 2.4s ease-in-out infinite}
+.ppnew1{grid-area:a;font-size:20px;font-weight:900}.ppnew2{grid-area:b;font-size:14px;font-weight:700;opacity:.85}.ppnew3{grid-area:c;font-weight:900;font-size:16px;background:#06210f;color:#2fd17a;border-radius:99px;padding:8px 14px}
+@keyframes ppglow{50%{box-shadow:0 8px 34px #2fd17a80}}
+.ppdot{font-size:13px}
+.pprl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.pprl>div{display:flex;flex-direction:column;min-width:0}.pprl button{min-height:36px;padding:0 14px;font-size:14px}
+.ppcard>div{flex-basis:100%}.pphist summary{cursor:pointer;color:var(--soft);font-size:14px;padding:6px 0}
+.ppcars{display:flex;gap:8px;flex-wrap:wrap}.ppcars button{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line2);background:var(--card2);font-weight:800}.ppcars button[aria-selected=true]{background:var(--yel);color:#0a1430;border-color:var(--yel)}
+@media(prefers-reduced-motion:reduce){.ppnew{animation:none}}

@@ -1,9 +1,9 @@
 /* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
    The proposal reveal. The desk builds the numbers in DriveCentric; the DC Dialer reads that proposal and sends it here
-   (mode "proposal" in the same FTK1 packet as expected.js). Every time the proposal changes in DriveCentric, a new version
-   replaces the old one on that guest. The salesperson hands the tablet over, the numbers fade in, and the guest taps the
+   (mode "proposal" in the same FTK1 packet as expected.js), on its own as soon as it's in the customer's DriveCentric profile.
+   Every change is kept as a pencil: First pencil, Pencil 2… per car, and a different car starts its own run. The salesperson hands the tablet over, the numbers fade in, and the guest taps the
    option they like. Their pick shows on the desk card and the salesperson's tablet.
-   g.prop = {v, at, veh, sk, rows:[[label, amount, kind]], otd, rate, opts:[{d,t,m}], pick:{i,at}|null}
+   g.pv = [{id, key, n, at, veh, sk, rows:[[label, amount, kind]], otd, rate, opts:[{d,t,m}], shown, pick:{i,at}|null, no, acc, prevNo}]
    kind: '' normal line, 'neg' takes money off (trade, rebate, down), 'sub' a subtotal. Amounts are numbers. */
 'use strict';
 const ppMoney=(n,c)=>n==null||n===''||isNaN(n)?'':'$'+(+n).toLocaleString('en-US',{minimumFractionDigits:c?2:0,maximumFractionDigits:c?2:0});
@@ -20,28 +20,50 @@ const ppKey=(fn,ln)=>((fn||'')+' '+(ln||'')).trim().toLowerCase();
 /* find the guest a proposal is for: same first and last name on the lot (newest first), or the same first name if only one */
 function ppGuest(fn,ln){const L=gLot().sort((a,b)=>b.at-a.at),k=ppKey(fn,ln);
   return L.find(g=>ppKey(g.fn,g.ln)===k)||(()=>{const f=L.filter(g=>(g.fn||'').toLowerCase()===String(fn||'').toLowerCase());return f.length===1?f[0]:null})()}
-/* put a proposal on a guest. Same numbers again: nothing changes. New numbers: next version, and the old pick is cleared. */
-function ppSet(g,pr){const t=now(),old=g.prop;
-  if(old&&ppSame(old,pr)){old.at=t;return false}
-  g.prop=Object.assign({},pr,{v:(old?old.v:0)+1,at:t,pick:null,no:null,acc:0,prevNo:old&&(old.no||old.prevNo)||null});
+/* ===== every pencil is kept =====
+   g.pv is the guest's list of proposals, oldest first. Each car (stock #, or year/model) has its own run of pencils:
+   the first one is "First pencil", then "Pencil 2", "Pencil 3"… A different car the guest is looking at starts its own run.
+   Each record: {id, key, n, veh, sk, rows, opts, otd, rate, at, shown, pick, no, acc, prevNo}. */
+const ppVKey=pr=>(pr.sk||String(pr.veh||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()||'car');
+const ppLabel=r=>r?(r.n>1?'Pencil '+r.n:'First pencil'):'';
+const ppCarName=r=>r?(r.veh||(r.sk?'Stock '+r.sk:'This car')):'';
+/* older guests had one g.prop; move it into the list */
+function ppMig(g){if(g&&g.prop&&!g.pv){const r=Object.assign({},g.prop,{id:1,n:g.prop.v||1,key:ppVKey(g.prop)});delete r.v;g.pv=[r];g.pvseq=1;delete g.prop}return g&&g.pv||[]}
+const ppList=g=>ppMig(g);
+const ppById=(g,id)=>ppList(g).find(r=>r.id===id)||null;
+const ppLatest=g=>{const L=ppList(g);return L[L.length-1]||null};
+/* the newest pencil for each car, newest car first */
+function ppCars(g){const seen=new Set(),out=[];for(const r of ppList(g).slice().reverse())if(!seen.has(r.key)){seen.add(r.key);out.push(r)}return out}
+const ppUnseen=g=>ppCars(g).filter(r=>!r.shown);
+/* put a proposal on a guest. Same numbers again for that car: nothing changes. New numbers: the next pencil for that car. */
+function ppSet(g,pr){const t=now(),L=ppMig(g)||[],key=ppVKey(pr),last=L.filter(r=>r.key===key).pop();
+  if(last&&ppSame(last,pr)){last.at=t;return null}
+  if(!g.pv)g.pv=L;const r=Object.assign({},pr,{id:(g.pvseq=(g.pvseq||0)+1),key,n:last?last.n+1:1,at:t,shown:0,pick:null,no:null,acc:0,prevNo:last&&(last.no||last.prevNo)||null});
+  g.pv.push(r);if(g.pv.length>12)g.pv.splice(0,g.pv.length-12);
   if(g.ts&&g.ts.nums&&!(g.tx&&g.tx.pencil))(g.tx||(g.tx={})).pencil=t; // numbers are back from the desk
   if(!g.sk&&pr.sk)g.sk=pr.sk;
-  addLog(`Numbers ${g.prop.v>1?'updated (v'+g.prop.v+')':'ready'} for ${short(gName(g))}`);return true}
+  const cars=new Set(g.pv.map(x=>x.key)).size;
+  addLog(`💲 ${ppLabel(r)} for ${short(gName(g))}${r.veh?' · '+r.veh:''}${cars>1&&r.n===1?' (another car)':''}`);return r}
 /* a proposal packet from the dialer. Returns a line for the toast. */
 function ppTake(p){const pr=ppClean(p.pr);if(!pr)return 'The proposal came over empty. Check it in the dialer.';
   const g=ppGuest(p.fn,p.ln);let msg='';
   act(()=>{const x=g&&S.g[g.id];
-    if(x){const ch=ppSet(x,pr);x.up=now();msg=ch?`Numbers v${x.prop.v} for ${gName(x)} are on the sheet.`:`${gName(x)}'s numbers haven't changed.`;return}
-    S.pp[p.k]=Object.assign(pr,{at:now(),fn:p.fn,ln:p.ln});msg=`${p.fn} isn't on the lot yet. The numbers will attach when you start their visit.`});
+    if(x){const r=ppSet(x,pr);x.up=now();msg=r?`${ppLabel(r)} for ${gName(x)}${r.veh?' ('+r.veh+')':''} is on the sheet.`:`${gName(x)}'s numbers haven't changed.`;return}
+    const q=Array.isArray(S.pp[p.k])?S.pp[p.k]:S.pp[p.k]?[S.pp[p.k]]:[];q.push(Object.assign(pr,{at:now()}));S.pp[p.k]=q.slice(-6);
+    msg=`${p.fn} isn't on the lot yet. The numbers will load when you start their visit.`});
   return msg}
-/* when a visit starts, pick up numbers that arrived before the guest did */
-function ppAttach(g){const k=ppKey(g.fn,g.ln),pr=S.pp&&S.pp[k];if(!pr)return;delete S.pp[k];const c=ppClean(pr);if(c)ppSet(g,c)}
-/* the line on the desk card */
-function ppDesk(g){const p=g.prop;if(!p)return '';const x=p.pick&&p.opts[p.pick.i];
-  return `<dt>Numbers</dt><dd>v${p.v}${x?` · <b style="color:var(--ok)">🎉 yes to ${esc(ppOptTxt(x))}</b>`:p.no?` · <b style="color:var(--bad)">not yet: ${esc(ppNoTxt(p.no)||'wants different numbers')}</b>${p.no.say?`<br><q>${esc(p.no.say)}</q>`:''}`:p.shown?' · shown, no pick yet':' · not shown yet'}${p.prevNo&&!p.no&&!x?` <span class="meta">(last time: ${esc(ppNoTxt(p.prevNo))})</span>`:''}</dd>`}
-/* the text for DriveCentric */
-function ppCopy(g){const p=g.prop;if(!p)return [];const x=p.pick&&p.opts[p.pick.i];
-  return ['','PROPOSAL (v'+p.v+')',...p.rows.map(r=>`${r[0]}: ${r[2]==='neg'?'-':''}${ppMoney(r[1],r[1]%1!==0)}`),...(p.otd!=null?['Out the door: '+ppMoney(p.otd,p.otd%1!==0)]:[]),...p.opts.map(o=>'Option: '+ppOptTxt(o)),x?'GUEST SAID YES: '+ppOptTxt(x)+' at '+clock(p.pick.at):p.no?'NOT YET: '+(ppNoTxt(p.no)||'wants different numbers')+(p.no.say?' · "'+p.no.say+'"':''):'Guest has not picked an option yet']}
+/* when a visit starts, load numbers that arrived before the guest did */
+function ppAttach(g){const k=ppKey(g.fn,g.ln),q=S.pp&&S.pp[k];if(!q)return;delete S.pp[k];(Array.isArray(q)?q:[q]).forEach(pr=>{const c=ppClean(pr);if(c)ppSet(g,c)})}
+/* where one pencil stands, in a few words */
+function ppState(r){const x=r.pick&&r.opts[r.pick.i];return x?'🎉 yes to '+ppOptTxt(x):r.no?'not yet: '+(ppNoTxt(r.no)||'wants different numbers'):r.shown?'shown, no pick yet':'not shown yet'}
+/* the lines on the desk card: the newest pencil for each car */
+function ppDesk(g){const C=ppCars(g);if(!C.length)return '';
+  return `<dt>Numbers</dt><dd>${C.map(r=>{const x=r.pick&&r.opts[r.pick.i];return `<div>${C.length>1?esc(ppCarName(r))+' · ':''}${ppLabel(r)} · ${x?`<b style="color:var(--ok)">${esc(ppState(r))}</b>`:r.no?`<b style="color:var(--bad)">${esc(ppState(r))}</b>${r.no.say?`<br><q>${esc(r.no.say)}</q>`:''}`:esc(ppState(r))}${r.prevNo&&!r.no&&!x?` <span class="meta">(last pencil: ${esc(ppNoTxt(r.prevNo))})</span>`:''}</div>`}).join('')}</dd>`}
+/* the text for DriveCentric: the newest pencil for each car in full, and a line for each earlier pencil */
+function ppCopy(g){const C=ppCars(g);if(!C.length)return [];const L=[];
+  C.forEach(r=>{const x=r.pick&&r.opts[r.pick.i];L.push('','PROPOSAL · '+ppLabel(r).toUpperCase()+(r.veh?' · '+r.veh:'')+(r.sk?' · stock '+r.sk:''),...r.rows.map(z=>`${z[0]}: ${z[2]==='neg'?'-':''}${ppMoney(z[1],z[1]%1!==0)}`),...(r.otd!=null?['Out the door: '+ppMoney(r.otd,r.otd%1!==0)]:[]),...r.opts.map(o=>'Option: '+ppOptTxt(o)),x?'GUEST SAID YES: '+ppOptTxt(x)+' at '+clock(r.pick.at):r.no?'NOT YET: '+(ppNoTxt(r.no)||'wants different numbers')+(r.no.say?' · "'+r.no.say+'"':''):'Guest has not picked an option yet')});
+  const old=ppList(g).filter(r=>!C.includes(r));if(old.length)L.push('','EARLIER PENCILS',...old.map(r=>`${ppLabel(r)}${r.veh?' · '+r.veh:''} at ${clock(r.at)}: ${ppState(r).replace('🎉 ','')}`));
+  return L}
 
 /* ===== they said yes, or not yet ===== */
 /* what a guest can say isn't working, and the objection it counts as on the sheet */
@@ -55,14 +77,14 @@ function ppNoTxt(n,guest){if(!n)return '';const a=[],hasMo=!!n.mo,hasDn=n.down!=
 const ppStamp=(x,id)=>{if(!x.ts)x.ts={};if(!x.ts[id])x.ts[id]=now()};
 function ppNote(x,t){if(!x.notes)x.notes=[];x.notes.push({t:now(),x:t.slice(0,140)});if(x.notes.length>8)x.notes.shift()}
 /* yes: the pick, the Said yes step, and a call to the desk to get finance ready */
-function ppAccept(x,i){const p=x.prop,o=p&&p.opts[i];if(!o)return false;const t=now();
-  p.pick={i,at:t};p.acc=t;p.no=null;ppStamp(x,'pick');ppStamp(x,YES);
+function ppAccept(x,rid,i){const p=ppById(x,rid),o=p&&p.opts[i];if(!o)return false;const t=now();
+  ppList(x).forEach(r=>{if(r!==p&&r.pick){r.pick=null;r.acc=0}});p.pick={i,at:t};p.acc=t;p.no=null;ppStamp(x,'pick');ppStamp(x,YES);
   if(!(x.ask&&!x.ask.ok&&x.ask.s===YES)){x.ask={s:YES,at:t,ok:0,by:''};x.calls=(x.calls||0)+1}
-  ppNote(x,'Said yes to '+ppOptTxt(o));addLog(`🎉 ${short(gName(x))} said yes: ${ppOptTxt(o)} · ${first(x.sp)}`);return true}
+  ppNote(x,'Said yes to '+ppOptTxt(o)+' ('+ppLabel(p)+(p.veh?', '+p.veh:'')+')');addLog(`🎉 ${short(gName(x))} said yes: ${ppOptTxt(o)}${p.veh?' · '+p.veh:''} · ${first(x.sp)}`);return true}
 /* not yet: what's off, what would work, and a call to the desk for a T.O. */
-function ppDecline(x,n){const p=x.prop;if(!p)return false;const t=now();
+function ppDecline(x,rid,n){const p=ppById(x,rid);if(!p)return false;const t=now();
   p.no={why:(n.why||[]).filter(k=>PPNOL[k]).slice(0,6),mo:ppNum(n.mo),down:n.down===''||n.down==null?null:ppNum(n.down),say:exClean(n.say).slice(0,140),at:t};p.pick=null;p.acc=0;
   if(!x.f)x.f={};const ob=new Set(x.f.objs||[]);p.no.why.forEach(k=>ob.add(PPNO.find(z=>z[0]===k)[2]));if(ob.size)x.f.objs=[...ob];if(p.no.say&&!x.f.objx)x.f.objx=p.no.say;
   ppStamp(x,'to');x.ask={s:'to',at:t,ok:0,by:''};x.calls=(x.calls||0)+1;
-  ppNote(x,'Not yet on v'+p.v+': '+(ppNoTxt(p.no)||'wants different numbers')+(p.no.say?' · "'+p.no.say+'"':''));
+  ppNote(x,'Not yet on '+ppLabel(p)+(p.veh?' ('+p.veh+')':'')+': '+(ppNoTxt(p.no)||'wants different numbers')+(p.no.say?' · "'+p.no.say+'"':''));
   addLog(`${short(gName(x))} wants different numbers (${ppNoTxt(p.no)||'not yet'}) · ${first(x.sp)} called the desk`);return true}

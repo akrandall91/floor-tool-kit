@@ -1,7 +1,7 @@
 /* Salesperson tablet: the guest sheet. Several guests at once, a coach for the next move, every answer collected,
    a visit replay when they leave, and "My numbers" so each visit teaches the next one. Names only. */
 'use strict';
-let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=0,gNF={src:'fresh'},gExp=null,gPK=null,gPS=0,gPSel=-1,gPSdone=0;
+let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=0,gNF={src:'fresh'},gExp=null,gPK=null,gPS=0,gPSr=0,gPSel=-1,gPSdone=0;
 const gOpenSec=new Set(['why']);
 /* inside the Showtime wall (#follow) the tablet follows whoever greeted the newest guest */
 const FOLLOW=()=>/follow/.test(location.hash)&&demoOn();
@@ -33,7 +33,7 @@ function gongs(me){const L=myGongs(me);put1('ggong',L.map(q=>{const e=q.e||{},le
 
 function switcher(me){const L=myLot(me),t=now(),X=exOpen(me);if(gExp&&!(S.ex[gExp]&&!S.ex[gExp].arr&&!S.ex[gExp].ns))gExp=null;if(gSel&&!(S.g[gSel]&&S.g[gSel].st==='lot'&&S.g[gSel].sp===me))gSel=null;if(!gSel&&!gNew&&!gExp&&L.length)gSel=L[L.length-1].id;
   put1('gsw',L.map(g=>{const w=gWaits(g),dk=(g.ask&&g.ask.ok)||g.dk,b=heatBand(gHeatScore(g).s);
-    return `<button type="button" class="gchip t-${b}" data-sel="${g.id}" aria-current="${g.id===gSel&&!gNew}"><b>${g.src==='back'?'↺ ':''}${esc(g.fn?short(gName(g)):'New guest')}${dk?' <span class="dot">●</span>':''}</b><small class="${w.some(x=>x.late)?'late':''}">${w.length?esc(w[0].l)+' '+fmin(mins(w[0].m)):esc(gCur(g).l)} · ${fmin(mins(t-g.at))}</small></button>`}).join('')
+    return `<button type="button" class="gchip t-${b}" data-sel="${g.id}" aria-current="${g.id===gSel&&!gNew}"><b>${g.src==='back'?'↺ ':''}${esc(g.fn?short(gName(g)):'New guest')}${dk?' <span class="dot">●</span>':''}${ppUnseen(g).length?' <span class="ppdot" title="Numbers are in">💲</span>':''}</b><small class="${w.some(x=>x.late)?'late':''}">${w.length?esc(w[0].l)+' '+fmin(mins(w[0].m)):esc(gCur(g).l)} · ${fmin(mins(t-g.at))}</small></button>`}).join('')
     +X.map(x=>`<button type="button" class="gchip exp${t-x.at>10*60000?' late':''}" data-exp="${x.id}" aria-current="${x.id===gExp}"><b>🕒 ${esc(short(exName(x)))}</b><small>${esc(exWhen(x))} · expected</small></button>`).join('')
     +`<button type="button" class="gchip add" data-new="1" aria-current="${gNew}">+ New guest</button>`)}
 
@@ -103,7 +103,7 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
   return `<article class="gp" data-k="gp${g.id}" data-v="${ck}">
     <div class="gtop"><div><h2>${esc(gName(g)||'New guest')}</h2><span class="meta">${esc(GSRC[g.src]||'')}${gReason(g)?' · '+esc(gReason(g)):''}${v?' · '+esc(vname(v)):f.ymm?' · '+esc(f.ymm):''}</span></div><div class="gclock"><b class="num">${fmin(mins(t-g.at))}</b><small>on the lot</small></div></div>
     ${temp}<div class="heat t-${b}"><i style="width:${hs.s*10}%"></i><span>${b==='hot'?'Heating up':b==='warm'?'Warm':'Cooling'}${tr>0?' ↑':tr<0?' ↓':''}</span></div>
-    ${banner}${fromPhone}${propCard(g)}${coach}${road}${nextBtns}
+    ${propAlert(g)}${banner}${fromPhone}${propCard(g)}${coach}${road}${nextBtns}
     <details class="tl2"><summary>Every step and time</summary><div class="gsteps">${VSTEPS.map((s,k)=>{const at=gAt(g,s.id);return k===0?'':`<button type="button" data-step="${s.id}" class="${at?'on':''}${s.kind===1?' dk':s.kind===2?' yes':''}" aria-pressed="${!!at}">${esc(s.l)}<small>${at?clock(at)+' · tap to undo':s.kind===1?'Calls the desk':s.kind===2?'Tells the desk':'Tap when it happens'}</small></button>`}).join('')}</div>
       <div class="tlist">${gTimeline(g).map(r=>`<span><b>${clock(r.t)}</b> ${esc(r.l)}</span>`).join('')}</div></details>
     ${secs}
@@ -143,20 +143,26 @@ function replay(){const R=$('grp'),g=gRP&&S.g[gRP];if(!g){put1('grp','');return}
   R.dataset.h=h;R.innerHTML=h}
 
 /* ===== the proposal: a card for the salesperson, a quiet reveal for the guest ===== */
-function propCard(g){const p=g.prop;if(!p)return '';const x=p.pick&&p.opts[p.pick.i],n=p.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]];
-  return `<div class="card ppcard${x?' picked':n?' notyet':''}" data-k="pp${g.id}" data-v="${p.v}|${x?1:0}|${n?1:0}"><div><span class="cap">Numbers from DriveCentric · v${p.v} · ${clock(p.at)}</span>
-    <b>${x?'🎉 They said yes to '+esc(ppOptTxt(x)):n?'Not yet: '+esc(ppNoTxt(n)||'they want different numbers'):p.opts.length?p.opts.length+' option'+(p.opts.length===1?'':'s')+(p.otd!=null?' · '+ppMoney(p.otd)+' out the door':''):'Price breakdown'+(p.otd!=null?' · '+ppMoney(p.otd)+' out the door':'')}</b>
-    <span class="meta">${x?'The desk is getting finance ready. Stay with them.':n?`The desk was called for a T.O.${n.say?' · they said “'+esc(n.say)+'”':''}. When the desk changes the numbers in DriveCentric, the new version shows up here.`:p.prevNo?`Updated after they asked for ${esc(ppNoTxt(p.prevNo))}. Show them what changed.`:p.shown?'Shown at '+clock(p.shown)+'. No pick yet.':'Ready when you are. Hand them the tablet.'}</span>
-    ${tk&&!x?`<div class="tip2"><span class="h">Say this</span><div><q>${esc(tk[0])}</q><details><summary>Why</summary><p>${esc(tk[1])}</p></details></div></div>`:''}</div>
-    <button type="button" class="${x||n?'ghost':'go'}" data-propshow="${g.id}">${x?'Show again':n?'Show these numbers again':p.prevNo?'Show the new numbers':'Show them the numbers'}</button></div>`}
+/* the button that shows up when numbers come in and nobody has shown them yet */
+function propAlert(g){const U=ppUnseen(g);if(!U.length)return '';const r=U[0];
+  return `<button type="button" class="ppnew" data-propshow="${g.id}" data-pr="${r.id}" data-k="ppn${g.id}:${r.id}"><span class="ppnew1">💲 Numbers are in</span><span class="ppnew2">${esc(ppLabel(r))}${r.veh?' · '+esc(r.veh):''}${U.length>1?' · +'+(U.length-1)+' more':''}</span><span class="ppnew3">Show ${esc(g.fn||'them')} →</span></button>`}
+function propCard(g){const C=ppCars(g);if(!C.length)return '';const all=ppList(g),r0=C[0],n=r0.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]],yes=C.find(r=>r.pick);
+  const line=r=>`<div class="pprl"><div><b>${C.length>1?esc(ppCarName(r))+' · ':''}${esc(ppLabel(r))}</b><span class="meta">${esc(ppState(r))} · ${clock(r.at)}</span></div><button type="button" class="ghost" data-propshow="${g.id}" data-pr="${r.id}">Show</button></div>`;
+  return `<div class="card ppcard${yes?' picked':n?' notyet':''}" data-k="pp${g.id}" data-v="${all.length}|${yes?1:0}|${n?1:0}"><div><span class="cap">Numbers from DriveCentric${C.length>1?' · '+C.length+' cars':''}</span>
+    <b>${yes?'🎉 They said yes to '+esc(ppOptTxt(yes.opts[yes.pick.i]))+(C.length>1?' on the '+esc(ppCarName(yes)):''):n?'Not yet: '+esc(ppNoTxt(n)||'they want different numbers'):esc(ppLabel(r0))+(r0.veh?' · '+esc(r0.veh):'')}</b>
+    <span class="meta">${yes?'The desk is getting finance ready. Stay with them.':n?`The desk was called for a T.O.${n.say?' · they said “'+esc(n.say)+'”':''}. The next pencil loads here by itself.`:r0.prevNo?`Updated after they asked for ${esc(ppNoTxt(r0.prevNo))}.`:r0.shown?'Shown at '+clock(r0.shown)+'. No pick yet.':'Ready when you are.'}</span>
+    ${tk&&!yes?`<div class="tip2"><span class="h">Say this</span><div><q>${esc(tk[0])}</q><details><summary>Why</summary><p>${esc(tk[1])}</p></details></div></div>`:''}
+    ${C.length>1||all.length>1?C.map(line).join(''):''}
+    ${all.length>C.length?`<details class="pphist"><summary>All pencils (${all.length})</summary>${all.slice().reverse().filter(r=>!C.includes(r)).map(line).join('')}</details>`:''}</div></div>`}
 /* confetti for a yes: plain shapes in the store's colors, drawn once */
 const CONF=Array.from({length:42},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k*53)%900}ms;--r:${(k*71)%360}deg;--c:${['#f8d43b','#7fb8ff','#2fd17a','#ffffff','#d93a2b'][k%5]};--s:${.7+((k*13)%7)/10}"></i>`).join('');
 let gNo={why:[]};
-function propView(){const M=$('gprop'),g=gPS&&S.g[gPS],p=g&&g.prop;
-  if(p&&M.dataset.v&&+M.dataset.v!==p.v){gPSdone=0;gPSel=-1}if(M)M.dataset.v=p?p.v:'';
+function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)||ppLatest(g));
+  /* a newer pencil for the car they're looking at: switch to it */
+  if(p){const nw=ppCars(g).find(c=>c.key===p.key);if(nw&&nw.id!==p.id){p=nw;gPSr=nw.id;gPSdone=0;gPSel=-1;const gid=g.id,rid=nw.id;setTimeout(()=>gupd(gid,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()}),0)}else gPSr=p.id}
   if(!p){if(gPS){gPS=0}if(M&&M.dataset.h){M.dataset.h='';M.dataset.seen='';M.innerHTML=''}document.body.classList.toggle('gmode',!!gGM);return}
   document.body.classList.add('gmode');if(typing(M))return;
-  const x=p.pick&&p.opts[p.pick.i],seen=gPS+':'+p.v+':'+gPSdone;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
+  const x=p.pick&&p.opts[p.pick.i],seen=gPS+':'+p.id+':'+gPSdone;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
   const staff=`<button type="button" class="ghost staff" data-propx="1">Staff: back to the sheet</button>`;let h;
   if(gPSdone===1&&x)h=`<div class="gmv ppv ppyes${anim}"><div class="ppconf" aria-hidden="true">${anim?CONF:''}</div><div class="ppyes1"><span class="ppok" aria-hidden="true">✓</span><h1>Let’s make it yours, ${esc(g.fn||'')}!</h1>
       ${p.veh?`<p class="sub">${esc(p.veh)}</p>`:''}<div class="ppsel"><b class="num">${ppMoney(x.m,1)}<small>/mo</small></b><span>${x.t} months · ${ppMoney(x.d)} down</span></div>
@@ -168,7 +174,7 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS],p=g&&g.prop;
       <button type="button" class="go ppgo" data-pnosend="1">Send it to my salesperson</button><button type="button" class="ghost" data-pnoback="1">Back to the numbers</button>${staff}</div>`;
   else if(gPSdone===3)h=`<div class="gmv ppv${anim}"><div class="gdone2"><h2>Thanks for being straight with us.</h2><p class="sub">${esc(first(g.sp))} is taking this to the desk now${p.no&&ppNoTxt(p.no,1)?': '+esc(ppNoTxt(p.no,1)):''}.</p><p class="sub">New numbers will show up right here.</p></div>${staff}</div>`;
   else{const rows=p.rows.map((r,k)=>`<div class="pprow${r[2]==='sub'?' sub':''}" style="--i:${k}"><span>${esc(r[0])}</span><b class="num">${r[2]==='neg'?'−':''}${ppMoney(r[1],r[1]%1!==0)}</b></div>`).join('');
-    h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start"><h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
+    h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start">${(()=>{const C=ppCars(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
     ${rows||p.otd!=null?`<div class="card pprows">${rows}${p.otd!=null?`<div class="pprow otd" style="--i:${p.rows.length}"><span>Out the door</span><b class="num">${ppMoney(p.otd,p.otd%1!==0)}</b></div>`:''}</div>`:''}
     ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2><div class="ppopts">${p.opts.map((o,k)=>`<button type="button" class="ppopt" data-propopt="${k}" aria-pressed="${gPSel===k||(gPSel<0&&x===o)}" style="--i:${p.rows.length+2+k}"><b class="num">${ppMoney(o.m,1)}<small>/mo</small></b><span>${o.t} months · ${ppMoney(o.d)} down</span></button>`).join('')}</div>
       <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:''}
@@ -223,7 +229,7 @@ function nums(me){const B=$('gbody');const r=S.lr[me],mk=S.mon||dayKey(now()).sl
 
 /* sounds when the desk answers */
 let gSeen=null;
-function pings(me){const k=myLot(me).map(g=>[g.ask&&g.ask.ok?'a'+g.id+':'+g.ask.at:'',g.dk?'d'+g.id+':'+g.dk.at:'',g.cfAt?'c'+g.id+':'+g.cfAt:'',g.prop?'p'+g.id+':'+g.prop.v:'',g.prop&&g.prop.pick?'k'+g.id+':'+g.prop.pick.at:'']).flat().filter(Boolean),gq=myGongs(me).map(q=>q.id);
+function pings(me){const k=myLot(me).map(g=>[g.ask&&g.ask.ok?'a'+g.id+':'+g.ask.at:'',g.dk?'d'+g.id+':'+g.dk.at:'',g.cfAt?'c'+g.id+':'+g.cfAt:'',ppLatest(g)?'p'+g.id+':'+ppLatest(g).id:'',...ppList(g).filter(r=>r.pick).map(r=>'k'+g.id+':'+r.pick.at)]).flat().filter(Boolean),gq=myGongs(me).map(q=>q.id);
   if(gSeen&&gSeen.me===me){if(k.some(x=>!gSeen.k.includes(x)))ping('moment',[120,80,120]);if(gq.some(x=>!gSeen.gq.includes(x)))ping('deal',[200,100,200])}gSeen={me,k,gq}}
 
 /* ===== taps and typing ===== */
@@ -250,17 +256,18 @@ function wire(){const root=$('gv').parentElement;
     if(d.rpcopy){const x=S.g[+d.rpcopy];if(x)copyG(x,b);return}
     if(d.gmx){gGM=0;$('ggm').dataset.done='';render();ptoast('Their answers are on the sheet.');return}
     if(d.gmdone){$('ggm').dataset.done='1';$('ggm').dataset.h='';render();return}
-    if(d.propshow){gPS=+d.propshow;gPSel=-1;gPSdone=0;gNo={why:[]};const id=gPS;gupd(id,x=>{if(x.prop&&!x.prop.shown)x.prop.shown=now()});render();scrollTo({top:0});return}
+    if(d.propshow){gPS=+d.propshow;const g0=S.g[gPS];const u=g0&&ppUnseen(g0)[0];gPSr=+d.pr||(u&&u.id)||(g0&&ppLatest(g0)&&ppLatest(g0).id)||0;gPSel=-1;gPSdone=0;gNo={why:[]};const id=gPS,rid=gPSr;gupd(id,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()});render();scrollTo({top:0});return}
+    if(d.prcar){gPSr=+d.prcar;gPSel=-1;gPSdone=0;const id=gPS,rid=gPSr;gupd(id,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()});$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.propopt!=null&&d.propopt!==''){gPSel=+d.propopt;$('gprop').querySelectorAll('.ppopt').forEach(o=>o.setAttribute('aria-pressed',o===b));const go=$('gprop').querySelector('[data-proppick]');if(go){go.disabled=false;go.textContent='This one'}return}
-    if(d.proppick){const id=gPS,i=gPSel,x0=S.g[id];if(!x0||!x0.prop||!x0.prop.opts[i])return;const v=x0.prop.v;
-      gupd(id,x=>{if(x.prop&&x.prop.v===v)ppAccept(x,i)});gPSdone=1;ping('accept',[80,60,80,60,200]);$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.proppick){const id=gPS,i=gPSel,rid=gPSr,x0=S.g[id],r0=x0&&ppById(x0,rid);if(!r0||!r0.opts[i])return;
+      gupd(id,x=>{ppAccept(x,rid,i)});gPSdone=1;ping('accept',[80,60,80,60,200]);$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.pno0){gPSdone=2;$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.pno){const k=d.pno,i=gNo.why.indexOf(k);if(i>=0)gNo.why.splice(i,1);else gNo.why.push(k);b.setAttribute('aria-pressed',i<0);return}
     if(d.pnoback){gPSdone=0;$('gprop').dataset.h='';render();scrollTo({top:0});return}
-    if(d.pnosend){const id=gPS,x0=S.g[id];if(!x0||!x0.prop)return;const v=x0.prop.v,n={why:gNo.why.slice(),mo:$('ppnmo').value,down:$('ppndn').value.trim(),say:scrub($('ppnsay').value)};
+    if(d.pnosend){const id=gPS,rid=gPSr,x0=S.g[id];if(!x0||!ppById(x0,rid))return;const n={why:gNo.why.slice(),mo:$('ppnmo').value,down:$('ppndn').value.trim(),say:scrub($('ppnsay').value)};
       if(!n.why.length&&!ppNum(n.mo)&&!n.down&&!n.say){ptoast('Tap what’s off, or type a payment that works.');return}
-      if(document.activeElement)document.activeElement.blur();gupd(id,x=>{if(x.prop&&x.prop.v===v)ppDecline(x,n)});gPSdone=3;gNo={why:[]};$('gprop').dataset.h='';render();scrollTo({top:0});return}
-    if(d.propx){gPS=0;gPSel=-1;gPSdone=0;gNo={why:[]};render();return}
+      if(document.activeElement)document.activeElement.blur();gupd(id,x=>{ppDecline(x,rid,n)});gPSdone=3;gNo={why:[]};$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.propx){gPS=0;gPSr=0;gPSel=-1;gPSdone=0;gNo={why:[]};render();return}
     if(!g)return;
     if(d.step){const id=d.step,st=VSTEP[id];if(!st)return;gupd(g.id,x=>{if(!x.ts)x.ts={};
         if(x.ts[id]&&b.closest('.gsteps')){delete x.ts[id];if(x.ask&&x.ask.s===id&&!x.ask.ok)x.ask=null;return}
