@@ -12,8 +12,9 @@ const ppNum=v=>{const n=parseFloat(String(v==null?'':v).replace(/[$,\s]/g,''));r
 function ppClean(o){if(!o||typeof o!=='object')return null;
   const rows=(Array.isArray(o.rows)?o.rows:[]).slice(0,24).map(r=>[exClean(r&&r[0]).slice(0,40),ppNum(r&&r[1]),['neg','sub'].includes(r&&r[2])?r[2]:'']).filter(r=>r[0]&&r[1]!=null);
   const opts=(Array.isArray(o.opts)?o.opts:[]).slice(0,12).map(x=>({d:ppNum(x&&x.d)||0,t:Math.round(ppNum(x&&x.t)||0),m:ppNum(x&&x.m)})).filter(x=>x.m>0&&x.t>0);
-  if(!rows.length&&!opts.length)return null;
-  return {veh:exClean(o.veh).slice(0,60),sk:/^[A-Z0-9-]{3,12}$/i.test(o.sk||'')?String(o.sk).toUpperCase():'',rows,opts,otd:ppNum(o.otd),rate:ppNum(o.rate)}}
+  const scan=o.scan&&typeof o.scan==='object'?{name:exClean(o.scan.name).slice(0,80),how:o.scan.how==='pdf'?'pdf':'ocr',raw:String(o.scan.raw||'').slice(0,2500)}:null;
+  if(!rows.length&&!opts.length&&!scan)return null;
+  return Object.assign({veh:exClean(o.veh).slice(0,60),sk:/^[A-Z0-9-]{3,12}$/i.test(o.sk||'')?String(o.sk).toUpperCase():'',rows,opts,otd:ppNum(o.otd),rate:ppNum(o.rate)},scan?{scan,chk:0}:{})}
 const ppSame=(a,b)=>JSON.stringify([a.rows,a.opts,a.otd,a.rate])===JSON.stringify([b.rows,b.opts,b.otd,b.rate]);
 const ppOptTxt=x=>`${ppMoney(x.m,1)}/mo · ${x.t} months · ${ppMoney(x.d)} down`;
 const ppKey=(fn,ln)=>((fn||'')+' '+(ln||'')).trim().toLowerCase();
@@ -35,27 +36,29 @@ const ppLatest=g=>{const L=ppList(g);return L[L.length-1]||null};
 /* the newest pencil for each car, newest car first */
 function ppCars(g){const seen=new Set(),out=[];for(const r of ppList(g).slice().reverse())if(!seen.has(r.key)){seen.add(r.key);out.push(r)}return out}
 const ppUnseen=g=>ppCars(g).filter(r=>!r.shown);
+const ppReady=g=>ppCars(g).filter(r=>r.chk!==0); // checked numbers the guest can see
 /* put a proposal on a guest. Same numbers again for that car: nothing changes. New numbers: the next pencil for that car. */
 function ppSet(g,pr){const t=now(),L=ppMig(g)||[],key=ppVKey(pr),last=L.filter(r=>r.key===key).pop();
   if(last&&ppSame(last,pr)){last.at=t;return null}
-  if(!g.pv)g.pv=L;const r=Object.assign({},pr,{id:(g.pvseq=(g.pvseq||0)+1),key,n:last?last.n+1:1,at:t,shown:0,pick:null,no:null,acc:0,prevNo:last&&(last.no||last.prevNo)||null});
+  if(!g.pv)g.pv=L;const r=Object.assign({},pr,{id:(g.pvseq=(g.pvseq||0)+1),key,n:last?last.n+1:1,at:t,shown:0,pick:null,no:null,acc:0,prevNo:last&&(last.no||last.prevNo)||null,chk:pr.scan?0:1});
   g.pv.push(r);if(g.pv.length>12)g.pv.splice(0,g.pv.length-12);
   if(g.ts&&g.ts.nums&&!(g.tx&&g.tx.pencil))(g.tx||(g.tx={})).pencil=t; // numbers are back from the desk
   if(!g.sk&&pr.sk)g.sk=pr.sk;
   const cars=new Set(g.pv.map(x=>x.key)).size;
   addLog(`💲 ${ppLabel(r)} for ${short(gName(g))}${r.veh?' · '+r.veh:''}${cars>1&&r.n===1?' (another car)':''}`);return r}
 /* a proposal packet from the dialer. Returns a line for the toast. */
-function ppTake(p){const pr=ppClean(p.pr);if(!pr)return 'The proposal came over empty. Check it in the dialer.';
-  const g=ppGuest(p.fn,p.ln);let msg='';
+let ppLast=null; // the guest and pencil the last ppTake put numbers on
+function ppTake(p){const pr=ppClean(p.pr);ppLast=null;if(!pr)return 'The proposal came over empty. Check it in the dialer.';
+  const g=p.gid&&S.g[p.gid]||ppGuest(p.fn,p.ln);let msg='';
   act(()=>{const x=g&&S.g[g.id];
-    if(x){const r=ppSet(x,pr);x.up=now();msg=r?`${ppLabel(r)} for ${gName(x)}${r.veh?' ('+r.veh+')':''} is on the sheet.`:`${gName(x)}'s numbers haven't changed.`;return}
+    if(x){const r=ppSet(x,pr);x.up=now();if(r)ppLast={gid:x.id,rid:r.id};msg=r?`${ppLabel(r)} for ${gName(x)}${r.veh?' ('+r.veh+')':''} is on the sheet.${r.chk===0?' Check the numbers before you show them.':''}`:`${gName(x)}'s numbers haven't changed.`;return}
     const q=Array.isArray(S.pp[p.k])?S.pp[p.k]:S.pp[p.k]?[S.pp[p.k]]:[];q.push(Object.assign(pr,{at:now()}));S.pp[p.k]=q.slice(-6);
     msg=`${p.fn} isn't on the lot yet. The numbers will load when you start their visit.`});
   return msg}
 /* when a visit starts, load numbers that arrived before the guest did */
 function ppAttach(g){const k=ppKey(g.fn,g.ln),q=S.pp&&S.pp[k];if(!q)return;delete S.pp[k];(Array.isArray(q)?q:[q]).forEach(pr=>{const c=ppClean(pr);if(c)ppSet(g,c)})}
 /* where one pencil stands, in a few words */
-function ppState(r){const x=r.pick&&r.opts[r.pick.i];return x?'🎉 yes to '+ppOptTxt(x):r.no?'not yet: '+(ppNoTxt(r.no)||'wants different numbers'):r.shown?'shown, no pick yet':'not shown yet'}
+function ppState(r){const x=r.pick&&r.opts[r.pick.i];return r.chk===0?'read from '+(r.scan&&r.scan.how==='pdf'?'a PDF':'a photo')+', needs a check':x?'🎉 yes to '+ppOptTxt(x):r.no?'not yet: '+(ppNoTxt(r.no)||'wants different numbers'):r.shown?'shown, no pick yet':'not shown yet'}
 /* the lines on the desk card: the newest pencil for each car */
 function ppDesk(g){const C=ppCars(g);if(!C.length)return '';
   return `<dt>Numbers</dt><dd>${C.map(r=>{const x=r.pick&&r.opts[r.pick.i];return `<div>${C.length>1?esc(ppCarName(r))+' · ':''}${ppLabel(r)} · ${x?`<b style="color:var(--ok)">${esc(ppState(r))}</b>`:r.no?`<b style="color:var(--bad)">${esc(ppState(r))}</b>${r.no.say?`<br><q>${esc(r.no.say)}</q>`:''}`:esc(ppState(r))}${r.prevNo&&!r.no&&!x?` <span class="meta">(last pencil: ${esc(ppNoTxt(r.prevNo))})</span>`:''}</div>`}).join('')}</dd>`}

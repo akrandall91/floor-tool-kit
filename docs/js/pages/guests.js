@@ -16,7 +16,7 @@ function guests(){
   if(!me){if(el.dataset.h!=='pick'){el.dataset.h='pick';const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));
     el.innerHTML=`<div class="gs"><header class="gsh"><div class="who"><div class="logo"><img src="${LOGO}" alt="Impex Auto Sales" style="height:26px"></div><span class="n"><b>Guest sheet</b><span>Pick your name once. This device remembers it.</span></span></div></header><main class="gsm"><label for="gme" style="margin-top:0">I am</label><select id="gme"><option value="">Pick your name</option>${sorted.map(n=>`<option>${esc(n)}</option>`).join('')}</select></main></div>`;
     $('gme').onchange=()=>{P.spme=$('gme').value;saveP();render()}}return}
-  if(el.dataset.h!=='main'){el.dataset.h='main';el.innerHTML=`<div class="gs"><header class="gsh" id="gh"></header><main class="gsm"><div id="ggong"></div><div class="gsw" id="gsw"></div><div id="gbody"></div></main></div><div id="grp"></div><div id="ggm"></div><div id="gprop"></div>`;wire()}
+  if(el.dataset.h!=='main'){el.dataset.h='main';el.innerHTML=`<div class="gs"><header class="gsh" id="gh"></header><main class="gsm"><div id="ggong"></div><div class="gsw" id="gsw"></div><div id="gbody"></div></main></div><div id="grp"></div><div id="ggm"></div><div id="gprop"></div><input type="file" id="ppfile" accept="image/*,application/pdf" hidden>`;wire()}
   head(me);exPending(me);
   if(gView==='nums'){put1('gsw','');put1('ggong','');nums(me);return}
   gongs(me);switcher(me);body(me);replay();guestMode();propView();pings(me);
@@ -62,13 +62,14 @@ function expPanel(x){const t=now(),v=x.sk&&IMAP.get(x.sk);
 /* a DriveCentric packet: open the New guest form filled in, or put them on the Expected list */
 function exTake(p,me){if(!p)return false;
   if(p.mode==='proposal'){ptoast(ppTake(p));return true}
+  if(p.mode==='scan'){scanTake(p);return true}
   if(p.mode==='expect'){exAdd(p,me);ptoast(`${exName(p)} is on the Expected list for ${clock(p.at)}.`);return true}
   gNew=true;gSel=null;gExp=null;gLeave=false;gNF={src:p.src,fn:p.fn,ln:p.ln,qf:p.qf,pk:p};if(document.activeElement)document.activeElement.blur();$('gbody').dataset.h='';render();scrollTo({top:0});ptoast('Filled in from DriveCentric. Check it and tap Start the visit.');return true}
 function exFromList(x){return {src:x.src,fn:x.fn,ln:x.ln,qf:x.qf,exId:x.id,pk:{bbf:x.bbf,sk:x.sk,ymm:x.ymm,tymm:x.tymm,why:x.why}}}
 /* the dialer sends packets from another tab; hold one until this device has picked its salesperson */
 addEventListener('message',e=>{const d=e.data;if(!d||d.t!=='ftk-dc')return;const p=exParse(d);if(!p)return;
   try{e.source&&e.source.postMessage({t:'ftk-ack',k:p.k},'*')}catch(x){}
-  const id=p.mode+'|'+p.k+'|'+p.at+'|'+JSON.stringify(p.pr||'');if(gPK&&gPK.id===id&&Date.now()-gPK.got<20000)return; // the dialer repeats until it hears back
+  const id=p.mode+'|'+p.k+'|'+p.at+'|'+JSON.stringify(p.pr||'')+(p.file?'|'+p.fname+'|'+p.file.size:'');if(gPK&&gPK.id===id&&Date.now()-gPK.got<20000)return; // the dialer repeats until it hears back
   gPK=Object.assign(p,{id,got:Date.now(),done:0});if(typeof booted!=='undefined'&&booted)render()});
 function exPending(me){if(!gPK||gPK.done||!me)return;gPK.done=1;exTake(gPK,me)}
 
@@ -144,27 +145,53 @@ function replay(){const R=$('grp'),g=gRP&&S.g[gRP];if(!g){put1('grp','');return}
 
 /* ===== the proposal: a card for the salesperson, a quiet reveal for the guest ===== */
 /* the button that shows up when numbers come in and nobody has shown them yet */
-function propAlert(g){const U=ppUnseen(g);if(!U.length)return '';const r=U[0];
+function propAlert(g){const U=ppUnseen(g);if(!U.length)return '';const r=U.find(x=>x.chk===0)||U[0],chk=r.chk===0;
+  if(chk)return `<button type="button" class="ppnew chk" data-propshow="${g.id}" data-pr="${r.id}" data-k="ppn${g.id}:${r.id}:c"><span class="ppnew1">💲 Numbers are in</span><span class="ppnew2">Read from ${r.scan&&r.scan.how==='pdf'?'the PDF':'the photo'}${r.veh?' · '+esc(r.veh):''}. Check them before ${esc(g.fn||'they')} sees them.</span><span class="ppnew3">Check →</span></button>`;
   return `<button type="button" class="ppnew" data-propshow="${g.id}" data-pr="${r.id}" data-k="ppn${g.id}:${r.id}"><span class="ppnew1">💲 Numbers are in</span><span class="ppnew2">${esc(ppLabel(r))}${r.veh?' · '+esc(r.veh):''}${U.length>1?' · +'+(U.length-1)+' more':''}</span><span class="ppnew3">Show ${esc(g.fn||'them')} →</span></button>`}
-function propCard(g){const C=ppCars(g);if(!C.length)return '';const all=ppList(g),r0=C[0],n=r0.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]],yes=C.find(r=>r.pick);
+const PPSCANBTN=(g,more)=>`<button type="button" class="ghost ppscanb" data-ppscan="${g.id}">📷 Scan ${more?'another':'a'} proposal <span class="meta">photo or PDF</span></button>`;
+function propCard(g){const C=ppCars(g);if(!C.length)return `<div class="ppscanrow">${PPSCANBTN(g)}${SCANQ.busy===g.id?' <span class="meta">Reading…</span>':''}</div>`;const all=ppList(g),r0=C[0],n=r0.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]],yes=C.find(r=>r.pick);
   const line=r=>`<div class="pprl"><div><b>${C.length>1?esc(ppCarName(r))+' · ':''}${esc(ppLabel(r))}</b><span class="meta">${esc(ppState(r))} · ${clock(r.at)}</span></div><button type="button" class="ghost" data-propshow="${g.id}" data-pr="${r.id}">Show</button></div>`;
   return `<div class="card ppcard${yes?' picked':n?' notyet':''}" data-k="pp${g.id}" data-v="${all.length}|${yes?1:0}|${n?1:0}"><div><span class="cap">Numbers from DriveCentric${C.length>1?' · '+C.length+' cars':''}</span>
     <b>${yes?'🎉 They said yes to '+esc(ppOptTxt(yes.opts[yes.pick.i]))+(C.length>1?' on the '+esc(ppCarName(yes)):''):n?'Not yet: '+esc(ppNoTxt(n)||'they want different numbers'):esc(ppLabel(r0))+(r0.veh?' · '+esc(r0.veh):'')}</b>
-    <span class="meta">${yes?'The desk is getting finance ready. Stay with them.':n?`The desk was called for a T.O.${n.say?' · they said “'+esc(n.say)+'”':''}. The next pencil loads here by itself.`:r0.prevNo?`Updated after they asked for ${esc(ppNoTxt(r0.prevNo))}.`:r0.shown?'Shown at '+clock(r0.shown)+'. No pick yet.':'Ready when you are.'}</span>
+    <span class="meta">${yes?'The desk is getting finance ready. Stay with them.':n?`The desk was called for a T.O.${n.say?' · they said “'+esc(n.say)+'”':''}. The next pencil loads here by itself.`:r0.chk===0?'Read from '+(r0.scan&&r0.scan.how==='pdf'?'the PDF':'the photo')+'. Check the numbers before anyone shows them.':r0.prevNo?`Updated after they asked for ${esc(ppNoTxt(r0.prevNo))}.`:r0.shown?'Shown at '+clock(r0.shown)+'. No pick yet.':'Ready when you are.'}</span>
     ${tk&&!yes?`<div class="tip2"><span class="h">Say this</span><div><q>${esc(tk[0])}</q><details><summary>Why</summary><p>${esc(tk[1])}</p></details></div></div>`:''}
     ${C.length>1||all.length>1?C.map(line).join(''):''}
-    ${all.length>C.length?`<details class="pphist"><summary>All pencils (${all.length})</summary>${all.slice().reverse().filter(r=>!C.includes(r)).map(line).join('')}</details>`:''}</div></div>`}
+    ${all.length>C.length?`<details class="pphist"><summary>All pencils (${all.length})</summary>${all.slice().reverse().filter(r=>!C.includes(r)).map(line).join('')}</details>`:''}<div class="ppscanrow">${PPSCANBTN(g,1)}${SCANQ.busy===g.id?' <span class="meta">Reading…</span>':''}</div></div></div>`}
+/* ===== reading a proposal photo or PDF (scan.js) ===== */
+const SCANQ={q:Promise.resolve(),busy:0};
+function scanTake(p){const g0=p.gid&&S.g[p.gid]||ppGuest(p.fn,p.ln);
+  SCANQ.q=SCANQ.q.then(async()=>{SCANQ.busy=g0?g0.id:-1;render();const who=g0?g0.fn:p.fn;ptoast(`Reading ${who}’s proposal${p.fname?' ('+p.fname+')':''}…`);
+    try{const r=await scanProposal(p.file,m=>{});
+      if(!r.looks&&p.src!=='upload'){ptoast(`A file on ${who}’s profile didn’t look like a proposal, so it was skipped.`);return}
+      const msg=ppTake({fn:p.fn||(g0&&g0.fn),ln:p.ln||(g0&&g0.ln),k:p.k,gid:g0&&g0.id,pr:Object.assign(r.pr,{scan:{name:p.fname||'',how:r.how,raw:r.raw}})});
+      if(ppLast)await scanKeep('g'+ppLast.gid+':'+ppLast.rid,p.file);ptoast(r.looks?msg:`Couldn’t find numbers in that file. Open it and type them in.`)}
+    catch(e){ptoast('Couldn’t read that file: '+(e&&e.message||e))}
+    finally{SCANQ.busy=0;$('gbody')&&($('gbody').dataset.h='');render()}})}
+/* staff check: the file next to the lines the scanner read, fixable before the guest sees anything */
+function propCheck(g,p){const st=p.scan||{};return `<div class="gmv ppchk"><span class="cap">Staff only · ${esc(ppLabel(p))}</span><h1>Check ${esc(g.fn||'the')}’s numbers</h1>
+  <p class="sub">Read from ${st.how==='pdf'?'the PDF':'the photo'}${st.name?' “'+esc(st.name)+'”':''}. Fix anything that’s off. ${esc(g.fn||'They')} won’t see any of this.</p>
+  <div class="ppchk2"><div class="ppimg" id="ppimg" data-key="g${g.id}:${p.id}"><span class="meta">The file is on the device that read it.</span></div>
+  <div><label for="pptx">One line each. Options as: $2,000 down · 72 mo · $412.33/mo</label><textarea id="pptx" rows="14">${esc(ppText(Object.assign({},p,{veh:p.veh,sk:p.sk})))}</textarea><div class="meta" id="ppprev">${esc(ppPrevTxt(p))}</div></div></div>
+  <div class="two"><button type="button" class="ghost" data-ppdel="1">Not a proposal · remove it</button><button type="button" class="ghost" data-ppsave="1">Save, show later</button></div>
+  <button type="button" class="go ppgo" data-ppok="1">Looks right · show ${esc(g.fn||'them')}</button>
+  <details class="pphist"><summary>What the scanner read</summary><pre class="ppraw">${esc(st.raw||'')}</pre></details>
+  <button type="button" class="ghost staff" data-propx="1">Back to the sheet</button></div>`}
+const ppPrevTxt=p=>`${p.opts.length} payment option${p.opts.length===1?'':'s'}${p.otd!=null?' · '+ppMoney(p.otd,p.otd%1!==0)+' out the door':''}${p.rows.length?' · '+p.rows.length+' price lines':''}${!p.opts.length&&!p.rows.length?' · nothing read yet: type the numbers in':''}`;
+async function ppShowFile(){const el=$('ppimg');if(!el||el.dataset.done)return;el.dataset.done=1;const b=await scanGet(el.dataset.key);if(!b)return;const u=URL.createObjectURL(b);
+  el.innerHTML=/pdf/i.test(b.type)?`<a class="ghost btnlink" href="${u}" target="_blank" rel="noopener">Open the PDF</a>`:`<a href="${u}" target="_blank" rel="noopener" title="Open full size"><img src="${u}" alt="The proposal file"></a>`}
 /* confetti for a yes: plain shapes in the store's colors, drawn once */
 const CONF=Array.from({length:42},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k*53)%900}ms;--r:${(k*71)%360}deg;--c:${['#f8d43b','#7fb8ff','#2fd17a','#ffffff','#d93a2b'][k%5]};--s:${.7+((k*13)%7)/10}"></i>`).join('');
 let gNo={why:[]};
 function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)||ppLatest(g));
   /* a newer pencil for the car they're looking at: switch to it */
-  if(p){const nw=ppCars(g).find(c=>c.key===p.key);if(nw&&nw.id!==p.id){p=nw;gPSr=nw.id;gPSdone=0;gPSel=-1;const gid=g.id,rid=nw.id;setTimeout(()=>gupd(gid,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()}),0)}else gPSr=p.id}
+  if(p){const nw=ppCars(g).find(c=>c.key===p.key);if(nw&&nw.id!==p.id){p=nw;gPSr=nw.id;gPSdone=0;gPSel=-1;const gid=g.id,rid=nw.id;setTimeout(()=>gupd(gid,x=>{const r=ppById(x,rid);if(r&&!r.shown&&r.chk!==0)r.shown=now()}),0)}else gPSr=p.id}
   if(!p){if(gPS){gPS=0}if(M&&M.dataset.h){M.dataset.h='';M.dataset.seen='';M.innerHTML=''}document.body.classList.toggle('gmode',!!gGM);return}
   document.body.classList.add('gmode');if(typing(M))return;
   const x=p.pick&&p.opts[p.pick.i],seen=gPS+':'+p.id+':'+gPSdone;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
   const staff=`<button type="button" class="ghost staff" data-propx="1">Staff: back to the sheet</button>`;let h;
-  if(gPSdone===1&&x)h=`<div class="gmv ppv ppyes${anim}"><div class="ppconf" aria-hidden="true">${anim?CONF:''}</div><div class="ppyes1"><span class="ppok" aria-hidden="true">✓</span><h1>Let’s make it yours, ${esc(g.fn||'')}!</h1>
+  if(p.chk===0)gPSdone=9;if(gPSdone===9&&p.chk!==0)gPSdone=0;
+  if(gPSdone===9)h=propCheck(g,p);
+  else if(gPSdone===1&&x)h=`<div class="gmv ppv ppyes${anim}"><div class="ppconf" aria-hidden="true">${anim?CONF:''}</div><div class="ppyes1"><span class="ppok" aria-hidden="true">✓</span><h1>Let’s make it yours, ${esc(g.fn||'')}!</h1>
       ${p.veh?`<p class="sub">${esc(p.veh)}</p>`:''}<div class="ppsel"><b class="num">${ppMoney(x.m,1)}<small>/mo</small></b><span>${x.t} months · ${ppMoney(x.d)} down</span></div>
       <p class="sub">${esc(first(g.sp))} is getting your paperwork started. Sit tight, the fun part’s next.</p></div>${staff}</div>`;
   else if(gPSdone===2)h=`<div class="gmv ppv ppno${anim}"><h1>What would make it work?</h1><p class="sub">No pressure. Tell us what’s off and we’ll go back to work on it.</p>
@@ -174,13 +201,13 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
       <button type="button" class="go ppgo" data-pnosend="1">Send it to my salesperson</button><button type="button" class="ghost" data-pnoback="1">Back to the numbers</button>${staff}</div>`;
   else if(gPSdone===3)h=`<div class="gmv ppv${anim}"><div class="gdone2"><h2>Thanks for being straight with us.</h2><p class="sub">${esc(first(g.sp))} is taking this to the desk now${p.no&&ppNoTxt(p.no,1)?': '+esc(ppNoTxt(p.no,1)):''}.</p><p class="sub">New numbers will show up right here.</p></div>${staff}</div>`;
   else{const rows=p.rows.map((r,k)=>`<div class="pprow${r[2]==='sub'?' sub':''}" style="--i:${k}"><span>${esc(r[0])}</span><b class="num">${r[2]==='neg'?'−':''}${ppMoney(r[1],r[1]%1!==0)}</b></div>`).join('');
-    h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start">${(()=>{const C=ppCars(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
+    h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start">${(()=>{const C=ppReady(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
     ${rows||p.otd!=null?`<div class="card pprows">${rows}${p.otd!=null?`<div class="pprow otd" style="--i:${p.rows.length}"><span>Out the door</span><b class="num">${ppMoney(p.otd,p.otd%1!==0)}</b></div>`:''}</div>`:''}
     ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2><div class="ppopts">${p.opts.map((o,k)=>`<button type="button" class="ppopt" data-propopt="${k}" aria-pressed="${gPSel===k||(gPSel<0&&x===o)}" style="--i:${p.rows.length+2+k}"><b class="num">${ppMoney(o.m,1)}<small>/mo</small></b><span>${o.t} months · ${ppMoney(o.d)} down</span></button>`).join('')}</div>
       <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:''}
     <button type="button" class="ghost ppnot" data-pno0="1">${p.opts.length?'None of these work yet':'This doesn’t work for me yet'}</button>
     ${p.rate?`<p class="meta" style="text-align:center">Rate shown on these numbers: ${esc(String(p.rate))}%</p>`:''}<p class="meta" style="text-align:center">Estimates to review together. Final terms depend on credit approval.</p>${staff}</div>`}
-  if(M.dataset.h===h)return;M.dataset.h=h;M.innerHTML=h}
+  if(M.dataset.h===h)return;M.dataset.h=h;M.innerHTML=h;if(gPSdone===9)ppShowFile()}
 /* ===== hand the tablet to the guest ===== */
 /* the customer's phone: one QR that opens their own short page (hi.html) for this visit only */
 function hiURL(g){const u=new URL('hi.html',location.href);u.hash='t='+g.mt+(WEB?'&u='+encodeURIComponent(WEB.u):'');return u.href}
@@ -256,7 +283,14 @@ function wire(){const root=$('gv').parentElement;
     if(d.rpcopy){const x=S.g[+d.rpcopy];if(x)copyG(x,b);return}
     if(d.gmx){gGM=0;$('ggm').dataset.done='';render();ptoast('Their answers are on the sheet.');return}
     if(d.gmdone){$('ggm').dataset.done='1';$('ggm').dataset.h='';render();return}
-    if(d.propshow){gPS=+d.propshow;const g0=S.g[gPS];const u=g0&&ppUnseen(g0)[0];gPSr=+d.pr||(u&&u.id)||(g0&&ppLatest(g0)&&ppLatest(g0).id)||0;gPSel=-1;gPSdone=0;gNo={why:[]};const id=gPS,rid=gPSr;gupd(id,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()});render();scrollTo({top:0});return}
+    if(d.propshow){gPS=+d.propshow;const g0=S.g[gPS];const u=g0&&ppUnseen(g0)[0];gPSr=+d.pr||(u&&u.id)||(g0&&ppLatest(g0)&&ppLatest(g0).id)||0;gPSel=-1;gPSdone=0;gNo={why:[]};const id=gPS,rid=gPSr,r0=g0&&ppById(g0,rid);if(r0&&r0.chk===0)gPSdone=9;else gupd(id,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()});render();scrollTo({top:0});return}
+    if(d.ppscan){const f=$('ppfile');f.dataset.gid=d.ppscan;f.value='';f.click();return}
+    if(d.ppok||d.ppsave){const id=gPS,rid=gPSr,tx=$('pptx').value,pr=ppParse(tx),car=ppCarLine(tx);if(!pr.opts.length&&!pr.rows.length){ptoast('Type at least the payment options before showing them.');return}
+      if(document.activeElement)document.activeElement.blur();const c=ppClean(Object.assign(pr,car||{}));
+      gupd(id,x=>{const r=ppById(x,rid);if(!r)return;Object.assign(r,{rows:c.rows,opts:c.opts,otd:c.otd,rate:c.rate,veh:c.veh||r.veh,sk:c.sk||r.sk,chk:1,chkBy:first(ME()),chkAt:now()});if(d.ppsave)r.shown=0;else r.shown=now()});
+      if(d.ppsave){gPS=0;gPSr=0;gPSdone=0;ptoast('Saved. The Numbers are in button will show them.');render();return}
+      gPSdone=0;gPSel=-1;$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.ppdel){if(!confirm('Remove these scanned numbers?'))return;const id=gPS,rid=gPSr;gupd(id,x=>{x.pv=ppList(x).filter(r=>r.id!==rid)});gPS=0;gPSr=0;gPSdone=0;render();return}
     if(d.prcar){gPSr=+d.prcar;gPSel=-1;gPSdone=0;const id=gPS,rid=gPSr;gupd(id,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()});$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.propopt!=null&&d.propopt!==''){gPSel=+d.propopt;$('gprop').querySelectorAll('.ppopt').forEach(o=>o.setAttribute('aria-pressed',o===b));const go=$('gprop').querySelector('[data-proppick]');if(go){go.disabled=false;go.textContent='This one'}return}
     if(d.proppick){const id=gPS,i=gPSel,rid=gPSr,x0=S.g[id],r0=x0&&ppById(x0,rid);if(!r0||!r0.opts[i])return;
@@ -313,6 +347,8 @@ function wire(){const root=$('gv').parentElement;
   const typed=e=>{const el=e.target;if(!el.dataset||!el.dataset.fld)return;clearTimeout(typeT);const k=el.dataset.fld,v=el.value;
     typeT=setTimeout(()=>setField(k,v),e.type==='change'||el.type==='datetime-local'?250:900)}; // a short wait on change lets a tap on a chip land before the sheet redraws
   root.addEventListener('input',typed);root.addEventListener('change',typed);
+  root.addEventListener('change',e=>{if(e.target.id!=='ppfile')return;const f=e.target.files&&e.target.files[0],g=S.g[+e.target.dataset.gid];if(!f||!g)return;scanTake({fn:g.fn,ln:g.ln,k:ppKey(g.fn,g.ln),gid:g.id,file:f,fname:f.name,src:'upload'})});
+  root.addEventListener('input',e=>{if(e.target.id!=='pptx')return;const el=$('ppprev');if(el)el.textContent=ppPrevTxt(ppParse(e.target.value))});
   root.addEventListener('focusout',()=>setTimeout(()=>{if(!typing($('gv').parentElement))render()},400));
   root.addEventListener('keydown',e=>{if(e.target.id==='gnt'&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-note]').click()}});
 }
