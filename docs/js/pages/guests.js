@@ -182,7 +182,7 @@ async function ppShowFile(){const el=$('ppimg');if(!el||el.dataset.done)return;e
   el.innerHTML=/pdf/i.test(b.type)?`<a class="ghost btnlink" href="${u}" target="_blank" rel="noopener">Open the PDF</a>`:`<a href="${u}" target="_blank" rel="noopener" title="Open full size"><img src="${u}" alt="The proposal file"></a>`}
 /* the payment options: a term × due-at-signing grid like the printed proposal when they line up, otherwise cards */
 function ppGridHtml(p,x){const O=p.opts,D=[...new Set(O.map(o=>o.d))].sort((a,b)=>a-b),T=[...new Set(O.map(o=>o.t))].sort((a,b)=>a-b),at=(t,d)=>O.findIndex(o=>o.t===t&&o.d===d),on=k=>gPSel===k||(gPSel<0&&x===O[k]);
-  if(D.length>1&&T.length>1&&D.length*T.length===O.length&&T.every(t=>D.every(d=>at(t,d)>=0)))
+  if(O.length>1&&D.length*T.length===O.length&&T.every(t=>D.every(d=>at(t,d)>=0)))
     return `<div class="ppgrid" style="--i:${p.rows.length+2};grid-template-columns:auto repeat(${D.length},1fr)"><span class="pgh">Due at signing</span>${D.map(d=>`<span class="pgh num">${ppMoney(d)}</span>`).join('')}
       ${T.map(t=>`<span class="pgt">${t} mo</span>${D.map(d=>{const k=at(t,d);return `<button type="button" class="ppcell" data-propopt="${k}" aria-pressed="${on(k)}" aria-label="${esc(ppOptTxt(O[k]))}"><b class="num">${ppMoney(O[k].m,1)}</b><small>/mo</small></button>`}).join('')}`).join('')}</div>`;
   return `<div class="ppopts">${O.map((o,k)=>`<button type="button" class="ppopt" data-propopt="${k}" aria-pressed="${on(k)}" style="--i:${p.rows.length+2+k}"><b class="num">${ppMoney(o.m,1)}<small>/mo</small></b><span>${o.t} months · ${ppMoney(o.d)} down</span></button>`).join('')}</div>`}
