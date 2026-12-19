@@ -767,3 +767,20 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 .ppgo{min-height:58px;font-size:19px}.ppgo:disabled{opacity:.45}
 @keyframes ppin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ppv>*,.pprow,.ppopt{animation:none}}
+.ppcard.notyet{border-color:var(--bad);background:linear-gradient(135deg,var(--badbg),var(--card))}.ppcard .tip2{margin-top:8px}
+.ppnot{min-height:50px;color:var(--soft)}
+.ppno .card{display:flex;flex-direction:column;gap:10px}.ppnoc button{font-size:16px;min-height:48px}
+/* the yes: confetti falls once, the check pops, the pick settles in */
+.ppyes{position:relative;overflow:hidden;text-align:center;min-height:80vh;justify-content:center}
+.ppyes1{display:flex;flex-direction:column;align-items:center;gap:14px;position:relative;z-index:1}
+.ppok{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:var(--ok);color:#06210f;font-size:64px;font-weight:900;box-shadow:0 0 0 12px #2fd17a33,0 0 60px #2fd17a66}
+.ppyes.anim .ppok{animation:pppop .7s var(--spring) both}
+.ppyes h1{font-size:clamp(32px,6.5vw,46px)}
+.ppsel{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 26px;border-radius:18px;border:2px solid var(--yel);background:var(--navy)}
+.ppsel b{font-size:44px;font-weight:900;line-height:1}.ppsel b small{font-size:18px;color:var(--mut)}.ppsel span{color:var(--soft);font-size:17px}
+.ppyes.anim .ppsel{animation:ppin .6s .5s var(--ease) both}.ppyes.anim .ppyes1>p{animation:ppin .6s .8s var(--ease) both}
+.ppconf{position:absolute;inset:0;pointer-events:none;z-index:0}
+.ppconf i{position:absolute;top:-20px;left:var(--x);width:calc(10px*var(--s));height:calc(16px*var(--s));background:var(--c);border-radius:2px;opacity:0;animation:ppfall 2.6s var(--d) cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes ppfall{0%{opacity:1;transform:translateY(0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translateY(85vh) rotate(calc(var(--r) + 540deg))}}
+@keyframes pppop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.ppconf{display:none}.ppyes.anim .ppok,.ppyes.anim .ppsel,.ppyes.anim .ppyes1>p{animation:none}}

@@ -143,22 +143,37 @@ function replay(){const R=$('grp'),g=gRP&&S.g[gRP];if(!g){put1('grp','');return}
   R.dataset.h=h;R.innerHTML=h}
 
 /* ===== the proposal: a card for the salesperson, a quiet reveal for the guest ===== */
-function propCard(g){const p=g.prop;if(!p)return '';const x=p.pick&&p.opts[p.pick.i];
-  return `<div class="card ppcard${x?' picked':''}" data-k="pp${g.id}" data-v="${p.v}|${x?1:0}"><div><span class="cap">Numbers from DriveCentric · v${p.v} · ${clock(p.at)}</span>
-    <b>${x?'They picked '+esc(ppOptTxt(x)):p.opts.length?p.opts.length+' option'+(p.opts.length===1?'':'s')+(p.otd!=null?' · '+ppMoney(p.otd)+' out the door':''):'Price breakdown'+(p.otd!=null?' · '+ppMoney(p.otd)+' out the door':'')}</b>
-    <span class="meta">${x?'On the desk’s screen. Stay with them.':p.shown?'Shown at '+clock(p.shown)+'. No pick yet.':'Ready when you are. Hand them the tablet.'}</span></div>
-    <button type="button" class="${x?'ghost':'go'}" data-propshow="${g.id}">${x?'Show again':'Show them the numbers'}</button></div>`}
+function propCard(g){const p=g.prop;if(!p)return '';const x=p.pick&&p.opts[p.pick.i],n=p.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]];
+  return `<div class="card ppcard${x?' picked':n?' notyet':''}" data-k="pp${g.id}" data-v="${p.v}|${x?1:0}|${n?1:0}"><div><span class="cap">Numbers from DriveCentric · v${p.v} · ${clock(p.at)}</span>
+    <b>${x?'🎉 They said yes to '+esc(ppOptTxt(x)):n?'Not yet: '+esc(ppNoTxt(n)||'they want different numbers'):p.opts.length?p.opts.length+' option'+(p.opts.length===1?'':'s')+(p.otd!=null?' · '+ppMoney(p.otd)+' out the door':''):'Price breakdown'+(p.otd!=null?' · '+ppMoney(p.otd)+' out the door':'')}</b>
+    <span class="meta">${x?'The desk is getting finance ready. Stay with them.':n?`The desk was called for a T.O.${n.say?' · they said “'+esc(n.say)+'”':''}. When the desk changes the numbers in DriveCentric, the new version shows up here.`:p.prevNo?`Updated after they asked for ${esc(ppNoTxt(p.prevNo))}. Show them what changed.`:p.shown?'Shown at '+clock(p.shown)+'. No pick yet.':'Ready when you are. Hand them the tablet.'}</span>
+    ${tk&&!x?`<div class="tip2"><span class="h">Say this</span><div><q>${esc(tk[0])}</q><details><summary>Why</summary><p>${esc(tk[1])}</p></details></div></div>`:''}</div>
+    <button type="button" class="${x||n?'ghost':'go'}" data-propshow="${g.id}">${x?'Show again':n?'Show these numbers again':p.prevNo?'Show the new numbers':'Show them the numbers'}</button></div>`}
+/* confetti for a yes: plain shapes in the store's colors, drawn once */
+const CONF=Array.from({length:42},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k*53)%900}ms;--r:${(k*71)%360}deg;--c:${['#f8d43b','#7fb8ff','#2fd17a','#ffffff','#d93a2b'][k%5]};--s:${.7+((k*13)%7)/10}"></i>`).join('');
+let gNo={why:[]};
 function propView(){const M=$('gprop'),g=gPS&&S.g[gPS],p=g&&g.prop;
+  if(p&&M.dataset.v&&+M.dataset.v!==p.v){gPSdone=0;gPSel=-1}if(M)M.dataset.v=p?p.v:'';
   if(!p){if(gPS){gPS=0}if(M&&M.dataset.h){M.dataset.h='';M.dataset.seen='';M.innerHTML=''}document.body.classList.toggle('gmode',!!gGM);return}
-  document.body.classList.add('gmode');const x=p.pick&&p.opts[p.pick.i],seen=gPS+':'+p.v;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
-  const rows=p.rows.map((r,k)=>`<div class="pprow${r[2]==='sub'?' sub':''}" style="--i:${k}"><span>${esc(r[0])}</span><b class="num">${r[2]==='neg'?'−':''}${ppMoney(r[1],r[1]%1!==0)}</b></div>`).join('');
-  const h=gPSdone&&x?`<div class="gmv ppv"><div class="gdone2"><h2>Great choice.</h2><p class="sub">${esc(ppOptTxt(x))}</p><p class="sub">${esc(first(g.sp))} will take it from here.</p></div><button type="button" class="ghost staff" data-propx="1">Staff: back to the sheet</button></div>`
-    :`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start"><h1>Your numbers, ${esc(g.fn||'')}</h1>${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
+  document.body.classList.add('gmode');if(typing(M))return;
+  const x=p.pick&&p.opts[p.pick.i],seen=gPS+':'+p.v+':'+gPSdone;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
+  const staff=`<button type="button" class="ghost staff" data-propx="1">Staff: back to the sheet</button>`;let h;
+  if(gPSdone===1&&x)h=`<div class="gmv ppv ppyes${anim}"><div class="ppconf" aria-hidden="true">${anim?CONF:''}</div><div class="ppyes1"><span class="ppok" aria-hidden="true">✓</span><h1>Let’s make it yours, ${esc(g.fn||'')}!</h1>
+      ${p.veh?`<p class="sub">${esc(p.veh)}</p>`:''}<div class="ppsel"><b class="num">${ppMoney(x.m,1)}<small>/mo</small></b><span>${x.t} months · ${ppMoney(x.d)} down</span></div>
+      <p class="sub">${esc(first(g.sp))} is getting your paperwork started. Sit tight, the fun part’s next.</p></div>${staff}</div>`;
+  else if(gPSdone===2)h=`<div class="gmv ppv ppno${anim}"><h1>What would make it work?</h1><p class="sub">No pressure. Tell us what’s off and we’ll go back to work on it.</p>
+      <div class="card"><div class="chips ppnoc">${PPNO.map(([k,l])=>`<button type="button" data-pno="${k}" aria-pressed="${gNo.why.includes(k)}">${esc(l)}</button>`).join('')}</div>
+      <div class="two"><div><label for="ppnmo">Monthly payment that works <span class="opt">(optional)</span></label><input id="ppnmo" inputmode="decimal" placeholder="$375" value="${esc(gNo.mo||'')}"></div><div><label for="ppndn">Down I can do <span class="opt">(optional)</span></label><input id="ppndn" inputmode="decimal" placeholder="$1,000" value="${esc(gNo.down||'')}"></div></div>
+      <label for="ppnsay">Anything else? <span class="opt">(optional)</span></label><input id="ppnsay" maxlength="140" placeholder="I was hoping to stay under $400" value="${esc(gNo.say||'')}"></div>
+      <button type="button" class="go ppgo" data-pnosend="1">Send it to my salesperson</button><button type="button" class="ghost" data-pnoback="1">Back to the numbers</button>${staff}</div>`;
+  else if(gPSdone===3)h=`<div class="gmv ppv${anim}"><div class="gdone2"><h2>Thanks for being straight with us.</h2><p class="sub">${esc(first(g.sp))} is taking this to the desk now${p.no&&ppNoTxt(p.no,1)?': '+esc(ppNoTxt(p.no,1)):''}.</p><p class="sub">New numbers will show up right here.</p></div>${staff}</div>`;
+  else{const rows=p.rows.map((r,k)=>`<div class="pprow${r[2]==='sub'?' sub':''}" style="--i:${k}"><span>${esc(r[0])}</span><b class="num">${r[2]==='neg'?'−':''}${ppMoney(r[1],r[1]%1!==0)}</b></div>`).join('');
+    h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start"><h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
     ${rows||p.otd!=null?`<div class="card pprows">${rows}${p.otd!=null?`<div class="pprow otd" style="--i:${p.rows.length}"><span>Out the door</span><b class="num">${ppMoney(p.otd,p.otd%1!==0)}</b></div>`:''}</div>`:''}
     ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2><div class="ppopts">${p.opts.map((o,k)=>`<button type="button" class="ppopt" data-propopt="${k}" aria-pressed="${gPSel===k||(gPSel<0&&x===o)}" style="--i:${p.rows.length+2+k}"><b class="num">${ppMoney(o.m,1)}<small>/mo</small></b><span>${o.t} months · ${ppMoney(o.d)} down</span></button>`).join('')}</div>
       <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:''}
-    ${p.rate?`<p class="meta" style="text-align:center">Rate shown on these numbers: ${esc(String(p.rate))}%</p>`:''}<p class="meta" style="text-align:center">Estimates to review together. Final terms depend on credit approval.</p>
-    <button type="button" class="ghost staff" data-propx="1">Staff: back to the sheet</button></div>`;
+    <button type="button" class="ghost ppnot" data-pno0="1">${p.opts.length?'None of these work yet':'This doesn’t work for me yet'}</button>
+    ${p.rate?`<p class="meta" style="text-align:center">Rate shown on these numbers: ${esc(String(p.rate))}%</p>`:''}<p class="meta" style="text-align:center">Estimates to review together. Final terms depend on credit approval.</p>${staff}</div>`}
   if(M.dataset.h===h)return;M.dataset.h=h;M.innerHTML=h}
 /* ===== hand the tablet to the guest ===== */
 /* the customer's phone: one QR that opens their own short page (hi.html) for this visit only */
@@ -235,12 +250,17 @@ function wire(){const root=$('gv').parentElement;
     if(d.rpcopy){const x=S.g[+d.rpcopy];if(x)copyG(x,b);return}
     if(d.gmx){gGM=0;$('ggm').dataset.done='';render();ptoast('Their answers are on the sheet.');return}
     if(d.gmdone){$('ggm').dataset.done='1';$('ggm').dataset.h='';render();return}
-    if(d.propshow){gPS=+d.propshow;gPSel=-1;gPSdone=0;const id=gPS;gupd(id,x=>{if(x.prop&&!x.prop.shown)x.prop.shown=now()});render();scrollTo({top:0});return}
-    if(d.propopt!=null&&d.propopt!==''){gPSel=+d.propopt;$('gprop').dataset.h='';render();return}
+    if(d.propshow){gPS=+d.propshow;gPSel=-1;gPSdone=0;gNo={why:[]};const id=gPS;gupd(id,x=>{if(x.prop&&!x.prop.shown)x.prop.shown=now()});render();scrollTo({top:0});return}
+    if(d.propopt!=null&&d.propopt!==''){gPSel=+d.propopt;$('gprop').querySelectorAll('.ppopt').forEach(o=>o.setAttribute('aria-pressed',o===b));const go=$('gprop').querySelector('[data-proppick]');if(go){go.disabled=false;go.textContent='This one'}return}
     if(d.proppick){const id=gPS,i=gPSel,x0=S.g[id];if(!x0||!x0.prop||!x0.prop.opts[i])return;const v=x0.prop.v;
-      gupd(id,x=>{if(!x.prop||x.prop.v!==v)return;x.prop.pick={i,at:now()};const o=x.prop.opts[i];if(!x.notes)x.notes=[];x.notes.push({t:now(),x:('Picked '+ppOptTxt(o)).slice(0,140)});if(x.notes.length>8)x.notes.shift();addLog(`${short(gName(x))} picked ${ppOptTxt(o)}`)});
-      gPSdone=1;$('gprop').dataset.h='';render();return}
-    if(d.propx){gPS=0;gPSel=-1;gPSdone=0;render();return}
+      gupd(id,x=>{if(x.prop&&x.prop.v===v)ppAccept(x,i)});gPSdone=1;ping('accept',[80,60,80,60,200]);$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.pno0){gPSdone=2;$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.pno){const k=d.pno,i=gNo.why.indexOf(k);if(i>=0)gNo.why.splice(i,1);else gNo.why.push(k);b.setAttribute('aria-pressed',i<0);return}
+    if(d.pnoback){gPSdone=0;$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.pnosend){const id=gPS,x0=S.g[id];if(!x0||!x0.prop)return;const v=x0.prop.v,n={why:gNo.why.slice(),mo:$('ppnmo').value,down:$('ppndn').value.trim(),say:scrub($('ppnsay').value)};
+      if(!n.why.length&&!ppNum(n.mo)&&!n.down&&!n.say){ptoast('Tap what’s off, or type a payment that works.');return}
+      if(document.activeElement)document.activeElement.blur();gupd(id,x=>{if(x.prop&&x.prop.v===v)ppDecline(x,n)});gPSdone=3;gNo={why:[]};$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.propx){gPS=0;gPSel=-1;gPSdone=0;gNo={why:[]};render();return}
     if(!g)return;
     if(d.step){const id=d.step,st=VSTEP[id];if(!st)return;gupd(g.id,x=>{if(!x.ts)x.ts={};
         if(x.ts[id]&&b.closest('.gsteps')){delete x.ts[id];if(x.ask&&x.ask.s===id&&!x.ask.ok)x.ask=null;return}
