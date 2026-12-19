@@ -163,8 +163,9 @@ function scanTake(p){const g0=p.gid&&S.g[p.gid]||ppGuest(p.fn,p.ln);
   SCANQ.q=SCANQ.q.then(async()=>{SCANQ.busy=g0?g0.id:-1;render();const who=g0?g0.fn:p.fn;ptoast(`Reading ${who}’s proposal${p.fname?' ('+p.fname+')':''}…`);
     try{const r=await scanProposal(p.file,m=>{});
       if(!r.looks&&p.src!=='upload'){ptoast(`A file on ${who}’s profile didn’t look like a proposal, so it was skipped.`);return}
-      const msg=ppTake({fn:p.fn||(g0&&g0.fn),ln:p.ln||(g0&&g0.ln),k:p.k,gid:g0&&g0.id,pr:Object.assign(r.pr,{scan:{name:p.fname||'',how:r.how,raw:r.raw}})});
-      if(ppLast)await scanKeep('g'+ppLast.gid+':'+ppLast.rid,p.file);ptoast(r.looks?msg:`Couldn’t find numbers in that file. Open it and type them in.`)}
+      const msg=ppTake({fn:p.fn||(g0&&g0.fn),ln:p.ln||(g0&&g0.ln),k:p.k,gid:g0&&g0.id,pr:Object.assign(r.pr,{scan:{name:p.fname||'',how:r.how}})});
+      /* the file and the text it held (names, addresses, VINs) stay on this device only */
+      if(ppLast)await scanKeep('g'+ppLast.gid+':'+ppLast.rid,p.file,r.raw);ptoast(r.looks?msg:`Couldn’t find numbers in that file. Open it and type them in.`)}
     catch(e){ptoast('Couldn’t read that file: '+(e&&e.message||e))}
     finally{SCANQ.busy=0;$('gbody')&&($('gbody').dataset.h='');render()}})}
 /* staff check: the file next to the lines the scanner read, fixable before the guest sees anything */
@@ -174,11 +175,17 @@ function propCheck(g,p){const st=p.scan||{};return `<div class="gmv ppchk"><span
   <div><label for="pptx">One line each. Options as: $2,000 down · 72 mo · $412.33/mo</label><textarea id="pptx" rows="14">${esc(ppText(Object.assign({},p,{veh:p.veh,sk:p.sk})))}</textarea><div class="meta" id="ppprev">${esc(ppPrevTxt(p))}</div></div></div>
   <div class="two"><button type="button" class="ghost" data-ppdel="1">Not a proposal · remove it</button><button type="button" class="ghost" data-ppsave="1">Save, show later</button></div>
   <button type="button" class="go ppgo" data-ppok="1">Looks right · show ${esc(g.fn||'them')}</button>
-  <details class="pphist"><summary>What the scanner read</summary><pre class="ppraw">${esc(st.raw||'')}</pre></details>
+  <details class="pphist" id="pprawd" hidden><summary>What the scanner read</summary><pre class="ppraw" id="ppraw"></pre></details>
   <button type="button" class="ghost staff" data-propx="1">Back to the sheet</button></div>`}
 const ppPrevTxt=p=>`${p.opts.length} payment option${p.opts.length===1?'':'s'}${p.otd!=null?' · '+ppMoney(p.otd,p.otd%1!==0)+' out the door':''}${p.rows.length?' · '+p.rows.length+' price lines':''}${!p.opts.length&&!p.rows.length?' · nothing read yet: type the numbers in':''}`;
-async function ppShowFile(){const el=$('ppimg');if(!el||el.dataset.done)return;el.dataset.done=1;const b=await scanGet(el.dataset.key);if(!b)return;const u=URL.createObjectURL(b);
+async function ppShowFile(){const el=$('ppimg');if(!el||el.dataset.done)return;el.dataset.done=1;const v=await scanGet(el.dataset.key);if(!v||!v.blob)return;const b=v.blob,u=URL.createObjectURL(b);if(v.raw&&$('ppraw')){$('ppraw').textContent=v.raw;$('pprawd').hidden=false}
   el.innerHTML=/pdf/i.test(b.type)?`<a class="ghost btnlink" href="${u}" target="_blank" rel="noopener">Open the PDF</a>`:`<a href="${u}" target="_blank" rel="noopener" title="Open full size"><img src="${u}" alt="The proposal file"></a>`}
+/* the payment options: a term × due-at-signing grid like the printed proposal when they line up, otherwise cards */
+function ppGridHtml(p,x){const O=p.opts,D=[...new Set(O.map(o=>o.d))].sort((a,b)=>a-b),T=[...new Set(O.map(o=>o.t))].sort((a,b)=>a-b),at=(t,d)=>O.findIndex(o=>o.t===t&&o.d===d),on=k=>gPSel===k||(gPSel<0&&x===O[k]);
+  if(D.length>1&&T.length>1&&D.length*T.length===O.length&&T.every(t=>D.every(d=>at(t,d)>=0)))
+    return `<div class="ppgrid" style="--i:${p.rows.length+2};grid-template-columns:auto repeat(${D.length},1fr)"><span class="pgh">Due at signing</span>${D.map(d=>`<span class="pgh num">${ppMoney(d)}</span>`).join('')}
+      ${T.map(t=>`<span class="pgt">${t} mo</span>${D.map(d=>{const k=at(t,d);return `<button type="button" class="ppcell" data-propopt="${k}" aria-pressed="${on(k)}" aria-label="${esc(ppOptTxt(O[k]))}"><b class="num">${ppMoney(O[k].m,1)}</b><small>/mo</small></button>`}).join('')}`).join('')}</div>`;
+  return `<div class="ppopts">${O.map((o,k)=>`<button type="button" class="ppopt" data-propopt="${k}" aria-pressed="${on(k)}" style="--i:${p.rows.length+2+k}"><b class="num">${ppMoney(o.m,1)}<small>/mo</small></b><span>${o.t} months · ${ppMoney(o.d)} down</span></button>`).join('')}</div>`}
 /* confetti for a yes: plain shapes in the store's colors, drawn once */
 const CONF=Array.from({length:42},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k*53)%900}ms;--r:${(k*71)%360}deg;--c:${['#f8d43b','#7fb8ff','#2fd17a','#ffffff','#d93a2b'][k%5]};--s:${.7+((k*13)%7)/10}"></i>`).join('');
 let gNo={why:[]};
@@ -203,7 +210,7 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
   else{const rows=p.rows.map((r,k)=>`<div class="pprow${r[2]==='sub'?' sub':''}" style="--i:${k}"><span>${esc(r[0])}</span><b class="num">${r[2]==='neg'?'−':''}${ppMoney(r[1],r[1]%1!==0)}</b></div>`).join('');
     h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start">${(()=>{const C=ppReady(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
     ${rows||p.otd!=null?`<div class="card pprows">${rows}${p.otd!=null?`<div class="pprow otd" style="--i:${p.rows.length}"><span>Out the door</span><b class="num">${ppMoney(p.otd,p.otd%1!==0)}</b></div>`:''}</div>`:''}
-    ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2><div class="ppopts">${p.opts.map((o,k)=>`<button type="button" class="ppopt" data-propopt="${k}" aria-pressed="${gPSel===k||(gPSel<0&&x===o)}" style="--i:${p.rows.length+2+k}"><b class="num">${ppMoney(o.m,1)}<small>/mo</small></b><span>${o.t} months · ${ppMoney(o.d)} down</span></button>`).join('')}</div>
+    ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2>${ppGridHtml(p,x)}
       <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:''}
     <button type="button" class="ghost ppnot" data-pno0="1">${p.opts.length?'None of these work yet':'This doesn’t work for me yet'}</button>
     ${p.rate?`<p class="meta" style="text-align:center">Rate shown on these numbers: ${esc(String(p.rate))}%</p>`:''}<p class="meta" style="text-align:center">Estimates to review together. Final terms depend on credit approval.</p>${staff}</div>`}
@@ -292,7 +299,7 @@ function wire(){const root=$('gv').parentElement;
       gPSdone=0;gPSel=-1;$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.ppdel){if(!confirm('Remove these scanned numbers?'))return;const id=gPS,rid=gPSr;gupd(id,x=>{x.pv=ppList(x).filter(r=>r.id!==rid)});gPS=0;gPSr=0;gPSdone=0;render();return}
     if(d.prcar){gPSr=+d.prcar;gPSel=-1;gPSdone=0;const id=gPS,rid=gPSr;gupd(id,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()});$('gprop').dataset.h='';render();scrollTo({top:0});return}
-    if(d.propopt!=null&&d.propopt!==''){gPSel=+d.propopt;$('gprop').querySelectorAll('.ppopt').forEach(o=>o.setAttribute('aria-pressed',o===b));const go=$('gprop').querySelector('[data-proppick]');if(go){go.disabled=false;go.textContent='This one'}return}
+    if(d.propopt!=null&&d.propopt!==''){gPSel=+d.propopt;$('gprop').querySelectorAll('.ppopt,.ppcell').forEach(o=>o.setAttribute('aria-pressed',o===b));const go=$('gprop').querySelector('[data-proppick]');if(go){go.disabled=false;go.textContent='This one'}return}
     if(d.proppick){const id=gPS,i=gPSel,rid=gPSr,x0=S.g[id],r0=x0&&ppById(x0,rid);if(!r0||!r0.opts[i])return;
       gupd(id,x=>{ppAccept(x,rid,i)});gPSdone=1;ping('accept',[80,60,80,60,200]);$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.pno0){gPSdone=2;$('gprop').dataset.h='';render();scrollTo({top:0});return}

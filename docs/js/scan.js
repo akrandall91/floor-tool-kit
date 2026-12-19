@@ -4,7 +4,8 @@
    Everything runs here, on this device. Nothing is sent anywhere else. The tools load the first time it's used
    (from docs/vendor, a few MB, then the browser keeps them).
    scanFile(blob) -> {text, how:'pdf'|'ocr', pages}
-   The image itself is kept only on this device (IndexedDB) so the person checking the numbers can see it. */
+   The file and everything the scanner read (names, addresses, phone numbers, VINs on the page) stay on this device only
+   (IndexedDB, two days), for whoever checks the numbers. Only the numbers and the car go into the board. */
 'use strict';
 const SCAN={w:null,pdf:null,busy:0};
 const scanAbs=p=>new URL(p,location.href).href;
@@ -32,12 +33,23 @@ function scanLines(g,W,H){const hMin=Math.max(80,W*0.12|0),vMin=Math.max(80,H*0.
   for(let j=0;j<g.length;j++)if(kill[j])g[j]=255}
 const scanScore=t=>{const p=ppParse(ppFixOcr(t));return p.opts.length*10+p.rows.length+(p.otd!=null?2:0)};
 async function scanOcr(canvas,say){const w=await scanOcrWorker();say&&say('Reading the numbers…');let best='',bs=-1;
-  for(const psm of ['3','6','4']){await w.setParameters({tessedit_pageseg_mode:psm});const {data}=await w.recognize(canvas);const t=data.text||'',sc=scanScore(t);if(sc>bs){bs=sc;best=t}if(ppParse(ppFixOcr(t)).opts.length)break}
+  for(const psm of ['3','11','6']){await w.setParameters({tessedit_pageseg_mode:psm});const {data}=await w.recognize(canvas,{},{text:true,blocks:true});
+    const words=[];for(const bl of data.blocks||[])for(const pa of bl.paragraphs||[])for(const ln of pa.lines||[])for(const wd of ln.words||[])if(wd.text&&wd.text.trim()&&wd.confidence>20)words.push({x0:wd.bbox.x0,x1:wd.bbox.x1,y0:wd.bbox.y0,y1:wd.bbox.y1,s:wd.text});
+    for(const t of [scanRows(words,canvas.width),data.text||'']){const sc=scanScore(t);if(sc>bs){bs=sc;best=t}}
+  }
   return best}
-/* PDF text: rebuild the lines from where each piece of text sits on the page */
-async function scanPdfText(page){const tc=await page.getTextContent(),rows=[];
-  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,a:[]};rows.push(r)}r.a.push({x,s:it.str,w:it.width||0})}
-  rows.sort((a,b)=>b.y-a.y);return rows.map(r=>{r.a.sort((a,b)=>a.x-b.x);let out='',end=null;for(const p of r.a){out+=(end!=null&&p.x-end>2?' ':'')+p.s;end=p.x+p.w}return out.replace(/\s+/g,' ').trim()}).join('\n')}
+/* Put words back into lines by where they sit on the page. Two-column pages (payment grid on the left, price lines
+   on the right) come apart into separate lines at a wide gap; a label and its amount across a wide gap stay together. */
+function scanRows(items,W){if(!items.length)return '';const hs=items.map(i=>i.y1-i.y0).sort((a,b)=>a-b),h=hs[hs.length>>1]||10,rows=[];
+  for(const it of items.slice().sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1))){const yc=(it.y0+it.y1)/2;let r=rows.find(r=>Math.abs(r.yc-yc)<h*0.6);if(!r){r={yc,a:[]};rows.push(r)}r.a.push(it);r.yc=(r.yc*(r.a.length-1)+yc)/r.a.length}
+  rows.sort((a,b)=>a.yc-b.yc);const gap=W*0.09,out=[];
+  /* a new line starts only at a wide gap followed by words; amounts after a wide gap stay with their row (a label's value, a grid's next column) */
+  for(const r of rows){r.a.sort((a,b)=>a.x0-b.x0);let cur=null;for(const it of r.a){const words=/[A-Za-z]{2}/.test(it.s)&&!/^(mo|mos|months?)$/i.test(it.s);
+      if(cur&&(it.x0-cur.x1<=gap||!words)){cur.s+=' '+it.s;cur.x1=Math.max(cur.x1,it.x1)}else{cur={x0:it.x0,x1:it.x1,s:it.s};out.push(cur)}}}
+  return out.map(c=>c.s).join('\n')}
+async function scanPdfText(page){const tc=await page.getTextContent(),vp=page.getViewport({scale:1}),items=[];
+  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const x=it.transform[4],y=vp.height-it.transform[5],hh=Math.abs(it.height||it.transform[3]||10);items.push({x0:x,x1:x+(it.width||0),y0:y-hh,y1:y,s:it.str.trim()})}
+  return scanRows(items,vp.width)}
 async function scanFile(blob,say){const t=(blob.type||'').toLowerCase(),isPdf=t.includes('pdf')||/^%PDF/.test(await blob.slice(0,5).text());
   if(isPdf){say&&say('Opening the PDF…');const lib=await scanPdfLib(),doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,n=Math.min(doc.numPages,3);let text='',how='pdf',first=null;
     for(let i=1;i<=n;i++){const pg=await doc.getPage(i);const tx=await scanPdfText(pg);if(tx.replace(/\s/g,'').length>40){text+=tx+'\n';continue}
@@ -52,6 +64,6 @@ async function scanProposal(blob,say){const r=await scanFile(blob,say);const fix
   return {pr:Object.assign(pr,{veh:car.veh,sk:car.sk}),raw:r.text,how:r.how,looks:money>=3||pr.opts.length>0}}
 /* the scanned file stays on this device so whoever checks the numbers can look at it */
 const scanDb=()=>new Promise((ok,no)=>{const q=indexedDB.open('ftk-scans',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
-async function scanKeep(key,blob){try{const db=await scanDb();await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({blob,at:Date.now()},key);t.oncomplete=ok;t.onerror=()=>no(t.error)});
+async function scanKeep(key,blob,raw){try{const db=await scanDb();await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({blob,raw:raw||'',at:Date.now()},key);t.oncomplete=ok;t.onerror=()=>no(t.error)});
     /* keep two days of scans */const t=db.transaction('f','readwrite'),st=t.objectStore('f');st.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;if(Date.now()-(c.value.at||0)>2*86400000)c.delete();c.continue()}}catch(e){}}
-async function scanGet(key){try{const db=await scanDb();return await new Promise(ok=>{const q=db.transaction('f').objectStore('f').get(key);q.onsuccess=()=>ok(q.result&&q.result.blob||null);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function scanGet(key){try{const db=await scanDb();return await new Promise(ok=>{const q=db.transaction('f').objectStore('f').get(key);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}

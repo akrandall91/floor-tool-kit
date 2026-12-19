@@ -12,7 +12,7 @@ const ppNum=v=>{const n=parseFloat(String(v==null?'':v).replace(/[$,\s]/g,''));r
 function ppClean(o){if(!o||typeof o!=='object')return null;
   const rows=(Array.isArray(o.rows)?o.rows:[]).slice(0,24).map(r=>[exClean(r&&r[0]).slice(0,40),ppNum(r&&r[1]),['neg','sub'].includes(r&&r[2])?r[2]:'']).filter(r=>r[0]&&r[1]!=null);
   const opts=(Array.isArray(o.opts)?o.opts:[]).slice(0,12).map(x=>({d:ppNum(x&&x.d)||0,t:Math.round(ppNum(x&&x.t)||0),m:ppNum(x&&x.m)})).filter(x=>x.m>0&&x.t>0);
-  const scan=o.scan&&typeof o.scan==='object'?{name:exClean(o.scan.name).slice(0,80),how:o.scan.how==='pdf'?'pdf':'ocr',raw:String(o.scan.raw||'').slice(0,2500)}:null;
+  const scan=o.scan&&typeof o.scan==='object'?{name:exClean(o.scan.name).slice(0,80),how:o.scan.how==='pdf'?'pdf':'ocr',raw:''} /* the scanned text stays on the device that read it */:null;
   if(!rows.length&&!opts.length&&!scan)return null;
   return Object.assign({veh:exClean(o.veh).slice(0,60),sk:/^[A-Z0-9-]{3,12}$/i.test(o.sk||'')?String(o.sk).toUpperCase():'',rows,opts,otd:ppNum(o.otd),rate:ppNum(o.rate)},scan?{scan,chk:0}:{})}
 const ppSame=(a,b)=>JSON.stringify([a.rows,a.opts,a.otd,a.rate])===JSON.stringify([b.rows,b.opts,b.otd,b.rate]);
