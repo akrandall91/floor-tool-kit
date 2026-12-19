@@ -58,6 +58,17 @@ Tap a screen once to turn on its sound.
 ### Messages and spiffs
 Admin and the Desk both have **Post to the floor**. Pick Message or Spiff, write it, then choose where it shows: Sales board, Customer TV, Managers, Salespeople (tablets and phones). Spiffs get a dollar amount and always pin to the sales board. Pin any message to keep it in the board's *From management* panel. Each one lasts today, until a date, or until removed. A new board post drops in full-screen once; a new TV post slides in for 12 seconds and then rides the ticker. Customer TV posts are for customers, so keep pay and spiffs off it.
 
+## From DriveCentric (DC Dialer)
+
+The DC Dialer bookmark (repo `dc-dialer`, v32+) has a 🧾 button that reads the customer card open in DriveCentric and hands the guest sheet a packet: first and last name, how they came in, car, stock #, trade and one line on why they're coming. Never a phone number or email. DriveCentric stays the record.
+
+- **They're here**: the dialer opens `guests.html` in another tab and the New guest form fills in. The salesperson checks it and taps *Start the visit*.
+- **Expected**: an appointment goes on the **Expected** list: a 🕒 chip on that salesperson's guest sheet and an *Expected today* line on the Desk. When they arrive: tap the chip, then *They're here*. *Didn't show* takes them off. Expected guests clear themselves 12 hours after they arrive or no-show, or 36 hours after the appointment time.
+- **Paste**: the dialer also copies the packet (text starting `FTK1:`). *📋 Paste from DriveCentric* on the New guest form, or pasting into either Quick fill box, fills it in. Works on a tablet too.
+- **Back to DriveCentric**: *Copy for DriveCentric* on the guest sheet, then the dialer's *Log guest sheet visit to Note* puts it in the customer's Note box.
+
+The code is `docs/js/expected.js` (packet reading, the Expected list, the desk line) and the guest sheet handlers in `docs/js/pages/guests.js`. No Apps Script change: expected guests live in the board as `S.ex`.
+
 ## How guests came in
 
 Every guest is a **Fresh up**, **Internet lead**, **Phone up** or **Be-back**. A be-back also records how they *first* came in (fresh up, internet lead or phone up). The source rides along to the deal, so the sales board's **How we sold** tab, the gong, the GM view and the Deliveries/Guests tabs in the Sheet all show how each car was sold. The desk can pick it on the send form for deals that didn't start on the guest sheet.

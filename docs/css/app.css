@@ -741,3 +741,11 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 .tvmsg .cap{color:#0b1433;letter-spacing:.24em}.tvmsg b{font-size:40px;font-weight:900;text-align:center;line-height:1.1}.tvmsg span:not(.cap){font-size:22px}
 @keyframes tvmin{from{transform:translateX(-50%) perspective(900px) rotateY(-60deg) translateX(-400px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 .fx3.lite .mcard{animation:fade .4s both!important}
+
+/* ===== DriveCentric → guest sheet (expected.js) ===== */
+.gnewh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.gnewh .dcpaste{min-height:38px;font-size:14px;padding:0 12px}
+.gban.dcban{flex-wrap:wrap;margin:8px 0 4px;background:#13314a;color:#9fd4ff}.gban.dcban .dav{background:#2b6cb0;color:#fff}.gban.dcban .meta{flex-basis:100%;color:#cfe6ff;font-size:13px}
+.gchip.exp{border-style:dashed;border-left:5px solid #2b6cb0;background:transparent}.gchip.exp.late{border-left-color:var(--bad)}.gchip.exp.late small{color:var(--bad)}
+.gexp h2{font-size:28px;font-weight:900;margin:4px 0 2px}.gexp .dk3{margin-top:12px;font-size:15px}
+.exdesk{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line2);border-radius:12px;font-size:13px}.exdesk .cap{margin-right:4px}
+.exd{padding:2px 10px;border-radius:99px;background:var(--card2)}.exd.late{color:var(--bad)}

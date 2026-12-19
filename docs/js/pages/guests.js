@@ -1,7 +1,7 @@
 /* Salesperson tablet: the guest sheet. Several guests at once, a coach for the next move, every answer collected,
    a visit replay when they leave, and "My numbers" so each visit teaches the next one. Names only. */
 'use strict';
-let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=0,gNF={src:'fresh'};
+let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=0,gNF={src:'fresh'},gExp=null,gPK=null;
 const gOpenSec=new Set(['why']);
 /* inside the Showtime wall (#follow) the tablet follows whoever greeted the newest guest */
 const FOLLOW=()=>/follow/.test(location.hash)&&demoOn();
@@ -17,7 +17,7 @@ function guests(){
     el.innerHTML=`<div class="gs"><header class="gsh"><div class="who"><div class="logo"><img src="${LOGO}" alt="Impex Auto Sales" style="height:26px"></div><span class="n"><b>Guest sheet</b><span>Pick your name once. This device remembers it.</span></span></div></header><main class="gsm"><label for="gme" style="margin-top:0">I am</label><select id="gme"><option value="">Pick your name</option>${sorted.map(n=>`<option>${esc(n)}</option>`).join('')}</select></main></div>`;
     $('gme').onchange=()=>{P.spme=$('gme').value;saveP();render()}}return}
   if(el.dataset.h!=='main'){el.dataset.h='main';el.innerHTML=`<div class="gs"><header class="gsh" id="gh"></header><main class="gsm"><div id="ggong"></div><div class="gsw" id="gsw"></div><div id="gbody"></div></main></div><div id="grp"></div><div id="ggm"></div>`;wire()}
-  head(me);
+  head(me);exPending(me);
   if(gView==='nums'){put1('gsw','');put1('ggong','');nums(me);return}
   gongs(me);switcher(me);body(me);replay();guestMode();pings(me);
 }
@@ -31,25 +31,45 @@ function head(me){const lot=myLot(me),r=S.sp.find(x=>x.n===me)||{u:0},rk=rankMap
 function gongs(me){const L=myGongs(me);put1('ggong',L.map(q=>{const e=q.e||{},left=S.gong==='both'?Math.max(0,3-mins(now()-q.at)):0;
   return `<button type="button" class="gongbtn" data-ring="${q.id}"><span class="mg3"><span class="mgong"><i></i></span><span class="mallet"></span></span><span class="gtx"><b>Ring the gong</b><span>${esc(e.car||'Delivered')}${q.sp2?' · split with '+esc(first(q.sp===me?q.sp2:q.sp)):''}${S.gong==='both'?` · rings itself in ${left} min`:''}</span></span></button>`}).join(''))}
 
-function switcher(me){const L=myLot(me),t=now();if(gSel&&!(S.g[gSel]&&S.g[gSel].st==='lot'&&S.g[gSel].sp===me))gSel=null;if(!gSel&&!gNew&&L.length)gSel=L[L.length-1].id;
+function switcher(me){const L=myLot(me),t=now(),X=exOpen(me);if(gExp&&!(S.ex[gExp]&&!S.ex[gExp].arr&&!S.ex[gExp].ns))gExp=null;if(gSel&&!(S.g[gSel]&&S.g[gSel].st==='lot'&&S.g[gSel].sp===me))gSel=null;if(!gSel&&!gNew&&!gExp&&L.length)gSel=L[L.length-1].id;
   put1('gsw',L.map(g=>{const w=gWaits(g),dk=(g.ask&&g.ask.ok)||g.dk,b=heatBand(gHeatScore(g).s);
     return `<button type="button" class="gchip t-${b}" data-sel="${g.id}" aria-current="${g.id===gSel&&!gNew}"><b>${g.src==='back'?'↺ ':''}${esc(g.fn?short(gName(g)):'New guest')}${dk?' <span class="dot">●</span>':''}</b><small class="${w.some(x=>x.late)?'late':''}">${w.length?esc(w[0].l)+' '+fmin(mins(w[0].m)):esc(gCur(g).l)} · ${fmin(mins(t-g.at))}</small></button>`}).join('')
+    +X.map(x=>`<button type="button" class="gchip exp${t-x.at>10*60000?' late':''}" data-exp="${x.id}" aria-current="${x.id===gExp}"><b>🕒 ${esc(short(exName(x)))}</b><small>${esc(exWhen(x))} · expected</small></button>`).join('')
     +`<button type="button" class="gchip add" data-new="1" aria-current="${gNew}">+ New guest</button>`)}
 
 function body(me){const B=$('gbody');if(typing(B))return;let h;
-  if(gNew)h=newForm();else if(gSel&&S.g[gSel])h=panel(S.g[gSel]);else h=empty(me);
+  if(gNew)h=newForm();else if(gExp&&S.ex[gExp])h=expPanel(S.ex[gExp]);else if(gSel&&S.g[gSel])h=panel(S.g[gSel]);else h=empty(me);
   if(B.dataset.h===h)return;const y=scrollY;B.dataset.h=h;B.innerHTML=h;motion(B);scrollTo(0,y)}
 
 function empty(me){const done=gAll().filter(g=>g.sp===me&&g.st!=='lot').sort((a,b)=>(b.end||b.up)-(a.end||a.up));
   return `<div class="gempty"><div class="road3d idle" aria-hidden="true"><div class="rd"><i></i></div></div><b>Nobody on the lot</b><span class="meta">Tap <b>+ New guest</b> when you say hello.</span></div>
   ${done.length?`<details class="card gdone" open><summary><b>Today</b><span class="meta">${done.length} finished · tap one to see its replay</span></summary>${done.map(g=>`<button type="button" class="rowk gd1" data-rp="${g.id}"><span><b>${esc(gName(g))}</b><br><span class="meta" style="font-size:12px">${g.st==='fin'?'Sent to finance':'Left · '+esc(GLEFT[g.left]||'')} · ${clock(g.end||g.up)}</span></span><span class="gsc num">${gScore(g)}/${CHK.length}</span></button>`).join('')}</details>`:''}`}
 
-function newForm(){return `<form class="card gnew" id="gnf" autocomplete="off"><h3>New guest</h3>
-  <div class="two"><div><label for="gfn">First name</label><input id="gfn" autocapitalize="words" required></div><div><label for="gln">Last name</label><input id="gln" autocapitalize="words"></div></div>
+function newForm(){const pk=gNF.pk;return `<form class="card gnew" id="gnf" autocomplete="off"><div class="gnewh"><h3>New guest</h3><button type="button" class="ghost dcpaste" data-dcpaste="1">📋 Paste from DriveCentric</button></div>
+  ${pk?`<div class="gban door dcban"><span class="dav">DC</span><b>Filled in from DriveCentric${gNF.exId?' · they were expected':''}</b>${pk.why?`<span class="meta">${esc(pk.why)}</span>`:''}</div>`:''}
+  <div class="two"><div><label for="gfn">First name</label><input id="gfn" autocapitalize="words" required value="${esc(gNF.fn||'')}"></div><div><label for="gln">Last name</label><input id="gln" autocapitalize="words" value="${esc(gNF.ln||'')}"></div></div>
   <label>How did they come in?</label><div class="chips" id="gnsrc">${Object.entries(GSRC).map(([k,l])=>`<button type="button" data-nsrc="${k}" aria-pressed="${gNF.src===k}">${l}</button>`).join('')}</div>
-  <label for="gqf0">Anything else? Say it all at once <span class="opt">(optional)</span></label><textarea id="gqf0" rows="2" placeholder="2022 CR-V stock 4471, trading a 2016 Civic 98k miles owes 6k, wants under $400/mo, wife decides too, hot"></textarea>
+  <label for="gqf0">Anything else? Say it all at once <span class="opt">(optional)</span></label><textarea id="gqf0" rows="2" placeholder="2022 CR-V stock 4471, trading a 2016 Civic 98k miles owes 6k, wants under $400/mo, wife decides too, hot">${esc(gNF.qf||'')}</textarea>
   <div class="meta" style="font-size:12px">Names only. Phone numbers and emails are dropped; they belong in DriveCentric.</div>
   <div class="two" style="margin-top:12px"><button type="button" class="ghost" data-cancel="1">Cancel</button><button class="go">Start the visit</button></div></form>`}
+
+/* ===== an expected guest (appointment from DriveCentric) ===== */
+function expPanel(x){const t=now(),v=x.sk&&IMAP.get(x.sk);
+  return `<article class="card gexp" data-k="ex${x.id}"><span class="cap">Expected · from DriveCentric</span><h2>${esc(exName(x))}</h2>
+    <span class="meta">${esc(srcLabel(x.src,x.bbf))} · ${new Date(x.at).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}${t-x.at>10*60000?` · <b style="color:var(--bad)">${esc(exWhen(x))}</b>`:''}</span>
+    <dl class="dk3"><dt>Car</dt><dd>${v?esc(vname(v))+' · '+esc(x.sk):esc(x.ymm||x.sk||'Not set')}</dd>${x.tymm?`<dt>Trade</dt><dd>${esc(x.tymm)}</dd>`:''}${x.why?`<dt>Why</dt><dd>${esc(x.why)}</dd>`:''}</dl>
+    <div class="two" style="margin-top:12px"><button type="button" class="ghost" data-exns="${x.id}">Didn’t show</button><button type="button" class="go" data-exarr="${x.id}">They’re here · start the visit</button></div></article>`}
+/* a DriveCentric packet: open the New guest form filled in, or put them on the Expected list */
+function exTake(p,me){if(!p)return false;
+  if(p.mode==='expect'){exAdd(p,me);ptoast(`${exName(p)} is on the Expected list for ${clock(p.at)}.`);return true}
+  gNew=true;gSel=null;gExp=null;gLeave=false;gNF={src:p.src,fn:p.fn,ln:p.ln,qf:p.qf,pk:p};if(document.activeElement)document.activeElement.blur();$('gbody').dataset.h='';render();scrollTo({top:0});ptoast('Filled in from DriveCentric. Check it and tap Start the visit.');return true}
+function exFromList(x){return {src:x.src,fn:x.fn,ln:x.ln,qf:x.qf,exId:x.id,pk:{bbf:x.bbf,sk:x.sk,ymm:x.ymm,tymm:x.tymm,why:x.why}}}
+/* the dialer sends packets from another tab; hold one until this device has picked its salesperson */
+addEventListener('message',e=>{const d=e.data;if(!d||d.t!=='ftk-dc')return;const p=exParse(d);if(!p)return;
+  try{e.source&&e.source.postMessage({t:'ftk-ack',k:p.k},'*')}catch(x){}
+  const id=p.mode+'|'+p.k+'|'+p.at;if(gPK&&gPK.id===id&&Date.now()-gPK.got<20000)return; // the dialer repeats until it hears back
+  gPK=Object.assign(p,{id,got:Date.now(),done:0});if(typeof booted!=='undefined'&&booted)render()});
+function exPending(me){if(!gPK||gPK.done||!me)return;gPK.done=1;exTake(gPK,me)}
 
 /* ===== one guest ===== */
 function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g),b=heatBand(hs.s),tr=gTrend(g),w=gWaits(g),v=g.sk&&IMAP.get(g.sk);
@@ -181,8 +201,14 @@ function wire(){const root=$('gv').parentElement;
     if(d.view){gView=d.view;history.replaceState(null,'',d.view==='nums'?'#numbers':'#');$('gbody').dataset.h='';render();return}
     if(d.ring){if(b.classList.contains('rung'))return;b.classList.add('rung');ping('gong',[60,40,220]);setTimeout(()=>{act(()=>ringGong(d.ring,me));ptoast('Gong rung. The floor sees it.')},1300);return}
     if(d.sel){gSel=+d.sel;gNew=false;gLeave=false;render();scrollTo({top:0});return}
-    if(d.new){gNew=true;gSel=null;gLeave=false;render();setTimeout(()=>$('gfn')&&$('gfn').focus(),60);return}
-    if(d.cancel){gNew=false;render();return}
+    if(d.exp){gExp=+d.exp;gNew=false;gSel=null;gLeave=false;render();scrollTo({top:0});return}
+    if(d.exarr){const x=S.ex[+d.exarr];if(x){gNew=true;gExp=null;gSel=null;gNF=exFromList(x);$('gbody').dataset.h='';render();scrollTo({top:0})}return}
+    if(d.exns){exNoShow(+d.exns);gExp=null;render();ptoast('Marked as a no-show. Follow up in DriveCentric.');return}
+    if(d.dcpaste){(async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(x){}const p=exParse(t);
+      if(p){if(p.mode==='expect'&&!confirm(`${exName(p)} has an appointment at ${clock(p.at)}. Start the visit now? (Cancel puts them on the Expected list.)`))exTake(p,me);else exTake(Object.assign(p,{mode:'arrive'}),me)}
+      else ptoast('Nothing from DriveCentric on the clipboard. In DriveCentric, open the customer and use the dialer’s 🧾 Guest sheet button, or paste into the box below.')})();return}
+    if(d.new){gNew=true;gSel=null;gExp=null;gNF={src:'fresh'};gLeave=false;render();setTimeout(()=>$('gfn')&&$('gfn').focus(),60);return}
+    if(d.cancel){gNew=false;gNF={src:'fresh'};render();return}
     if(d.nsrc){gNF.src=d.nsrc;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(d.rp){gRP=+d.rp;$('grp').dataset.h='';render();return}
     if(d.rpx){gRP=null;render();return}
@@ -221,12 +247,16 @@ function wire(){const root=$('gv').parentElement;
     if(d.leavego){const why=gF(g)._lr;if(!why)return;gupd(g.id,x=>{if(x.st!=='lot')return;x.st='gone';x.left=why;delete x.f._lr;x.ask=null;x.dk=null;x.end=now();gLearn(x);addLog(`${short(gName(x))} left · ${GLEFT[why]} · ${first(x.sp)}`)});
       gRP=g.id;gLeave=false;gSel=null;$('grp').dataset.h='';render();return}
   });
-  root.addEventListener('submit',e=>{if(e.target.id!=='gnf')return;e.preventDefault();const me=ME(),fn=capW(scrub($('gfn').value)).slice(0,30),ln=capW(scrub($('gln').value)).slice(0,30),qf=$('gqf0').value;if(!fn)return;
-    let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();const g=S.g[id]={id,mt:gToken(),fn,ln,sp:me,src:gNF.src,why:'',sk:'',temp:'warm',notes:[],ts:{[VSTEPS[0].id]:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
-      if(qf.trim()){const U=qParse(qf);delete U.name;qApply(g,U);g.notes.push({t,x:scrub(qf).slice(0,140)})}gHeat(g);g.vs=gVs(g);
+  root.addEventListener('submit',e=>{if(e.target.id!=='gnf')return;e.preventDefault();const NF=gNF,me=ME(),fn=capW(scrub($('gfn').value)).slice(0,30),ln=capW(scrub($('gln').value)).slice(0,30),qf=$('gqf0').value;if(!fn)return;
+    let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();const g=S.g[id]={id,mt:gToken(),fn,ln,sp:me,src:NF.src,why:'',sk:'',temp:'warm',notes:[],ts:{[VSTEPS[0].id]:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
+      if(qf.trim()){const U=qParse(qf);delete U.name;qApply(g,U);g.notes.push({t,x:scrub(qf).slice(0,140)})}
+      const pk=NF.pk;if(pk){if(g.src==='back'&&pk.bbf)g.f.bbf=pk.bbf;if(pk.sk&&!g.sk)gSet(g,'sk',pk.sk);if(pk.ymm&&!g.f.ymm)gSet(g,'ymm',pk.ymm);if(pk.tymm&&!g.f.tymm){gSet(g,'hastrade','Yes');gSet(g,'tymm',pk.tymm)}if(pk.why)g.notes.push({t,x:('DriveCentric: '+scrub(pk.why)).slice(0,140)});g.dc=1}
+      const ex=NF.exId&&S.ex[NF.exId];if(ex){ex.arr=t;ex.gid=id;g.ex=ex.at}
+      gHeat(g);g.vs=gVs(g);
       addLog(`${first(me)} greeted ${short(gName(g))} · ${GSRC[g.src]}`)});
     if(document.activeElement)document.activeElement.blur();gNew=false;gSel=nid;gNF={src:'fresh'};gOpenSec.clear();gOpenSec.add('why');$('gbody').dataset.h='';render();ptoast('On the desk’s screen now.')});
   root.addEventListener('toggle',e=>{const s=e.target.dataset&&e.target.dataset.sec;if(!s)return;if(e.target.open)gOpenSec.add(s);else gOpenSec.delete(s)},true);
+  root.addEventListener('paste',e=>{if(!e.target.id||!/^gqf0?$/.test(e.target.id))return;const p=exParse((e.clipboardData||window.clipboardData).getData('text'));if(!p)return;e.preventDefault();exTake(Object.assign(p,{mode:'arrive'}),ME())});
   const typed=e=>{const el=e.target;if(!el.dataset||!el.dataset.fld)return;clearTimeout(typeT);const k=el.dataset.fld,v=el.value;
     typeT=setTimeout(()=>setField(k,v),e.type==='change'||el.type==='datetime-local'?250:900)}; // a short wait on change lets a tap on a chip land before the sheet redraws
   root.addEventListener('input',typed);root.addEventListener('change',typed);
