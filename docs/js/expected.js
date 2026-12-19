@@ -23,7 +23,7 @@ function exParse(x){let o=x;
   if(!o||typeof o!=='object'||o.t!=='ftk-dc')return null;
   const fn=exCap(o.fn),ln=exCap(o.ln);if(!fn)return null;
   const at=+o.at>0?+o.at:0;
-  return {mode:o.mode==='expect'&&at?'expect':'arrive',fn,ln,src:EXSRC.includes(o.src)?o.src:'internet',bbf:EXSRC1.includes(o.bbf)?o.bbf:'',
+  return {mode:o.mode==='proposal'?'proposal':o.mode==='expect'&&at?'expect':'arrive',pr:o.mode==='proposal'?o.pr:null,fn,ln,src:EXSRC.includes(o.src)?o.src:'internet',bbf:EXSRC1.includes(o.bbf)?o.bbf:'',
     sk:/^[A-Z0-9-]{3,12}$/i.test(o.sk||'')?String(o.sk).toUpperCase():'',ymm:exClean(o.ymm).slice(0,40),tymm:exClean(o.tymm).slice(0,40),
     qf:exClean(o.qf).slice(0,240),why:exClean(o.why).slice(0,160),at,sp:exClean(o.sp).slice(0,40),k:exClean(o.k).slice(0,60)||(fn+' '+ln).toLowerCase()}}
 /* the expected list: still coming (not arrived, not a no-show), soonest first */

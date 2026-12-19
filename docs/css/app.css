@@ -749,3 +749,21 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 .gexp h2{font-size:28px;font-weight:900;margin:4px 0 2px}.gexp .dk3{margin-top:12px;font-size:15px}
 .exdesk{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line2);border-radius:12px;font-size:13px}.exdesk .cap{margin-right:4px}
 .exd{padding:2px 10px;border-radius:99px;background:var(--card2)}.exd.late{color:var(--bad)}
+
+/* ===== proposal reveal (proposal.js) ===== */
+.ppcard{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:#2b6cb0;background:linear-gradient(135deg,#13314a,var(--card))}
+.ppcard>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.ppcard b{font-size:18px}.ppcard.picked{border-color:var(--ok);background:linear-gradient(135deg,var(--okbg),var(--card))}
+.ppv{gap:16px}.ppv.anim>*{animation:ppin .5s var(--ease) both;animation-delay:calc(var(--i,0)*90ms)}
+.pprows{display:flex;flex-direction:column;gap:0;padding:6px 16px}
+.pprow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:17px;animation:ppin .5s var(--ease) both;animation-delay:calc(var(--i,0)*90ms)}
+.pprow span{color:var(--soft)}.pprow.sub{font-weight:800}.pprow.sub span{color:var(--ink)}
+.ppv:not(.anim) .pprow,.ppv:not(.anim) .ppopt{animation:none}
+.pprow.otd{border-bottom:0;padding-top:14px;font-size:22px;font-weight:900}.pprow.otd span{color:var(--ink)}
+.pph{font-size:20px;margin:6px 0 0}
+.ppopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.ppopt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:96px;padding:14px 16px;border:1px solid var(--line2);background:var(--card2);text-align:left;animation:ppin .5s var(--ease) both;animation-delay:calc(var(--i,0)*90ms)}
+.ppopt b{font-size:30px;font-weight:900;line-height:1}.ppopt b small{font-size:15px;color:var(--mut);font-weight:700}.ppopt span{color:var(--soft);font-size:15px}
+.ppopt[aria-pressed=true]{border-color:var(--yel);background:var(--navy);box-shadow:0 0 0 2px var(--yel) inset}
+.ppgo{min-height:58px;font-size:19px}.ppgo:disabled{opacity:.45}
+@keyframes ppin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ppv>*,.pprow,.ppopt{animation:none}}

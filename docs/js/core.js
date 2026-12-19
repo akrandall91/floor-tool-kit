@@ -17,7 +17,7 @@ const fresh=()=>({m:FIN.map(newMgr),d:DESK.map(([n,t])=>({n,t})),
   ptr:{cash:0,finance:0},skip:{cash:zn(FIN.length),finance:zn(FIN.length)},deals:{},seq:1,log:[],over:[],durs:[],
   team:{A:{t:0,mo:0},B:{t:0,mo:0}},alerts:[],call:null,celeb:null,off:0,thr:20,sp:ROSTER.map(([n,u,t])=>spRow(n,u,t)),owed:{cash:zn(FIN.length),finance:zn(FIN.length)},pull:[],store:'Impex Auto Sales',pin:'1234',open:9,close:20,day:'',mon:'',
   td:[],post:{},wk:z7(),goal:500,rev:'',g:{},gx:[],gseq:1,sv:[],
-  gong:'both',fx:'full',ev:[],gq:{},lr:{},ex:{},exseq:1}); // ex: expected guests sent from the DC Dialer (expected.js)
+  gong:'both',fx:'full',ev:[],gq:{},lr:{},ex:{},exseq:1,pp:{}}); // pp: proposals from DriveCentric waiting for their guest to arrive (proposal.js) // ex: expected guests sent from the DC Dialer (expected.js)
 function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return migrateProc(fresh());const f=fresh();for(const k in f)if(s[k]==null)s[k]=f[k];
   s.m.forEach((m,i)=>{if(m.o==null)m.o=i+1;if(!Array.isArray(m.h)||m.h.length!==7)m.h=defHours(s.open,s.close);if(m.ov==null)m.ov=''});
   const n=s.m.length;['skip','owed'].forEach(k=>['cash','finance'].forEach(t=>{let a=Array.isArray(s[k][t])?s[k][t]:[];a=a.slice(0,n);while(a.length<n)a.push(0);s[k][t]=a}));
@@ -26,7 +26,7 @@ function migrate(s){if(!s||typeof s!=='object'||!Array.isArray(s.m))return migra
   s.sp.forEach(x=>{if(!Array.isArray(x.w)||x.w.length!==7)x.w=z7();if(x.st==null)x.st=0;if(x.pr==null)x.pr=0;if(x.t==null)x.t=''});
   if(!s.sp.length)s.sp=ROSTER.map(([n,u,t])=>spRow(n,u,t));
   Object.values(s.g||{}).forEach(g=>{if(g.src==='walk')g.src='fresh';else if(g.src==='appt')g.src='internet'});
-  if(!Array.isArray(s.ev))s.ev=[];if(typeof s.gq!=='object'||Array.isArray(s.gq))s.gq={};if(typeof s.lr!=='object'||Array.isArray(s.lr))s.lr={};if(typeof s.ex!=='object'||Array.isArray(s.ex))s.ex={};if(!(s.exseq>0))s.exseq=1;
+  if(!Array.isArray(s.ev))s.ev=[];if(typeof s.gq!=='object'||Array.isArray(s.gq))s.gq={};if(typeof s.lr!=='object'||Array.isArray(s.lr))s.lr={};if(typeof s.ex!=='object'||Array.isArray(s.ex))s.ex={};if(!(s.exseq>0))s.exseq=1;if(typeof s.pp!=='object'||Array.isArray(s.pp))s.pp={};
   if(!Array.isArray(s.wk)||s.wk.length!==7)s.wk=z7();if(!Array.isArray(s.td))s.td=[];if(typeof s.post!=='object'||Array.isArray(s.post))s.post={};if(typeof s.g!=='object'||Array.isArray(s.g))s.g={};
   return migrateProc(s)} // steps, checklist and visit score: saved by id (process.js)
 
@@ -110,6 +110,7 @@ const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function trim(hard){const n=hard?12:30;if(S.log.length>n)S.log.length=n;if(S.over.length>(hard?10:30))S.over.length=hard?10:30;if(S.pull.length>(hard?8:20))S.pull.length=hard?8:20;
   if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);if(S.ev.length>(hard?8:20))S.ev=S.ev.slice(-(hard?8:20));for(const k in S.gq)if(now()-S.gq[k].at>6*3600000)delete S.gq[k];
   for(const k in S.ex){const x=S.ex[k],done=x.arr||x.ns;if(done?now()-done>12*3600000:now()-(x.at||x.made)>36*3600000)delete S.ex[k]}
+  for(const k in S.pp)if(now()-(S.pp[k].at||0)>8*3600000)delete S.pp[k];
   const t=now();for(const k in S.post)if(t-S.post[k].at>6*3600000)delete S.post[k];for(const k in S.g){const g=S.g[k];if(g.st!=='lot'&&t-(g.up||g.at)>(hard?3600000:4*3600000)){S.gx.push(gRow(g));delete S.g[k]}}}
 /* the part of a guest the day's numbers need; kept in S.gx after the full guest is cleared off the board */
 const gRow=g=>({sp:g.sp,src:g.src,st:g.st,left:g.left||'',at:g.at,end:g.end||0,rw:g.rw||0,rn:g.rn||0});

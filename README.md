@@ -67,6 +67,8 @@ The DC Dialer bookmark (repo `dc-dialer`, v32+) has a 🧾 button that reads the
 - **Paste**: the dialer also copies the packet (text starting `FTK1:`). *📋 Paste from DriveCentric* on the New guest form, or pasting into either Quick fill box, fills it in. Works on a tablet too.
 - **Back to DriveCentric**: *Copy for DriveCentric* on the guest sheet, then the dialer's *Log guest sheet visit to Note* puts it in the customer's Note box.
 
+- **Proposal reveal** (dialer v33+): the dialer reads the proposal open in DriveCentric and sends it to that guest (matched by name; held in `S.pp` until they arrive). Each change in DriveCentric becomes a new version. The tablet shows a *Numbers from DriveCentric* card; *Show them the numbers* hands the guest a quiet reveal (breakdown, out the door, payment options). They tap one and *This one*; the pick shows on the desk card and in *Copy for DriveCentric*. Code: `docs/js/proposal.js`.
+
 The code is `docs/js/expected.js` (packet reading, the Expected list, the desk line) and the guest sheet handlers in `docs/js/pages/guests.js`. No Apps Script change: expected guests live in the board as `S.ex`.
 
 ## How guests came in
