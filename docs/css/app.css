@@ -845,3 +845,7 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 .fit .fitrow:first-of-type{border-top:0}.fit .fitrow b{display:block;font-size:15px}.fit .fitrow .meta{display:block;font-size:12px}
 .fittags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.fittags i{font-style:normal;font-size:11px;border:1px solid var(--line2);border-radius:999px;padding:1px 7px;color:var(--mut)}
 .fittags i.on{border-color:var(--ok);color:var(--ok);font-weight:700}
+.fit .fitb{display:flex;gap:6px;flex:none}.fit .fitb button{min-height:40px;padding:6px 12px;font-size:13px}
+.fit .fitdrop{font-style:normal;color:var(--ok);font-weight:700}
+.fitmore summary{cursor:pointer;color:var(--yel);font-weight:700;font-size:13px;padding:8px 0}
+.fit .fitb button{white-space:nowrap}

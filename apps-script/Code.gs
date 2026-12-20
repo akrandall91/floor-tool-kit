@@ -99,7 +99,7 @@ function handle_(p) {
    No board key here. A guest's private code (made by the tablet, shown as a QR) opens only that guest,
    only while they're on the lot and for 8 hours at most, and can only fill in their own answers.
    Names only: phone numbers and emails are stripped out of anything typed. */
-const ME_ALLOW = ['here', 'ymm', 'must', 'use', 'tf', 'hastrade', 'tymm', 'tmi', 'owe', 'twant', 'tg', 'pay', 'mor', 'down', 'who', 'capp'];
+const ME_ALLOW = ['here', 'kind', 'for', 'yr', 'ymm', 'must', 'use', 'tf', 'hastrade', 'tymm', 'tmi', 'owe', 'twant', 'tg', 'pay', 'mor', 'down', 'who', 'capp'];
 const meScrub_ = t => String(t == null ? '' : t).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '').replace(/(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, '').trim().slice(0, 160);
 function meGuest_(s, t, now) {
   return s && Object.keys(s.g || {}).map(k => s.g[k]).find(g => g.mt === t && g.st === 'lot' && now - (g.at || 0) < 8 * 3600000);
@@ -478,7 +478,8 @@ const AMMO_HEAD = ['Reason', 'What they saw', 'Heard about us', 'Car in mind', '
   'Trade', 'Trade miles', 'Trade condition', 'Payoff', 'Trade payment', 'Trade worth (their number)', 'Paying by', 'Monthly range',
   'Target payment', 'Down', 'Cash budget', 'Credit (their words)', 'Credit app', 'Decision-maker', 'Decision-maker was', 'Buys today',
   'What would stop them', 'Objections', 'Their words', 'How it was handled', 'Did it land', 'Visit score', 'Missed', 'Follow up by',
-  'Appointment', 'Desk wait minutes', 'Trade grade (customer)', 'Answered on their phone', 'Who they dealt with before'];
+  'Appointment', 'Desk wait minutes', 'Trade grade (customer)', 'Answered on their phone', 'Who they dealt with before',
+  'Kind of vehicle', 'Mostly for', 'Brands', 'Seats', 'How new'];
 function ammo_(g, pl) {
   const f = g.f || {}, j = v => Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v)), ts = tsOf_(g);
   // the visit score: the screens save which points the visit covered (g.vs), so the rules live in one place
@@ -492,7 +493,7 @@ function ammo_(g, pl) {
     j(f.objs), j(f.objx), j(f.handled), j(f.beat), score,
     missed, j(f.fu), j(f.appt), g.rn ? Math.round((g.rw || 0) / g.rn / 60000) : '',
     f.tg ? ['ext', 'int', 'tires'].filter(k => f.tg[k]).map(k => k + ' ' + f.tg[k] + '/5').concat(['lights', 'acc', 'smoke', 'keys'].filter(k => f.tg[k]).map(k => k + ': ' + f.tg[k])).join(', ') + (f.tg.note ? ' · ' + f.tg.note : '') : '',
-    g.cfAt ? 'Yes' : '', j(f.prev)];
+    g.cfAt ? 'Yes' : '', j(f.prev), j(f.kind), j(f.for), j(f.mk), j(f.seats), j(f.yr)];
 }
 function logGuests_(prev, s) {
   const now = (s && s.g) || {}, before = (prev && prev.g) || {}, pl = plOf_(s && s.pl ? s : prev);

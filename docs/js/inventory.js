@@ -38,17 +38,32 @@ function invTags(v){const s=(v.tr+' '+v.drv+' '+v.md+' '+v.eng).toLowerCase(),t=
   if(invBody(v)==='truck'||/v8|diesel|powerstroke|duramax|cummins|ecoboost/.test(s))t.add('Towing');
   if(+v.mi&&+v.mi<50000)t.add('Low miles');
   if(/leather/.test(s))t.add('Leather');if(/sunroof|moonroof|panoram/.test(s))t.add('Sunroof');return t}
-/* what a guest can likely spend: their "total" answer, else their monthly range and down over 72 months (rough, for sorting only) */
+/* what a guest can likely spend: their "total" answer, else their monthly range and down over 60 months (rough, for sorting only) */
 function invBudget(f){const n=x=>+String(x||'').replace(/[^\d.]/g,'')||0;if(n(f.total))return n(f.total);
   const hi=(String(f.mor||'').match(/\d+/g)||[]).map(Number).pop()||n(f.mo);return hi?hi*60+n(f.down):0}
-function invFit(g,max){if(!INV.length)return [];const f=gF(g),must=(f.must||[]).filter(m=>m!=='Other'),want=String(f.ymm||'').toLowerCase(),bud=invBudget(f);
-  const words=want.split(/\s+/).filter(w=>w.length>2&&!/^(19|20)\d\d$/.test(w)&&!/under|around|with|and|the|for/.test(w));
-  const out=[];for(const v of INV){if(/sold|pending/i.test(v.cond||''))continue;const tg=invTags(v),hay=(v.y+' '+v.mk+' '+v.md+' '+v.tr+' '+invBody(v)).toLowerCase();let sc=0;
-    const hit=must.filter(m=>tg.has(m)).length,miss=must.filter(m=>!tg.has(m)&&!/leather|sunroof|carplay/i.test(m)).length;sc+=hit*3-miss*4;
-    const wh=words.filter(w=>hay.includes(w)||(w==='suv'&&/suv/.test(invBody(v)))).length;sc+=wh*4;if(words.length&&!wh)sc-=3;
-    const pr=+v.pr;if(bud&&pr){if(pr<=bud)sc+=2;else if(pr>bud*1.15)sc-=4;else sc-=1}
-    if(sc>0||(!must.length&&!words.length&&bud&&pr&&pr<=bud))out.push({v,sc,tg})}
-  return out.sort((a,b)=>b.sc-a.sc||(+a.v.pr||9e9)-(+b.v.pr||9e9)).slice(0,max||4)}
+const invKindOk=(v,k)=>{const b=invBody(v);return k==='SUV'?b==='suv':k==='Truck'?b==='truck':k==='Minivan'?b==='van':k==='Car / sedan'?b==='sedan'||(!b&&!/suv|truck|van/.test(b)):k==='Sporty'?b==='coupe'||/\b(mustang|camaro|challenger|charger|corvette|gt-?r|370z|z\b|wrx|sti|brz|86|supra|miata|mx-?5|type r|gti|m[2-8]\b|amg|rs ?\d|911|cayman|boxster)\b/i.test(v.md+' '+v.tr):true};
+/* what each use implies: [tags that help, kinds that fit] */
+const VFORT={'Commute':[['Good on gas'],['Car / sedan','SUV']],'Family / kids':[['3rd row'],['SUV','Minivan']],'Work':[['Towing'],['Truck']],'Towing / hauling':[['Towing'],['Truck']],'Road trips':[['Good on gas','AWD / 4x4'],['SUV','Car / sedan']],'First car':[['Good on gas','Low miles'],['Car / sedan']],'Just for fun':[[],['Sporty']]};
+/* the cars on the lot that fit this guest, best first: {v,sc,tg,why}. n = how many to return; the full count is in invFit.last */
+function invFit(g,max){invFit.last=0;if(!INV.length)return [];const f=gF(g),must=(f.must||[]).filter(m=>m!=='Other'),want=String(f.ymm||'').toLowerCase(),bud=invBudget(f);
+  const kinds=(f.kind||[]).filter(k=>k!=='Not sure'),fors=f.for||[],mks=(f.mk||[]).filter(m=>m!=='Open to anything'),seats7=f.seats==='7 or more',yr=+(String(f.yr||'').match(/\d{4}/)||[0])[0];
+  const soft=new Set(),softK=new Set();fors.forEach(x=>{const t=VFORT[x];if(t){t[0].forEach(y=>soft.add(y));t[1].forEach(y=>softK.add(y))}});
+  const words=want.split(/[\s,]+/).filter(w=>w.length>2&&!/^(19|20)\d\d$/.test(w)&&!/^(under|around|with|and|the|for|an|a|something|like|want|wants|looking)$/.test(w));
+  const asked=must.length+kinds.length+fors.length+mks.length+words.length+(seats7?1:0)+(yr?1:0)+(bud?1:0);if(!asked)return [];
+  const out=[];for(const v of INV){if(/sold|pending/i.test(v.cond||''))continue;
+    /* hard filters: what they said they want */
+    if(kinds.length&&!kinds.some(k=>invKindOk(v,k)))continue;if(mks.length&&!mks.some(m=>m.toLowerCase()===String(v.mk).toLowerCase()))continue;if(yr&&+v.y&&+v.y<yr)continue;
+    const tg=invTags(v),hay=(v.y+' '+v.mk+' '+v.md+' '+v.tr+' '+invBody(v)).toLowerCase(),why=[];if(seats7&&!tg.has('3rd row')&&invBody(v)!=='van')continue;
+    let sc=0;const miss=must.filter(m=>!tg.has(m)&&!/leather|sunroof|carplay/i.test(m));if(miss.some(m=>/3rd row|towing|awd/i.test(m)))continue;
+    must.forEach(m=>{if(tg.has(m)){sc+=3;why.push(m)}});sc-=miss.length*4;
+    soft.forEach(t=>{if(tg.has(t)){sc+=2;if(!why.includes(t))why.push(t)}});if(!kinds.length&&softK.size&&[...softK].some(k=>invKindOk(v,k)))sc+=2;
+    const wh=words.filter(w=>hay.includes(w)||(w==='suv'&&invBody(v)==='suv')||(w==='truck'&&invBody(v)==='truck')).length;sc+=wh*4;if(words.length&&!wh&&!kinds.length&&!mks.length)sc-=3;
+    const pr=+v.pr;if(bud&&pr){if(pr<=bud){sc+=2;why.push('In budget')}else if(pr>bud*1.2)continue;else sc-=1}
+    if(+v.drop>0)sc+=1;
+    out.push({v,sc,tg,why})}
+  out.sort((a,b)=>b.sc-a.sc||(+a.v.pr||9e9)-(+b.v.pr||9e9));invFit.last=out.length;return out.slice(0,max||4)}
+/* a short line for a car: price, miles, mpg, drive */
+const invLine=v=>[v.pr&&'$'+(+v.pr).toLocaleString(),v.mi&&(+v.mi).toLocaleString()+' mi',v.mpg&&String(v.mpg).replace(/ ?mpg/i,' mpg'),/all|four|4wd|awd/i.test(v.drv||'')?(/four|4wd/i.test(v.drv)?'4WD':'AWD'):''].filter(Boolean).join(' · ');
 /* OCR'd stock numbers: snap "1CTS565" to "1CT5565" when only look-alike characters differ */
 function invSnap(sk){if(!sk||!INV.length||IMAP.has(sk))return sk;const n=x=>x.replace(/[SZ]/g,c=>({S:'5',Z:'2'})[c]).replace(/[IT]/g,'1').replace(/O/g,'0').replace(/B/g,'8');
   const k=n(sk),hit=INV.find(v=>v.sk.length===sk.length&&n(v.sk)===k);return hit?hit.sk:sk}

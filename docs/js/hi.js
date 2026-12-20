@@ -13,6 +13,9 @@ const CARDS=[
  {id:'fit',t:'What are you looking for?',s:'Tap what fits. Skip anything.',q:[
    ['here','What brought you in today?','many',['Saw a car online','A car on the lot','Just browsing','Trade-in value','Payment / numbers','Credit / approval','Test drive','Other']],
    ['ymm','Any car in mind?','text','An SUV, a Camry, the black RAV4…'],
+   ['kind','What kind of vehicle?','many',['SUV','Truck','Car / sedan','Minivan','Sporty','Not sure']],
+   ['for','What will you use it for most?','many',['Commute','Family / kids','Work','Towing / hauling','Road trips','First car','Just for fun']],
+   ['yr','How new are you hoping for?','one',['Any year','2018 or newer','2020 or newer','2022 or newer']],
    ['must','Must-haves','many',['AWD / 4x4','3rd row','Leather','Sunroof','Low miles','Good on gas','Towing','CarPlay / tech','Other']],
    ['use','Who drives it, and what for?','text','Commute, kids, work truck…'],
    ['tf','When are you hoping to buy?','one',['Today','This week','This month','Just looking']]]},
@@ -53,7 +56,7 @@ async function send(){
   meMerge(g,F,Date.now());localStorage.setItem(KEY,JSON.stringify(s));
   try{window.dispatchEvent(new StorageEvent('storage',{key:KEY,newValue:localStorage.getItem(KEY)}))}catch(e){}}
 /* what the customer may see back: only their own answers */
-const ALLOW=['here','ymm','must','use','tf','hastrade','tymm','tmi','owe','twant','tg','pay','mor','down','who','capp'];
+const ALLOW=['here','kind','for','yr','ymm','must','use','tf','hastrade','tymm','tmi','owe','twant','tg','pay','mor','down','who','capp'];
 function pick(f){const o={};ALLOW.forEach(k=>{if(f[k]!=null)o[k]=f[k]});return o}
 /* same rules as the Sheet's script: clean, then fill in only what the salesperson hasn't */
 function meMerge(g,ans,t){const c={};ALLOW.forEach(k=>{let v=ans[k];if(v==null)return;

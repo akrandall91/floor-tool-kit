@@ -5,6 +5,11 @@ const YN=['Yes','No'];
 const isPh=g=>false; // phone ups are in the showroom now, like everyone else
 const isLead=g=>g.src==='internet'||g.src==='phone';
 /* fields. k = key in g.f (fn, ln, src, sk and temp live on the guest itself), c = one / many / text / area / stock / dt / shown */
+const VKIND=['SUV','Truck','Car / sedan','Minivan','Sporty','Not sure'],VFOR=['Commute','Family / kids','Work','Towing / hauling','Road trips','First car','Just for fun'],VYR=['Any year','2018 or newer','2020 or newer','2022 or newer'];
+/* brands on the lot right now (most cars first), narrowed to the kind they picked, plus "Open to anything" */
+function invMakes(g){if(typeof INV==='undefined'||!INV.length)return ['Open to anything'];const kind=gF(g).kind||[],n={};
+  INV.forEach(v=>{if(kind.length&&!kind.includes('Not sure')&&!kind.some(k=>invKindOk(v,k)))return;n[v.mk]=(n[v.mk]||0)+1});
+  const top=Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);(gF(g).mk||[]).forEach(m=>{if(!top.includes(m))top.push(m)});return top.concat('Open to anything')}
 const GSEC=[
  {id:'why',t:'Why they’re here',peek:g=>gReason(g),f:[
   {k:'src',l:'How did they come in?',c:'one',o:Object.values(GSRC),top:1},
@@ -18,7 +23,13 @@ const GSEC=[
  {id:'car',t:'The car',peek:g=>{const v=g.sk&&IMAP.get(g.sk);return v?vname(v):gF(g).ymm||''},f:[
   {k:'sk',l:'Stock # (fills in the car)',c:'stock'},
   {k:'ymm',l:'Or what they have in mind',c:'text',ph:'An SUV under 30k, a Camry…',when:g=>!g.sk||!IMAP.get(g.sk),g:'Anything specific in mind?'},
-  {k:'use',l:'Who drives it, and what for?',c:'text',ph:'Her commute, 2 kids, weekend trips',g:'What will you use it for most?'},
+  /* what they want, in taps: kind, use, brand, seats, how new. These drive "In stock that fits" (inventory.js invFit) */
+  {k:'kind',l:'What kind?',c:'many',o:VKIND,g:'What kind of vehicle are you thinking?'},
+  {k:'for',l:'Mostly for',c:'many',o:VFOR,g:'What will you use it for most?'},
+  {k:'mk',l:'Brands they like',c:'many',o:g=>invMakes(g),when:g=>typeof INV!=='undefined'&&INV.length>0,g:'Any brands you like?'},
+  {k:'seats',l:'Seats needed',c:'one',o:['5','7 or more'],when:g=>(gF(g).kind||[]).some(k=>/SUV|Minivan/.test(k))||(gF(g).for||[]).includes('Family / kids'),g:'How many people do you need to fit?'},
+  {k:'yr',l:'How new?',c:'one',o:VYR,g:'How new are you hoping for?'},
+  {k:'use',l:'Anything else about who drives it',c:'text',ph:'Her commute, 2 kids in car seats, a big dog'},
   {k:'must',l:'Must-haves',c:'many',o:['AWD / 4x4','3rd row','Leather','Sunroof','Low miles','Good on gas','Towing','CarPlay / tech','Other'],g:'Must-haves'},
   {k:'fit',l:'In stock that fits',c:'fit',when:g=>typeof INV!=='undefined'&&!!INV.length&&!g.sk},
   {k:'tf',l:'When are they buying?',c:'one',o:['Today','This week','This month','Just looking'],g:'When are you hoping to buy?'},
@@ -114,7 +125,9 @@ const RULES=[
  [g=>g.src==='back'&&!gF(g).bbf,'How did they first come in?','why',say('Remind me, did you first find us online, call in, or stop by?','Be-backs are sold from all three. Knowing which one shows the floor that following up pays off.')],
  [g=>isLead(g)&&!gF(g).saw,'Confirm what they asked about','why',say('You were asking about the ___, right? I have it pulled up.','Leads come in with a car in mind. Starting there honors the conversation that got them here.')],
  [g=>g.src!=='back'&&!has(gF(g).here),'Find out why they came in','why',say('What brought you in today? Did you see something online?','Their reason sets the whole visit, and it tells the desk where to jump in.')],
- [g=>!gF(g).use&&!has(gF(g).must),'Find out what they need','car',say('What will you use it for most? Anything that’s a must-have?','Two minutes of questions saves twenty minutes of showing the wrong cars.')],
+ [g=>!has(gF(g).kind)&&!has(gF(g).for)&&!g.sk,'Find out what kind and what for','car',say('Are you thinking SUV, truck or car? And what will it mostly be used for?','Two taps and the sheet pulls matching cars off the lot for you.')],
+ [g=>has(gF(g).kind)&&!has(gF(g).mk)&&!g.sk&&typeof INV!=='undefined'&&INV.length,'Ask about brands','car',say('Any brands you love, or any you’d never drive?','Brand loyalty is real. It narrows the lot fast.')],
+ [g=>!gF(g).use&&!has(gF(g).must)&&!has(gF(g).for),'Find out what they need','car',say('What will you use it for most? Anything that’s a must-have?','Two minutes of questions saves twenty minutes of showing the wrong cars.')],
  [g=>!g.sk&&!gF(g).ymm,'Narrow it to one car','car',say('Based on what you told me, I think this one fits. Want to take a look?','Showing one great match beats walking the whole lot.')],
  [g=>!gAt(g,'drive'),'Offer the test drive','car',say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it.'),'drive'],
  [g=>!gF(g).hastrade,'Ask about a trade','trade',say('Are you thinking of trading anything in, or keeping your current car?','Easy either/or. Trade equity can make the whole deal work.')],
@@ -157,7 +170,7 @@ function qParse(raw){raw=scrub(raw);const t=' '+raw.replace(/\s+/g,' ')+' ',U={}
   for(const a of t.matchAll(/\b((?:19|20)\d{2})\s+([A-Za-z][\w-]*)((?:\s+[A-Za-z0-9][\w-]*){0,5})/g)){const keep=[];
     /* stop at miles ("98k", "120000"), keep model numbers ("Model 3", "F-250") */
     for(const w of (a[2]+a[3]).trim().split(/\s+/)){if(QSTOP.has(w.toLowerCase())||/^\d+k$|^\d{4,}$/i.test(w))break;keep.push(w)}
-    if(!keep.length)continue;const v=a[1]+' '+keep.join(' '),before=t.slice(Math.max(0,a.index-28),a.index);
+    if(!keep.length||/^(or|and|newer|up|plus|and up)$/i.test(keep[0]))continue;const v=a[1]+' '+keep.join(' '),before=t.slice(Math.max(0,a.index-28),a.index);
     if(/trad|current|driving|drives|has an?|owns|their|his|her/i.test(before)){if(!U.tymm){U.tymm=v;U.hastrade='Yes';tradeIdx=a.index}}else if(!U.ymm)U.ymm=v}
   if(!U.tymm&&(x=m(/trad(?:e|ing)(?:[- ]in)?\s+(?:in\s+)?(?:a|an|my|his|her|their)?\s*([A-Za-z][\w-]+(?:\s+[A-Za-z0-9][\w-]+)?)/i))){const w=x[1].split(' ').filter(z=>!QSTOP.has(z.toLowerCase()));if(w.length){U.tymm=w.join(' ');U.hastrade='Yes';tradeIdx=x.index}}
   if(/no trade|not trading|without (?:a )?trade/i.test(t)){U.hastrade='No';delete U.tymm}
@@ -179,6 +192,11 @@ function qParse(raw){raw=scrub(raw);const t=' '+raw.replace(/\s+/g,' ')+' ',U={}
   if(/facebook|marketplace/i.test(t))U.heard='Facebook / Marketplace';else if(/cars\.?com|autotrader/i.test(t))U.heard='Cars.com / AutoTrader';else if(/website|online|\bweb\b/i.test(t))U.heard='Website';else if(/referr/i.test(t))U.heard='Referral';else if(/drive[- ]?by|drove by/i.test(t))U.heard='Drive-by';else if(/repeat|bought (?:here )?before/i.test(t))U.heard='Repeat customer';
   const must=[];if(/awd|4x4|4wd|all[- ]wheel/i.test(t))must.push('AWD / 4x4');if(/3rd row|third row/i.test(t))must.push('3rd row');if(/leather/i.test(t))must.push('Leather');if(/sunroof|moonroof/i.test(t))must.push('Sunroof');if(/low mile/i.test(t))must.push('Low miles');if(/\bmpg\b|gas mileage|good on gas/i.test(t))must.push('Good on gas');if(/\btow/i.test(t))must.push('Towing');if(must.length)U.must=must;
   const ob=[];if(/price (?:is )?too high|too expensive|overpriced/i.test(t))ob.push('Price');if(/payment (?:is )?too high|payment too/i.test(t))ob.push('Payment');if(/think about it|sleep on it/i.test(t))ob.push('Need to think');if(/talk to (?:my |his |her )?(?:wife|husband|spouse|partner)/i.test(t))ob.push('Talk to spouse');if(/shop(?:ping)? around|compare|other dealer|carvana|carmax/i.test(t))ob.push('Shop around');if(/trade (?:value )?(?:too )?low|low on (?:the )?trade|more for (?:the |their |his |her )?(?:trade|car)/i.test(t))ob.push('Trade value');if(/\brate\b/i.test(t))ob.push('Rate');if(ob.length)U.objs=ob;
+  /* what kind, what for, which brand */
+  {const k=[];if(/\b(suv|crossover)s?\b/i.test(t))k.push('SUV');if(/\b(truck|pickup)s?\b/i.test(t)&&!/trad(e|ing)[^.]{0,25}truck/i.test(t))k.push('Truck');if(/\b(sedan|sedans)\b/i.test(t))k.push('Car / sedan');if(/\b(minivan|van)\b/i.test(t))k.push('Minivan');if(/\b(sports? car|fast|fun car|coupe)\b/i.test(t))k.push('Sporty');if(k.length)U.kind=k}
+  {const f=[];if(/\bcommut/i.test(t))f.push('Commute');if(/\b(kids|family|car seats?)\b/i.test(t))f.push('Family / kids');if(/\b(work truck|for work|job site|contractor)\b/i.test(t))f.push('Work');if(/\b(tow|towing|haul|hauling|boat|camper|trailer)\b/i.test(t))f.push('Towing / hauling');if(/\broad ?trips?\b/i.test(t))f.push('Road trips');if(/\bfirst car\b/i.test(t))f.push('First car');if(f.length)U.for=f}
+  if(typeof INV!=='undefined'&&INV.length){const mk=[...new Set(INV.map(v=>v.mk))].filter(b=>b&&new RegExp('\\b'+b.replace(/[-]/g,'[- ]?')+'s?\\b','i').test(t)&&!(U.tymm&&U.tymm.toLowerCase().includes(b.toLowerCase())&&!(U.ymm||'').toLowerCase().includes(b.toLowerCase())));if(mk.length)U.mk=mk}
+  if(x=m(/\b(20[12]\d)\s*(?:or|and)\s*(?:newer|up)\b/i))U.yr=+x[1]>=2022?'2022 or newer':+x[1]>=2020?'2020 or newer':'2018 or newer';
   return U}
 /* apply what quick fill found; returns the labels it filled */
 function qApply(g,U){const out=[];
