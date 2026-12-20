@@ -33,12 +33,14 @@ const GSEC=[
   {k:'twant',l:'What they think it’s worth',c:'text',ph:'$9,000',when:g=>gF(g).hastrade==='Yes'},
   {k:'kt',l:'Brought with them',c:'many',o:['Keys','Title','Payoff info'],when:g=>gF(g).hastrade==='Yes'},
   {k:'tg',l:'Their grade of the trade',c:'tg',when:g=>gF(g).hastrade==='Yes'||!!gF(g).tg}]},
- {id:'money',t:'Money',peek:g=>{const f=gF(g);return f.pay==='Cash'?'Cash'+(f.total?' · '+f.total:''):[f.mo?f.mo+'/mo':f.mor,f.down&&f.down+' down'].filter(Boolean).join(' · ')},f:[
+ {id:'money',t:'Money',peek:g=>{const f=gF(g);return f.pay==='Cash'?'Cash'+(f.total?' · '+f.total:''):f.pay==='Outside lender'?'Own bank'+(f.olrate?' · '+f.olrate+'%':'')+(f.olok==='Yes'?' · approved':''):[f.mo?f.mo+'/mo':f.mor,f.down&&f.down+' down'].filter(Boolean).join(' · ')},f:[
   {k:'pay',l:'Paying by',c:'one',o:['Finance','Cash','Outside lender'],g:'Planning to'},
   {k:'mor',l:'Comfortable monthly range',c:'one',o:['Under $300','$300–400','$400–500','$500–600','$600+','Not sure'],when:g=>gF(g).pay!=='Cash',g:'Comfortable monthly payment'},
   {k:'mo',l:'Target payment',c:'text',ph:'$400',when:g=>gF(g).pay!=='Cash'},
   {k:'down',l:'Cash down',c:'text',ph:'$2,000',when:g=>gF(g).pay!=='Cash'},
   {k:'total',l:'Total budget',c:'text',ph:'$25,000',when:g=>gF(g).pay==='Cash'},
+  {k:'olok',l:'Approved by their bank?',c:'one',o:['Yes','Not yet'],when:g=>gF(g).pay==='Outside lender'},
+  {k:'olrate',l:'Rate their bank gave (APR)',c:'text',ph:'7.9',when:g=>gF(g).pay==='Outside lender'},
   {k:'credit',l:'Credit, in their words',c:'one',o:['Excellent','Good','Fair','Rebuilding','Not sure','Rather not say'],when:g=>gF(g).pay!=='Cash',g:'How would you describe your credit? (optional)'},
   {k:'capp',l:'Credit application',c:'capp',when:g=>gF(g).pay!=='Cash'}]},
  {id:'people',t:'Decision',peek:g=>{const f=gF(g);return [f.today&&'Today: '+f.today,f.who].filter(Boolean).join(' · ')},f:[
@@ -92,6 +94,8 @@ const TIPS={
   if(f.pay==='Cash')a.push(say('Great. Is there a reason you prefer cash? Financing sometimes opens up better offers, and you can pay it off anytime.','Opens a finance conversation without pressure.'));
   else a.push(say('What monthly payment would feel comfortable, not stretched?','“Comfortable” invites an honest number instead of a lowball.'));
   if(f.credit==='Rebuilding')a.push(say('A lot of our buyers are rebuilding. That’s what we’re here for.','No shame means real answers, and real answers mean approvals.'));
+  if(f.pay==='Outside lender')a.push(say(`Let our lenders take a shot at it${f.olrate?'. Your bank said '+f.olrate+'%':''}. If we can’t beat it, you keep yours.`,'An outside approval is a number to beat, not a closed door. The credit app is how you find out.'));
+  if(f.pay==='Finance'&&!f.capp)a.push(say('Want to see your real rate? The application takes a few minutes, right on your phone.','Real numbers end the payment guessing, and the deal moves before they cool off.'));
   return a},
  people:g=>{const f=gF(g),a=[say('If the numbers make sense, is this the one you’d want?','A soft “if” shows where they stand without putting them on the spot.')];
   if(!f.who)a.push(say('Is anyone else part of the decision?','Avoids the “I need to talk to my wife” surprise at the end.'));
