@@ -18,6 +18,8 @@
 // A long random password the screens send with every request. Set it in
 // Project Settings > Script properties as BOARD_KEY (preferred), or here.
 const FALLBACK_KEY = '';
+/* Paste the Web app URL from Deploy > Manage deployments here (it ends in /exec), then run setupLink. */
+const EXEC_URL = '';
 
 // Salespeople to start with when the Sheet is empty: [name, units this month].
 // Keep real names here (in your Google account), not in the public page.
@@ -656,7 +658,11 @@ const PAGE_URL = 'https://akrandall91.github.io/floor-tool-kit/';
 function setupLink() {
   const k = props_().getProperty('BOARD_KEY') || FALLBACK_KEY;
   if (!k) { console.log('Run makeKey first.'); return; }
-  const u = ScriptApp.getService().getUrl();
+  /* The screens must use the deployed web app address (it ends in /exec). The /dev address only works for you, signed in,
+     inside Google, so every screen would sit on "Reconnecting". getUrl() hands back /dev in the new editor, so paste the
+     /exec address into EXEC_URL at the top of this file (Deploy > Manage deployments > Web app URL). */
+  const u = EXEC_URL || ScriptApp.getService().getUrl();
+  if (!/\/exec$/.test(u)) { console.log('Not yet: this address ends in /dev, which only works for you inside Google.\n1. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.\n2. Copy the Web app URL (it ends in /exec).\n3. Paste it between the quotes on the EXEC_URL line near the top of Code.gs, save, and run setupLink again.'); return; }
   const c = Utilities.base64EncodeWebSafe(JSON.stringify({ u: u, k: k })).replace(/=+$/, '');
   console.log('Open this on your computer. It connects it and opens Admin:\n' + PAGE_URL + 'admin.html?c=' + c);
 }

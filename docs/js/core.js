@@ -93,7 +93,7 @@ let V=0,remoteV=0,skew=0,pend=[],inflight=false,connOk=true;
    Without a setup link (WEB is null) the page is in practice mode: everything stays in this browser. */
 const WKEY='impex-web',WQ=new URLSearchParams(location.search);
 let WEB=null;try{WEB=JSON.parse(localStorage.getItem(WKEY)||'null')}catch(e){}
-if(WQ.get('c')){try{const c=JSON.parse(atob(WQ.get('c').replace(/-/g,'+').replace(/_/g,'/')));if(c&&c.u&&c.k){WEB=c;localStorage.setItem(WKEY,JSON.stringify(c))}}catch(e){}
+if(WQ.get('c')){try{const c=JSON.parse(atob(WQ.get('c').replace(/-/g,'+').replace(/_/g,'/')));if(c&&c.u&&c.k){if(/\/dev$/.test(c.u)){WEB=null;localStorage.removeItem(WKEY);window.DEVLINK=1}else{WEB=c;localStorage.setItem(WKEY,JSON.stringify(c))}}}catch(e){}
   WQ.delete('c');history.replaceState(null,'',location.pathname+(WQ.toString()?'?'+WQ:'')+location.hash)}
 const pageURL=(name,arg)=>new URL('.',location.href).href+name+'.html'+webLink()+(arg?'#'+arg:''); // a link that also connects the device
 const webLink=()=>WEB?'?c='+btoa(JSON.stringify(WEB)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';
@@ -169,7 +169,7 @@ let connFails=0;
 function setConn(ok){connFails=ok?0:connFails+1;if(!ok&&connFails<3)return;
   const was=connOk;connOk=ok;const c=$('conn');if(was!==ok)render();if(!c)return; // only pages with the top bar have it
   c.className='conn '+(WEB?(ok?'live':'bad'):'');
-  c.innerHTML='<i></i>'+(WEB?(ok?'Live':'Reconnecting… changes will send when it is back'):'Practice mode · not connected. Open this screen’s setup link from Admin');}
+  c.innerHTML='<i></i>'+(WEB?(ok?'Live':'Reconnecting… changes will send when it is back'):window.DEVLINK?'Not connected: that setup link ends in /dev (Google’s test address). Run setupLink again with the /exec address, see SETUP.md':'Practice mode · not connected. Open this screen’s setup link from Admin');}
 const liveDot=()=>WEB?(connOk?'<span class="conn live"><i></i>Live</span>':'<span class="conn bad"><i></i>Reconnecting</span>'):'<span class="conn"><i></i>Practice mode</span>';
 
 

@@ -13,7 +13,9 @@ The screens run from GitHub Pages (`docs/`). The data lives in a Google Sheet th
 
 1. Click **Deploy > New deployment**, then the gear icon and **Web app**.
 2. Set **Execute as** to *Me* and **Who has access** to *Anyone*. The screens don't sign in to Google; the long key from makeKey is what keeps strangers out.
-3. Click **Deploy** and copy nothing. Run **setupLink** from the function menu instead, and open the link it prints on your computer.
+3. Click **Deploy** and copy the **Web app URL**. It ends in **/exec**.
+4. Paste it between the quotes on the `EXEC_URL` line near the top of `Code.gs` and save. (Google's editor otherwise hands setupLink the **/dev** test address, which only works for you inside Google, so every screen would sit on "Reconnecting".)
+5. Run **setupLink** from the function menu and open the link it prints on your computer.
 
 After you change `Code.gs`, use **Deploy > Manage deployments > Edit > New version**. That keeps the same address, so no screen needs a new link.
 
