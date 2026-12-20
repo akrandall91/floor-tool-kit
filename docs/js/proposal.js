@@ -59,7 +59,8 @@ function ppTake(p){const pr=ppClean(p.pr);ppLast=null;if(!pr)return 'The proposa
     msg=`${p.fn} isn't on the lot yet. The numbers will load when you start their visit.`});
   return msg}
 /* when a visit starts, load numbers that arrived before the guest did */
-function ppAttach(g){const k=ppKey(g.fn,g.ln),q=S.pp&&S.pp[k];if(!q)return;delete S.pp[k];(Array.isArray(q)?q:[q]).forEach(pr=>{const c=ppClean(pr);if(c)ppSet(g,c)})}
+const PPMOVE=[]; // scans waiting under a name that now belong to a guest's pencil (scanMove in scan.js)
+function ppAttach(g){const k=ppKey(g.fn,g.ln),q=S.pp&&S.pp[k];if(!q)return;delete S.pp[k];(Array.isArray(q)?q:[q]).forEach(pr=>{const c=ppClean(pr);if(!c)return;const r=ppSet(g,c);if(r&&c.scan&&typeof scanMove==='function')PPMOVE.push(['k:'+k+':'+c.scan.name,'g'+g.id+':'+r.id])})}
 /* where one pencil stands, in a few words */
 function ppState(r){const x=ppPicked(r);return r.chk===0?'read from '+(r.scan&&r.scan.how==='pdf'?'a PDF':'a photo')+', needs a check':x?'🎉 yes to '+ppOptTxt(x):r.no?'not yet: '+(ppNoTxt(r.no)||'wants different numbers'):r.shown?'shown, no pick yet':'not shown yet'}
 /* the lines on the desk card: the newest pencil for each car */

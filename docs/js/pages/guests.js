@@ -181,7 +181,7 @@ function scanTake(p){const g0=p.gid&&S.g[p.gid]||ppGuest(p.fn,p.ln);
       if(!r.looks&&p.src!=='upload'){ptoast(`A file on ${who}’s profile didn’t look like a proposal, so it was skipped.`);return}
       const msg=ppTake({fn:p.fn||(g0&&g0.fn),ln:p.ln||(g0&&g0.ln),k:p.k,gid:g0&&g0.id,pr:Object.assign(r.pr,{scan:{name:p.fname||'',how:r.how}})});
       /* the file and the text it held (names, addresses, VINs) stay on this device only */
-      if(ppLast)await scanKeep('g'+ppLast.gid+':'+ppLast.rid,p.file,r.raw);ptoast(r.looks?msg:`Couldn’t find numbers in that file. Open it and type them in.`)}
+      if(ppLast)await scanKeep('g'+ppLast.gid+':'+ppLast.rid,p.file,r.raw);else await scanKeep('k:'+ppKey(p.fn||'',p.ln||'')+':'+(p.fname||''),p.file,r.raw);ptoast(r.looks?msg:`Couldn’t find numbers in that file. Open it and type them in.`)}
     catch(e){ptoast('Couldn’t read that file: '+(e&&e.message||e))}
     finally{SCANQ.busy=0;$('gbody')&&($('gbody').dataset.h='');render()}})}
 /* staff check: the file next to the lines the scanner read, fixable before the guest sees anything */
@@ -389,7 +389,7 @@ function wire(){const root=$('gv').parentElement;
       ppAttach(g);
       gHeat(g);g.vs=gVs(g);
       addLog(`${first(me)} greeted ${short(gName(g))} · ${GSRC[g.src]}`)});
-    if(document.activeElement)document.activeElement.blur();gNew=false;gSel=nid;gNF={src:'fresh'};gOpenSec.clear();gOpenSec.add('why');$('gbody').dataset.h='';render();ptoast('On the desk’s screen now.')});
+    if(document.activeElement)document.activeElement.blur();gNew=false;gSel=nid;gNF={src:'fresh'};gOpenSec.clear();gOpenSec.add('why');$('gbody').dataset.h='';render();ptoast('On the desk’s screen now.');PPMOVE.splice(0).forEach(m=>scanMove(m[0],m[1]))});
   root.addEventListener('toggle',e=>{const s=e.target.dataset&&e.target.dataset.sec;if(!s)return;if(e.target.open)gOpenSec.add(s);else gOpenSec.delete(s)},true);
   root.addEventListener('paste',e=>{if(!e.target.id||!/^gqf0?$/.test(e.target.id))return;const p=exParse((e.clipboardData||window.clipboardData).getData('text'));if(!p)return;e.preventDefault();exTake(p.mode==='proposal'?p:Object.assign(p,{mode:'arrive'}),ME())});
   const typed=e=>{const el=e.target;if(!el.dataset||!el.dataset.fld)return;clearTimeout(typeT);const k=el.dataset.fld,v=el.value;
@@ -417,7 +417,7 @@ const lockOn=()=>!!(gGM&&S.g[gGM])||!!(gPS&&gPSdone!==9&&S.g[gPS]);
 function lockSync(){const on=lockOn(),v=on?JSON.stringify(gGM?{gm:gGM}:{ps:gPS,r:gPSr}):'';
   try{if(v)sessionStorage.setItem('ftkLock',v);else sessionStorage.removeItem('ftkLock')}catch(e){}
   if(on&&!(history.state&&history.state.ftkLock))history.pushState({ftkLock:1},''); // something to swallow the Back button
-  document.body.classList.toggle('glock',on)}
+  document.body.classList.toggle('glock',on);if(!on&&TOASTQ.length){const m=TOASTQ.splice(0);ptoast(m.length>1?m[m.length-1]+` (+${m.length-1} more while the customer had the iPad)`:m[0])}}
 addEventListener('popstate',()=>{if(lockOn())history.pushState({ftkLock:1},'')});
 addEventListener('beforeunload',e=>{}); // reload is allowed: the lock comes back from sessionStorage
 document.addEventListener('contextmenu',e=>{if(document.body.classList.contains('glock')&&e.target.closest('.slock'))e.preventDefault()});

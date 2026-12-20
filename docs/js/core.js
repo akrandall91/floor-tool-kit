@@ -261,7 +261,8 @@ function lockBox(id,title,next){
 function twoTap(b,label,cls){if(b.dataset.sure)return true;b.dataset.sure=1;b.classList.add('sure');if(cls)b.classList.add(cls);const t0=b.innerHTML;b.textContent=label;
   setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.classList.remove('sure','l');b.innerHTML=t0}},4000);return false}
 function put(id,html,parent){let e=$(id);if(!e){e=document.createElement('div');e.id=id;e.style.display='contents';$(parent).appendChild(e)}if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}}
-let toastT=0;function ptoast(msg){const p=$('pop');p.innerHTML=`<div class="ptoast" role="status">${esc(msg)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>{p.innerHTML=''},3500)}
+/* while a customer has the iPad (guests.js lockOn), staff messages wait: they can name other customers */
+let toastT=0;const TOASTQ=[];function ptoast(msg){if(typeof lockOn==='function'&&lockOn()){TOASTQ.push(msg);if(TOASTQ.length>5)TOASTQ.shift();return}const p=$('pop');p.innerHTML=`<div class="ptoast" role="status">${esc(msg)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>{p.innerHTML=''},3500)}
 
 /* ===== Motion: only things that are new or changed move, so screens stay calm while they refresh ===== */
 const MOT=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);

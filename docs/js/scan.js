@@ -67,4 +67,6 @@ async function scanProposal(blob,say){const r=await scanFile(blob,say);const fix
 const scanDb=()=>new Promise((ok,no)=>{const q=indexedDB.open('ftk-scans',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function scanKeep(key,blob,raw){try{const db=await scanDb();await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({blob,raw:raw||'',at:Date.now()},key);t.oncomplete=ok;t.onerror=()=>no(t.error)});
     /* keep two days of scans */const t=db.transaction('f','readwrite'),st=t.objectStore('f');st.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;if(Date.now()-(c.value.at||0)>2*86400000)c.delete();c.continue()}}catch(e){}}
+/* a scan read before the guest was on the sheet waits under the name; it moves to the guest's pencil when the visit starts */
+async function scanMove(from,to){const v=await scanGet(from);if(!v)return;await scanKeep(to,v.blob,v.raw);try{const db=await scanDb();db.transaction('f','readwrite').objectStore('f').delete(from)}catch(e){}}
 async function scanGet(key){try{const db=await scanDb();return await new Promise(ok=>{const q=db.transaction('f').objectStore('f').get(key);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
