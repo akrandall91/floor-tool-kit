@@ -15,8 +15,9 @@ const PREPI=[['Wash','detail','M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'
   ['Gas','gas','M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h4','is fueled up','Filled up so you can drive straight home.','is getting gas'],
   ['Plates','tag','M3 7h18v10H3zM7 12h10','has its plates on','Tagged and road-legal.','is getting its plates'],
   ['Ready','','M5 12.5l4.5 4.5L19 7','is ready','Keys are waiting.','is almost ready']];
-const DLI={lot:['M4 17h16v-3l-2-1-2-4H8l-2 4-2 1zM7 17v2M17 17v2','var(--okbg)','var(--ok)'],express:['M5 21V9l7-5 7 5v12M9 21v-6h6v6','#13325e','#7fb8ff'],home:['M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z','var(--warnbg)','var(--warn)']};
-function tvCustomers(){const out=[];S.m.forEach((m,i)=>m.line.forEach((id,k)=>{const d=S.deals[id];if(d)out.push({id,d,m,k})}));
+const DLI={lot:['M4 17h16v-3l-2-1-2-4H8l-2 4-2 1zM7 17v2M17 17v2','var(--okbg)','var(--ok)'],express:['M5 21V9l7-5 7 5v12M9 21v-6h6v6','#13325e','#7fb8ff'],home:['M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z','var(--warnbg)','var(--warn)'],ship:['M1 6h13v10H1zM14 10h4l3 3v3h-7zM5 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1','#2a2357','#b9a8ff']};
+/* ship-out customers aren't in the showroom, so they're not on the TV */
+function tvCustomers(){const out=[];S.m.forEach((m,i)=>m.line.forEach((id,k)=>{const d=S.deals[id];if(d&&d.dl!=='ship')out.push({id,d,m,k})}));
   return out.sort((a,b)=>(a.k?1+a.k:0)-(b.k?1+b.k:0)||a.d.at-b.d.at)}
 function tvEvents(){
   const cs=tvCustomers(),ids=new Set(cs.map(c=>c.id)),seen={ids,sg:{},cd:{},ok:new Set(S.pull.filter(p=>p.ok).map(p=>p.cu+p.at)),call:S.call&&S.call.at,celeb:S.celeb&&S.celeb.at};
@@ -78,7 +79,7 @@ function tv(){
   let mainH;
   if(!cs.length)mainH=`<div class="idle2"><div class="logo"><img src="${LOGO}" alt="${esc(S.store)}"></div><b>Welcome to ${esc(S.store)}</b><div class="lane"></div>
     <span style="font-size:32px;font-weight:800;color:var(--yel);font-stretch:115%;animation:fade .8s" >${TAGS[Math.floor(tvTick/7)%TAGS.length]}</span><span style="font-size:20px;color:var(--mut)">${isOpen()?'When you’re with finance, your name shows up right here.':`Thanks for visiting. Sales opens at ${hr(S.open)} · 336-271-5987`}</span></div>`;
-  else{const d=sp.d,g=ckGet(d),cr=carReady(d),dli=DLI[d.dl||'lot'];
+  else{const d=sp.d,g=ckGet(d),cr=carReady(d),dli=DLI[d.dl]||DLI.lot;
     const steps=[['Accepted',true],['In line',!sp.k],['With finance',!!d.sg],['Signed',!!d.sg],['Car ready',cr],['Keys',false]];
     let cur=steps.findIndex(s=>!s[1]);if(sp.k&&cur>1)cur=1;
     const title=sp.k?(sp.k===1?`You’re next with ${sp.m.n}`:`#${sp.k+1} in line for ${sp.m.n}`):d.sg?'Signed! Final details now':`With ${sp.m.n}${sp.m.o?' in office '+sp.m.o:''}`;
