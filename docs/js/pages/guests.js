@@ -252,12 +252,12 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
       <button type="button" class="go ppgo" data-pnosend="1">Send it to my salesperson</button><button type="button" class="ghost" data-pnoback="1">Back to the numbers</button>${staff}</div>`;
   else if(gPSdone===3)h=`<div class="gmv ppv${anim}"><div class="gdone2"><h2>Thanks for being straight with us.</h2><p class="sub">${esc(first(g.sp))} is taking this to the desk now${p.no&&ppNoTxt(p.no,1)?': '+esc(ppNoTxt(p.no,1)):''}.</p><p class="sub">New numbers will show up right here.</p></div>${staff}</div>`;
   else{
-    h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start">${(()=>{const C=ppReady(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
+    h=`<div class="gmv ppv${anim}">${SLOCK('propx',1)}${(()=>{const C=ppReady(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
     ${ppBreak(p)}
     ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2>${ppGridHtml(p,x)}
       <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:p.otd?`<button type="button" class="go ppgo" data-proppick="1" data-cash="1">This works for me</button>`:''}
     <button type="button" class="ghost ppnot" data-pno0="1">${p.opts.length?'None of these work yet':'This doesn’t work for me yet'}</button>
-    ${p.rate?`<p class="meta" style="text-align:center">Rate shown on these numbers: ${esc(String(p.rate))}%</p>`:''}<p class="meta" style="text-align:center">Estimates to review together. Final terms depend on credit approval.</p>${staff}</div>`}
+    ${p.rate?`<p class="meta" style="text-align:center">Rate shown on these numbers: ${esc(String(p.rate))}%</p>`:''}<p class="meta" style="text-align:center">Estimates to review together. Final terms depend on credit approval.</p></div>`}
   if(M.dataset.h===h)return;M.dataset.h=h;M.innerHTML=h;if(gPSdone===9)ppShowFile()}
 /* ===== hand the tablet to the guest ===== */
 /* the customer's phone: one QR that opens their own short page (hi.html) for this visit only */
@@ -430,7 +430,8 @@ function SLOCK(kind,big){return `<button type="button" class="slock${big?' big':
 const lockOn=()=>!!(gGM&&S.g[gGM])||!!(gPS&&gPSdone!==9&&S.g[gPS]);
 function lockSync(){const on=lockOn(),v=on?JSON.stringify(gGM?{gm:gGM}:{ps:gPS,r:gPSr}):'';
   try{if(v)sessionStorage.setItem('ftkLock',v);else sessionStorage.removeItem('ftkLock')}catch(e){}
-  if(on&&!(history.state&&history.state.ftkLock))history.pushState({ftkLock:1},''); // something to swallow the Back button
+  if(on&&!(history.state&&history.state.ftkLock))history.pushState({ftkLock:1},'');
+  if(on&&!document.body.classList.contains('glock')){const pp=$('pop');if(pp)pp.innerHTML=''} // nothing staff-only stays on screen when the customer takes the iPad // something to swallow the Back button
   document.body.classList.toggle('glock',on);if(!on&&TOASTQ.length){const m=TOASTQ.splice(0);ptoast(m.length>1?m[m.length-1]+` (+${m.length-1} more while the customer had the iPad)`:m[0])}}
 addEventListener('popstate',()=>{if(lockOn())history.pushState({ftkLock:1},'')});
 addEventListener('beforeunload',e=>{}); // reload is allowed: the lock comes back from sessionStorage

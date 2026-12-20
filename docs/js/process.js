@@ -30,7 +30,8 @@ const gAt=(g,id)=>(g&&g.ts&&g.ts[id])||0;
    the car, the trade (yes or no, and what it is), and the steps that have clearly happened (car picked, trade appraised, numbers back).
    Steps get today's time only when they were blank; g.pre says which ones came in this way, so timing reports can skip them. */
 function gPrefill(g){if(!g)return;const f=g.f||{},t=now(),pre=g.pre=g.pre||{};g.ts=g.ts||{};const L=typeof ppList==='function'?ppList(g):[],r=L[L.length-1];
-  const stamp=id=>{if(!g.ts[id]){g.ts[id]=t;pre[id]=1}};
+  /* a step filled in this way already happened, so its wait ("Waiting on numbers", "Waiting on the appraisal") is closed too */
+  const stamp=id=>{if(!g.ts[id]){g.ts[id]=t;pre[id]=1;const w=GWAIT.find(x=>x.s===id);if(w)(g.tx||(g.tx={}))[w.e]=g.tx[w.e]||t}};
   if(g.sk||f.ymm)stamp('pick');
   /* a done deal already said yes; take it back if it turns out not to be one */
   if(g.dd)stamp(YES);else if(pre[YES]){delete g.ts[YES];delete pre[YES]}

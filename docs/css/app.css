@@ -849,3 +849,55 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 .fit .fitdrop{font-style:normal;color:var(--ok);font-weight:700}
 .fitmore summary{cursor:pointer;color:var(--yel);font-weight:700;font-size:13px;padding:8px 0}
 .fit .fitb button{white-space:nowrap}
+
+/* =====================================================================
+   Motion layer (motion.js does the parts CSS can't).
+   Rule of thumb: only transform and opacity move, so iPads and TVs stay smooth.
+   ===================================================================== */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--glide:cubic-bezier(.22,1,.36,1)}
+/* pulses that used to repaint a box-shadow every frame: the glow now sits on its own layer and only fades */
+.gc.ask,.tile.ask,.gban.wait,.wbtn.late{animation:none;position:relative;box-shadow:inset 0 0 0 2px var(--yel)}
+.gc.ask::after,.tile.ask::after,.gban.wait::after,.wbtn.late::after,.ppnew::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;will-change:opacity;animation:mpulse 1.8s ease-in-out infinite}
+.gc.ask::after,.tile.ask::after,.gban.wait::after,.wbtn.late::after{box-shadow:0 0 0 7px #f8d43b33}
+.ppnew{position:relative}.ppnew::after{box-shadow:0 8px 34px #2fd17a80;animation-duration:2.4s}
+.ppnew{animation:none!important}
+@keyframes mpulse{50%{opacity:1}}
+.jr .c i,.nowb .ic,.prep .c i{animation:none;position:relative}
+.jr .c i::after,.nowb .ic::after,.prep .c i::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 6px #f8d43b55;opacity:0;animation:mpulse 1.9s ease-in-out infinite;pointer-events:none}
+/* the tour spotlight: the dimmed room stays still, only the ring breathes */
+.tspot.on{animation:none}.tspot::after{content:'';position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 6px #f8d43bcc;opacity:0;animation:mpulse 1.6s ease-in-out infinite}
+.tspot{transition:transform .45s var(--ease),opacity .45s var(--ease),width .45s var(--ease),height .45s var(--ease),left .45s var(--ease),top .45s var(--ease)}
+.tile.t3.b-hot.up{animation:none}
+/* tap feedback: every button gives a little, and the one you just tapped springs back (motion.js) */
+button:not(:disabled):active,.gchip:active,.ppopt:active,.ppcell:active{transform:scale(.97)}
+.mtap{animation:mtap .34s var(--spring)}@keyframes mtap{0%{transform:scale(.92)}100%{transform:none}}
+/* new things arriving: a short 3D settle, once (motion.js only marks what's actually new) */
+.mnew{animation:mnew .55s var(--glide) backwards;transform-origin:50% 0}
+@keyframes mnew{from{opacity:0;transform:perspective(900px) translate3d(0,14px,-40px) rotateX(10deg)}to{opacity:1;transform:none}}
+/* 3D tilt for cards you can pick (car suggestions, payment options, TV cards): motion.js sets --rx/--ry */
+.tilt3d{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(var(--tz,0px));transition:transform .35s var(--glide);transform-style:preserve-3d}
+.tilt3d.tilting{transition:transform .08s linear}
+/* the numbers reveal: the price card flips up in 3D, the options deal out like cards */
+.ppv.anim{perspective:1200px}
+.ppv.anim .pptot{animation:mflip .8s var(--glide) backwards;animation-delay:calc(var(--i,0)*90ms);transform-origin:50% 100%}
+@keyframes mflip{0%{opacity:0;transform:rotateX(-75deg) translateZ(-60px)}60%{opacity:1}100%{opacity:1;transform:none}}
+.ppv.anim .ppopt,.ppv.anim .ppcell{animation:mdeal .6s var(--glide) backwards;animation-delay:calc(var(--i,6)*90ms + var(--j,0)*55ms)}
+@keyframes mdeal{from{opacity:0;transform:perspective(900px) rotateY(-35deg) translate3d(-16px,10px,-50px)}to{opacity:1;transform:none}}
+.ppyes.anim .ppsel{animation:mpop3d .9s .4s var(--spring) both}
+@keyframes mpop3d{0%{opacity:0;transform:perspective(900px) rotateY(180deg) scale(.6)}100%{opacity:1;transform:none}}
+/* progress: the bar fills with a transform, not a width */
+.mprog{transform-origin:left center;animation:mprog 1s var(--glide) both}@keyframes mprog{from{transform:scaleX(0)}to{transform:none}}
+/* page to page and guest to guest: a quick cross-fade with depth (Chrome and Safari 18+; others just switch) */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:.22s var(--ease) both mvout}
+::view-transition-new(root){animation:.32s var(--glide) both mvin}
+@keyframes mvout{to{opacity:0;transform:scale(.985)}}
+@keyframes mvin{from{opacity:0;transform:scale(1.012)}}
+#gbody{view-transition-name:gbody}
+::view-transition-old(gbody){animation:.2s var(--ease) both mvout}
+::view-transition-new(gbody){animation:.36s var(--glide) both mnewvt}
+@keyframes mnewvt{from{opacity:0;transform:perspective(1200px) translate3d(24px,0,-60px) rotateY(-6deg)}}
+/* anyone who turns motion down in their device settings gets none of this */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .tilt3d{transform:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@keyframes mprogl{from{transform:scaleX(0)}to{transform:none}}
