@@ -48,7 +48,7 @@ function ppSet(g,pr){const t=now(),L=ppMig(g)||[],key=ppVKey(pr),last=L.filter(r
   if(g.ts&&g.ts.nums&&!(g.tx&&g.tx.pencil))(g.tx||(g.tx={})).pencil=t; // numbers are back from the desk
   if(!g.sk&&pr.sk)g.sk=pr.sk;
   const cars=new Set(g.pv.map(x=>x.key)).size;
-  addLog(`💲 ${ppLabel(r)} for ${short(gName(g))}${r.veh?' · '+r.veh:''}${cars>1&&r.n===1?' (another car)':''}`);return r}
+  addLog(`💲 ${ppLabel(r)} for ${short(gName(g))}${r.veh?' · '+r.veh:''}${cars>1&&r.n===1?' (another car)':''}`);gPrefill(g);return r}
 /* a proposal packet from the dialer. Returns a line for the toast. */
 let ppLast=null; // the guest and pencil the last ppTake put numbers on
 function ppTake(p){const pr=ppClean(p.pr);ppLast=null;if(!pr)return 'The proposal came over empty. Check it in the dialer.';
@@ -75,6 +75,9 @@ function ppCopy(g){const C=ppCars(g);if(!C.length)return [];const L=[];
 /* ===== they said yes, or not yet ===== */
 /* what a guest can say isn't working, and the objection it counts as on the sheet */
 const PPNO=[['mo','Lower monthly payment','Payment','lower payment','a lower payment'],['down','Less money down','Down payment','less down','less money down'],['trade','More for my trade','Trade value','more for trade','more for your trade'],['price','Lower price','Price','lower price','a lower price'],['rate','Better rate','Rate','better rate','a better rate'],['term','Different term length','Payment','different term','a different term'],['think','I need to think it over','Need to think','needs to think','time to think it over'],['who','Want to talk with someone first','Talk to spouse','talk to someone first','time to talk it over'],['car','Not sure about the car','Vehicle','unsure about the car','another look at the car']];
+PPNO.push(['fin','I’d like to see monthly payments','Wants payments','wants to see payments','monthly payments to look at']);
+/* a cash-price proposal has no payment, down or term to change */
+const PPNOCASH=new Set(['mo','down','rate','term']);
 const PPNOL=Object.fromEntries(PPNO.map(x=>[x[0],x]));
 /* what they asked for, for staff ("$375/mo · more for trade") or for the guest ("a $375 payment and more for your trade") */
 function ppNoTxt(n,guest){if(!n)return '';const a=[],hasMo=!!n.mo,hasDn=n.down!=null&&n.down!=='';

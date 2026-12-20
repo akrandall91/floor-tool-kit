@@ -153,8 +153,9 @@ function qParse(raw){raw=scrub(raw);const t=' '+raw.replace(/\s+/g,' ')+' ',U={}
     if(w.length)U.name=w.join(' ')}
   if(x=m(/\b(?:stock|stk)\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9-]{3,})/i)||m(/#\s*([A-Z0-9-]{3,})/))U.sk=x[1].toUpperCase();
   let tradeIdx=-1;
-  for(const a of t.matchAll(/\b((?:19|20)\d{2})\s+([A-Za-z][\w-]*)((?:\s+[A-Za-z0-9][\w-]*){0,3})/g)){const keep=[];
-    for(const w of (a[2]+a[3]).trim().split(/\s+/)){if(QSTOP.has(w.toLowerCase())||/^\d+k?$/i.test(w))break;keep.push(w)}
+  for(const a of t.matchAll(/\b((?:19|20)\d{2})\s+([A-Za-z][\w-]*)((?:\s+[A-Za-z0-9][\w-]*){0,5})/g)){const keep=[];
+    /* stop at miles ("98k", "120000"), keep model numbers ("Model 3", "F-250") */
+    for(const w of (a[2]+a[3]).trim().split(/\s+/)){if(QSTOP.has(w.toLowerCase())||/^\d+k$|^\d{4,}$/i.test(w))break;keep.push(w)}
     if(!keep.length)continue;const v=a[1]+' '+keep.join(' '),before=t.slice(Math.max(0,a.index-28),a.index);
     if(/trad|current|driving|drives|has an?|owns|their|his|her/i.test(before)){if(!U.tymm){U.tymm=v;U.hastrade='Yes';tradeIdx=a.index}}else if(!U.ymm)U.ymm=v}
   if(!U.tymm&&(x=m(/trad(?:e|ing)(?:[- ]in)?\s+(?:in\s+)?(?:a|an|my|his|her|their)?\s*([A-Za-z][\w-]+(?:\s+[A-Za-z0-9][\w-]+)?)/i))){const w=x[1].split(' ').filter(z=>!QSTOP.has(z.toLowerCase()));if(w.length){U.tymm=w.join(' ');U.hastrade='Yes';tradeIdx=x.index}}

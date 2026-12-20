@@ -26,6 +26,19 @@ const isYes=id=>!!VSTEP[id]&&VSTEP[id].kind===2;
 const waitDone=e=>(GWAIT.find(w=>w.e===e)||{done:''}).done;
 /* when a guest reached a step (0 = not yet), and the furthest step they've reached, by its place in the list */
 const gAt=(g,id)=>(g&&g.ts&&g.ts[id])||0;
+/* Fill in what's already known (from DriveCentric or a proposal) so the checklist ring and the road move:
+   the car, the trade (yes or no, and what it is), and the steps that have clearly happened (car picked, trade appraised, numbers back).
+   Steps get today's time only when they were blank; g.pre says which ones came in this way, so timing reports can skip them. */
+function gPrefill(g){if(!g)return;const f=g.f||{},t=now(),pre=g.pre=g.pre||{};g.ts=g.ts||{};const L=typeof ppList==='function'?ppList(g):[],r=L[L.length-1];
+  const stamp=id=>{if(!g.ts[id]){g.ts[id]=t;pre[id]=1}};
+  if(g.sk||f.ymm)stamp('pick');
+  /* a done deal already said yes; take it back if it turns out not to be one */
+  if(g.dd)stamp(YES);else if(pre[YES]){delete g.ts[YES];delete pre[YES]}
+  if(r){const d=r.deal||{};if(!r.veh&&!f.ymm&&!g.sk){}else if(r.veh&&!f.ymm)gSet(g,'ymm',r.veh);
+    if(d.trade){if(f.hastrade!=='Yes')gSet(g,'hastrade','Yes');if(d.tveh&&!f.tymm)gSet(g,'tymm',d.tveh);if(d.tval!=null)stamp('trade')}
+    else if(!f.hastrade&&r.rows&&r.rows.length)gSet(g,'hastrade','No');
+    if(r.chk!==0&&(r.opts.length||r.otd))stamp('nums')}
+  if(typeof gVs==='function')g.vs=gVs(g)}
 const gK=g=>{const ts=(g&&g.ts)||{};let k=0;VSTEPS.forEach((s,i)=>{if(ts[s.id])k=i});return k};
 const gCur=g=>VSTEPS[gK(g)];
 

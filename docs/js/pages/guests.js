@@ -234,9 +234,9 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
       ${p.veh?`<p class="sub">${esc(p.veh)}</p>`:''}<div class="ppsel">${x.cash?`<b class="num">${ppMoney(x.d,1)}</b><span>out the door</span>`:`<b class="num">${ppMoney(x.m,1)}<small>/mo</small></b><span>${x.t} months · ${ppMoney(x.d)} down</span>`}</div>
       <p class="sub">${esc(first(g.sp))} is getting your paperwork started. Sit tight, the fun part’s next.</p></div>${staff}</div>`;
   else if(gPSdone===2)h=`<div class="gmv ppv ppno${anim}"><h1>What would make it work?</h1><p class="sub">No pressure. Tell us what’s off and we’ll go back to work on it.</p>
-      <div class="card"><div class="chips ppnoc">${PPNO.map(([k,l])=>`<button type="button" data-pno="${k}" aria-pressed="${gNo.why.includes(k)}">${esc(l)}</button>`).join('')}</div>
-      <div class="two"><div><label for="ppnmo">Monthly payment that works <span class="opt">(optional)</span></label><input id="ppnmo" inputmode="decimal" placeholder="$375" value="${esc(gNo.mo||'')}"></div><div><label for="ppndn">Down I can do <span class="opt">(optional)</span></label><input id="ppndn" inputmode="decimal" placeholder="$1,000" value="${esc(gNo.down||'')}"></div></div>
-      <label for="ppnsay">Anything else? <span class="opt">(optional)</span></label><input id="ppnsay" maxlength="140" placeholder="I was hoping to stay under $400" value="${esc(gNo.say||'')}"></div>
+      <div class="card"><div class="chips ppnoc">${PPNO.filter(([k])=>(p.opts.length?k!=='fin':!PPNOCASH.has(k))&&(k!=='trade'||p.deal&&p.deal.trade||gF(g).hastrade==='Yes')).map(([k,l])=>`<button type="button" data-pno="${k}" aria-pressed="${gNo.why.includes(k)}">${esc(l)}</button>`).join('')}</div>
+      <div class="two"${p.opts.length?'':' hidden'}><div><label for="ppnmo">Monthly payment that works <span class="opt">(optional)</span></label><input id="ppnmo" inputmode="decimal" placeholder="$375" value="${esc(gNo.mo||'')}"></div><div><label for="ppndn">Down I can do <span class="opt">(optional)</span></label><input id="ppndn" inputmode="decimal" placeholder="$1,000" value="${esc(gNo.down||'')}"></div></div>
+      <label for="ppnsay">Anything else? <span class="opt">(optional)</span></label><input id="ppnsay" maxlength="140" placeholder="${p.opts.length?'I was hoping to stay under $400':'I was hoping to be closer to $30,000 out the door'}" value="${esc(gNo.say||'')}"></div>
       <button type="button" class="go ppgo" data-pnosend="1">Send it to my salesperson</button><button type="button" class="ghost" data-pnoback="1">Back to the numbers</button>${staff}</div>`;
   else if(gPSdone===3)h=`<div class="gmv ppv${anim}"><div class="gdone2"><h2>Thanks for being straight with us.</h2><p class="sub">${esc(first(g.sp))} is taking this to the desk now${p.no&&ppNoTxt(p.no,1)?': '+esc(ppNoTxt(p.no,1)):''}.</p><p class="sub">New numbers will show up right here.</p></div>${staff}</div>`;
   else{
@@ -333,7 +333,7 @@ function wire(){const root=$('gv').parentElement;
     if(d.ppscan){const f=$('ppfile');f.dataset.gid=d.ppscan;f.value='';f.click();return}
     if(d.ppok||d.ppsave){const id=gPS,rid=gPSr,tx=$('pptx').value,pr=ppParse(tx),car=ppCarLine(tx);if(!pr.opts.length&&!pr.rows.length){ptoast('Type at least the payment options before showing them.');return}
       if(document.activeElement)document.activeElement.blur();const c=ppClean(Object.assign(pr,car||{}));
-      gupd(id,x=>{const r=ppById(x,rid);if(!r)return;Object.assign(r,{deal:c.deal||r.deal||null,rows:c.rows,opts:c.opts,otd:c.otd,rate:c.rate,veh:c.veh||r.veh,sk:c.sk||r.sk,chk:1,chkBy:first(ME()),chkAt:now()});if(d.ppsave)r.shown=0;else r.shown=now()});
+      gupd(id,x=>{const r=ppById(x,rid);if(!r)return;Object.assign(r,{deal:c.deal||r.deal||null,rows:c.rows,opts:c.opts,otd:c.otd,rate:c.rate,cash:c.cash,veh:c.veh||r.veh,sk:c.sk||r.sk,chk:1,chkBy:first(ME()),chkAt:now()});if(d.ppsave)r.shown=0;else r.shown=now();gPrefill(x)});
       if(d.ppsave){gPS=0;gPSr=0;gPSdone=0;ptoast('Saved. The Numbers are in button will show them.');render();return}
       gPSdone=0;gPSel=-1;$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.ppdel){if(!confirm('Remove these scanned numbers?'))return;const id=gPS,rid=gPSr;gupd(id,x=>{x.pv=ppList(x).filter(r=>r.id!==rid)});gPS=0;gPSr=0;gPSdone=0;render();return}
@@ -374,7 +374,7 @@ function wire(){const root=$('gv').parentElement;
     if(d.leavex){gLeave=false;render();return}
     if(d.lr){gupd(g.id,x=>{gSet(x,'_lr',d.lr)});return}
     if(d.ckk){gupd(g.id,x=>{x.ck0=x.ck0||{};if(x.ck0[d.ckk])delete x.ck0[d.ckk];else x.ck0[d.ckk]=1});return}
-    if(d.dd){gupd(g.id,x=>{x.dd=x.dd?0:1});return}
+    if(d.dd){gupd(g.id,x=>{x.dd=x.dd?0:1;gPrefill(x)});return}
     if(d.capp){gupd(g.id,x=>{gSet(x,'capp',gF(x).capp===d.capp?'':d.capp)});return}
     if(d.capopen){gupd(g.id,x=>{if(!gF(x).capp)gSet(x,'capp','Sent')});return}
     if(d.fu){gupd(g.id,x=>{gSet(x,'fu',gF(x).fu===d.fu?'':d.fu)});return}
@@ -384,9 +384,9 @@ function wire(){const root=$('gv').parentElement;
   root.addEventListener('submit',e=>{if(e.target.id!=='gnf')return;e.preventDefault();const NF=gNF,me=ME(),fn=capW(scrub($('gfn').value)).slice(0,30),ln=capW(scrub($('gln').value)).slice(0,30),qf=$('gqf0').value;if(!fn)return;
     let nid=0;act(()=>{const id=S.gseq++;nid=id;const t=now();const g=S.g[id]={id,mt:gToken(),fn,ln,sp:me,src:NF.src,why:'',sk:'',temp:'warm',notes:[],ts:{[VSTEPS[0].id]:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
       if(qf.trim()){const U=qParse(qf);delete U.name;qApply(g,U);g.notes.push({t,x:scrub(qf).slice(0,140)})}
-      const pk=NF.pk;if(pk){if(g.src==='back'&&pk.bbf)g.f.bbf=pk.bbf;if(pk.sk&&!g.sk)gSet(g,'sk',pk.sk);if(pk.ymm&&!g.f.ymm)gSet(g,'ymm',pk.ymm);if(pk.tymm&&!g.f.tymm){gSet(g,'hastrade','Yes');gSet(g,'tymm',pk.tymm)}if(pk.why)g.notes.push({t,x:('DriveCentric: '+scrub(pk.why)).slice(0,140)});g.dc=1}
+      const pk=NF.pk;if(pk){if(g.src==='back'&&pk.bbf)g.f.bbf=pk.bbf;if(pk.sk&&!g.sk)gSet(g,'sk',pk.sk);if(pk.ymm)gSet(g,'ymm',pk.ymm); /* DriveCentric's car beats the quick-fill guess */if(pk.tymm&&!g.f.tymm){gSet(g,'hastrade','Yes');gSet(g,'tymm',pk.tymm)}if(pk.why)g.notes.push({t,x:('DriveCentric: '+scrub(pk.why)).slice(0,140)});g.dc=1}
       const ex=NF.exId&&S.ex[NF.exId];if(ex){ex.arr=t;ex.gid=id;g.ex=ex.at}
-      ppAttach(g);
+      ppAttach(g);gPrefill(g);
       gHeat(g);g.vs=gVs(g);
       addLog(`${first(me)} greeted ${short(gName(g))} · ${GSRC[g.src]}`)});
     if(document.activeElement)document.activeElement.blur();gNew=false;gSel=nid;gNF={src:'fresh'};gOpenSec.clear();gOpenSec.add('why');$('gbody').dataset.h='';render();ptoast('On the desk’s screen now.');PPMOVE.splice(0).forEach(m=>scanMove(m[0],m[1]))});
