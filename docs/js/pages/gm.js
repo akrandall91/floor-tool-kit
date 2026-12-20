@@ -45,7 +45,7 @@ function gmCard(){const el=$('gmd'),e=journey().find(x=>x.key===gmOpen);
   const {g,d}=e,t=now(),hu=holdUp(e),v=g&&g.sk&&IMAP.get(g.sk),tl=[];
   if(g)Object.entries(g.ts||{}).forEach(([id,at])=>{if(VSTEP[id])tl.push([at,stepL(id)])});
   if(d){const sent=e.stage===6?d.sent:d.at,st=e.stage===6?d.st:d.startAt;tl.push([sent,'Sent to finance']);if(st&&e.stage!==3)tl.push([st,'In with '+(e.stage===6?d.mg:e.m.n)]);if(d.sg)tl.push([d.sg,'Signed']);if(e.stage===6)tl.push([d.at,'Deal done'])}
-  const ck=d&&ckGet(d),left=ck?CK.filter(c=>!isOn(ck,c.id)).map(c=>ckLabel(c.id,d.dl)):[];
+  const ck=d&&ckGet(d),left=ck?CK.filter(c=>!ck.na[c.id]&&!isOn(ck,c.id)).map(c=>ckLabel(c.id,d.dl,ck.x)):[];
   const row=(l,x)=>x?`<div class="rowk"><span class="meta">${l}</span><b>${esc(x)}</b></div>`:'';
   const h=`<div class="lothd"><h2>${esc(e.name)}</h2><button type="button" class="ghost" id="gmx">Close</button></div>${jbar(e.stage)}
     ${hu?`<div class="toast warn">${esc(hu.what)} · waiting on ${esc(hu.who)}, ${dur(mins(t-hu.since))}</div>`:''}

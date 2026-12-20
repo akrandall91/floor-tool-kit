@@ -28,7 +28,9 @@ function combo(inp,box,source,onPick){let items=[],ix=-1;
 function chips(el,opts,val,on){el.innerHTML=opts.map(o=>`<button type="button" aria-pressed="${o.v===val}" data-v="${esc(o.v)}">${esc(o.l)}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>on(b.dataset.v))}
 
-let type='',dlv='lot',reqv=-1,dsrc='',dbbf='';
+let type='',dlv='lot',reqv=-1,dsrc='',dbbf='',dxt={};
+/* facts that change what gets collected (see CK in process.js) */
+const DXT={dd:'Done deal',oos:'Lives out of state',own:'Their own bank'};
 /* desk */
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));goes()});
 combo($('sk'),$('skl'),stockFind,()=>vinfo());
@@ -36,7 +38,8 @@ $('sk').addEventListener('change',vinfo);
 function deskChips(){
   chips($('srcc'),Object.entries(GSRC).map(([v,l])=>({v,l})),dsrc,v=>{dsrc=dsrc===v?'':v;if(dsrc!=='back')dbbf='';deskChips()});
   $('bbfc').hidden=dsrc!=='back';if(dsrc==='back')chips($('bbfc'),Object.entries(GSRC1).map(([v,l])=>({v,l:'First: '+l})),dbbf,v=>{dbbf=v;deskChips()});
-  chips($('dlc'),DLK.map(k=>({v:k,l:DL[k].label})),dlv,v=>{dlv=v;deskChips()});
+  chips($('dlc'),DLK.map(k=>({v:k,l:DL[k].label})),dlv,v=>{dlv=v;if(v==='ship')dxt.oos=1;deskChips()});
+  if($('xtc')){chips($('xtc'),Object.entries(DXT).map(([v,l])=>({v,l:(dxt[v]?'✓ ':'')+l})),'',v=>{dxt[v]=dxt[v]?0:1;deskChips()});$('xtc').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',!!dxt[Object.keys(DXT)[k]]))}
   chips($('reqc'),[{v:'-1',l:'Use the rotation'},...S.m.map((m,i)=>({v:String(i),l:m.n+(avail(i)?'':' (away)')}))],String(reqv),v=>{reqv=+v;deskChips();goes()});
   chips($('sprecent'),P.recent.filter(n=>S.sp.some(x=>x.n===n)).map(n=>({v:n,l:n})),$('sp').value,v=>{$('sp').value=v;deskChips()});
 }
@@ -70,7 +73,7 @@ function send(base){
     deskToast(`<b>${esc(short(d.cu))}</b> → <b>${esc(m.n)}</b>, ${m.line.length===1?'up now':'#'+m.line.length+' in line'}. ${esc(m.n)}’s phone is ringing. <button type="button" class="ghost" id="undo">Undo</button>`);
     $('undo').onclick=()=>{const u=undo;if(!u||rt()>u.until){deskToast('Undo window has passed (60 seconds).',1);return}
       let ok=false;act(()=>{ok=undoIt(u)});undo=null;deskToast(ok?'Undone.':'That customer already moved or finished. Tap them on the floor to fix it.',!ok)}});
-  gPending=0;$('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;dsrc='';dbbf='';$('sp2').value='';vinfo();deskChips();goes();
+  gPending=0;$('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;dsrc='';dbbf='';dxt={};$('sp2').value='';vinfo();deskChips();goes();
 }
 $('f').onsubmit=e=>{
   e.preventDefault();
@@ -78,8 +81,8 @@ $('f').onsubmit=e=>{
   if(!$('sp').value){deskToast('Pick the salesperson.',1);return}
   const di=+$('sm').value||0,sk=$('sk').value.trim().toUpperCase(),v=IMAP.get(sk),sp=$('sp').value,s2=$('sp2').value;
   const typed=$('cu').value.trim().toLowerCase(),same=gLot().filter(g=>gName(g).toLowerCase()===typed); // typed by hand: still the same guest
-  const d={gid:(same.find(g=>g.id===gPending)||(same.length===1?same[0]:{})).id||0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv,src:dsrc,bbf:dsrc==='back'?dbbf:''};
-  d.ck={};d.ko=defOwners(d);
+  const d={gid:(same.find(g=>g.id===gPending)||(same.length===1?same[0]:{})).id||0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv,src:dsrc,bbf:dsrc==='back'?dbbf:'',dd:dxt.dd?1:0,oos:dxt.oos||dlv==='ship'?1:0,own:dxt.own?1:0};
+  d.ck=Object.assign({},(S.g[d.gid]||{}).ck0||{});d.ko=defOwners(d); // ticks from the guest sheet's What to collect
   P.recent=[sp,...P.recent.filter(x=>x!==sp)].slice(0,5);P.desk=d.sm;saveP();
   const dup=Object.values(S.deals).find(x=>x.sk===d.sk&&S.m.some(m=>m.line.includes(x.id)));
   if(dup){deskToast(`Stock ${esc(d.sk)} is already in line with ${esc(short(dup.cu))}. <button type="button" class="ghost" id="anyway">Send anyway</button>`,1);
@@ -167,7 +170,7 @@ function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)
   el.querySelectorAll('[data-dka]').forEach(b=>b.onclick=()=>{const id=+b.dataset.g,a=b.dataset.dka;gupd(id,g=>{if(g.dk&&g.dk.a===a){g.dk=null;return}g.dk={a,by:desk,at:now()};if(g.ask&&!g.ask.ok)gAnswer(g,desk);addLog(`${desk} → ${short(gName(g))}: ${b.textContent}`)});ptoast('Sent to '+first((S.g[id]||{}).sp||'the salesperson')+'.')});
   el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${stepL(g.ask.s)}`)}})});
   el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>gAnswer(x,desk));
-    gPending=g.id;$('cu').value=gName(g);dsrc=srcOf(g.src)||'';dbbf=gF(g).bbf||'';if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
+    gPending=g.id;$('cu').value=gName(g);dsrc=srcOf(g.src)||'';dbbf=gF(g).bbf||'';{const pr=typeof ppLatest==='function'&&ppLatest(g);dxt={dd:g.dd?1:0,oos:pr&&pr.deal&&pr.deal.oos?1:0,own:gF(g).pay==='Outside lender'?1:0}}if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
     deskToast(`Sending <b>${esc(gName(g))}</b>. ${g.sk?'Pick cash or finance and send.':'Add the stock #, pick cash or finance and send.'}`);setTimeout(()=>{if(!g.sk)$('sk').focus()},MOT?450:0);$('f').scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});$('f').classList.remove('m-chg');void $('f').offsetWidth;$('f').classList.add('m-chg')});
 }
 let gPending=0;

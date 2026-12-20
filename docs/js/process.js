@@ -45,9 +45,13 @@ const CHK=[
 /* the ids of what this visit covered, saved on the guest (g.vs) so the Sheet can report it without knowing the rules */
 const gVs=g=>CHK.filter(c=>c.done(g)).map(c=>c.id);
 
-/* ===== delivery checklist =====
-   grp  car = the car (all of these make the car "ready"), cust = from the customer, hand = at delivery
-   own  default owner: a = salesperson, p = porter, - = open.  act = a shortcut button on the salesperson's phone */
+/* ===== delivery checklist: what to collect and do for this deal =====
+   grp  car = the car (all of these make the car "ready"), cust = from the customer, ship = shipping it out of state, hand = at delivery
+   own  default owner: a = salesperson, p = porter, f = finance, - = open.  act = a shortcut button on the salesperson's phone
+   when(x) only for deals it fits; x is the deal's facts from dealFacts() in deals.js:
+        x.fin financing with us · x.cash cash · x.own their own bank · x.noTrade no trade-in · x.owes still owes on the trade
+        x.cosig co-signer · x.oos customer lives out of state · x.ship shipping out of state · x.dd done deal · x.stip lender stips finance asked for
+   An item that doesn't fit isn't shown or counted. Sales owns what comes from the customer and the car; finance owns funding and title work. */
 const CK=[
  {id:'detail',l:'Cleanup / detail',grp:'car',own:'p'},
  {id:'gas',l:'Gas filled',grp:'car',own:'-'},
@@ -57,19 +61,39 @@ const CK=[
  {id:'walk',l:'Final walk-around for dings',grp:'car',own:'a'},
  {id:'binder',l:'Insurance binder',grp:'cust',own:'a',act:'Mark sent'},
  {id:'dl',l:'Driver’s license copy',grp:'cust',own:'a'},
- {id:'trade',l:'Trade title or payoff info',grp:'cust',own:'a'},
- {id:'tkeys',l:'Trade keys and registration',grp:'cust',own:'a'},
- {id:'pair',l:'Pair their phone',grp:'hand',own:'a'},
- {id:'tour',l:'Show 3 favorite features',grp:'hand',own:'a'},
- {id:'photo',l:'Delivery photo and review ask',grp:'hand',own:'a',act:'Show QR'},
- {id:'svc',l:'Book the first service',grp:'hand',own:'a'},
+ {id:'cosig',l:'Co-signer’s license and insurance',grp:'cust',own:'a',when:x=>x.cosig},
+ {id:'trade',l:'Trade title or payoff info',grp:'cust',own:'a',when:x=>!x.noTrade},
+ {id:'tkeys',l:'Trade keys and registration',grp:'cust',own:'a',when:x=>!x.noTrade},
+ {id:'olap',l:'Their bank’s approval letter or check',grp:'cust',own:'a',when:x=>x.own},
+ {id:'funds',l:'Payment for the full amount (certified funds)',grp:'cust',own:'f',when:x=>x.cash},
+ {id:'down',l:'Down payment collected',grp:'cust',own:'f',when:x=>x.fin},
+ {id:'stinc',l:'Proof of income (pay stubs)',grp:'cust',own:'a',stip:1,when:x=>!!x.stip.stinc},
+ {id:'stres',l:'Proof of residence (utility bill)',grp:'cust',own:'a',stip:1,when:x=>!!x.stip.stres},
+ {id:'stref',l:'References',grp:'cust',own:'a',stip:1,when:x=>!!x.stip.stref},
+ {id:'stbank',l:'Bank statements',grp:'cust',own:'a',stip:1,when:x=>!!x.stip.stbank},
+ {id:'stphone',l:'Phone bill in their name',grp:'cust',own:'a',stip:1,when:x=>!!x.stip.stphone},
+ {id:'oosx',l:'Their state’s title and registration forms',grp:'cust',own:'f',when:x=>x.oos},
+ {id:'sdocs',l:'Deal docs sent to sign (e-sign or overnight)',grp:'ship',own:'f',when:x=>x.ship},
+ {id:'sback',l:'Signed docs back',grp:'ship',own:'f',when:x=>x.ship},
+ {id:'sfund',l:'Funding or payment received',grp:'ship',own:'f',when:x=>x.ship},
+ {id:'stitle',l:'Title work sent to their state’s DMV',grp:'ship',own:'f',when:x=>x.ship},
+ {id:'sphoto',l:'Condition photos before it loads',grp:'ship',own:'a',when:x=>x.ship},
+ {id:'strans',l:'Transport booked: company and pickup date',grp:'ship',own:'a',when:x=>x.ship},
+ {id:'sload',l:'Picked up by the transporter',grp:'ship',own:'a',when:x=>x.ship},
+ {id:'pair',l:'Pair their phone',grp:'hand',own:'a',when:x=>!x.ship},
+ {id:'tour',l:'Show 3 favorite features',grp:'hand',own:'a',when:x=>!x.ship},
+ {id:'photo',l:'Delivery photo and review ask',grp:'hand',own:'a',act:'Show QR',when:x=>!x.ship},
+ {id:'svc',l:'Book the first service',grp:'hand',own:'a',when:x=>!x.ship},
  {id:'last',l:'Car ready for the customer',grp:'hand',own:'a'}];
+/* the lender's stips finance can ask for (they land on the salesperson's list) */
+const STIPS=CK.filter(c=>c.stip).map(c=>[c.id,c.l]);
 const CKI=Object.fromEntries(CK.map(c=>[c.id,c]));
 const NCK=CK.length,CAR=CK.filter(c=>c.grp==='car').map(c=>c.id),TRADE_CK=['trade','tkeys'];
-const GRPN={car:'The car',cust:'From the customer',hand:'At delivery'};
+const GRPN={car:'The car',cust:'From the customer',ship:'Shipping it',hand:'At delivery'};
 /* the last item depends on how the car goes home */
-const LASTL={lot:'Car parked out front, running and cool',express:'Stage the car at Express Pickup',home:'Set the home delivery time'};
-const ckLabel=(id,dl)=>id==='last'?LASTL[dl||'lot']:(CKI[id]||{l:id}).l;
+const LASTL={lot:'Car parked out front, running and cool',express:'Stage the car at Express Pickup',home:'Set the home delivery time',ship:'Customer confirmed it arrived'};
+/* labels that change with the deal (x = dealFacts, when known) */
+const ckLabel=(id,dl,x)=>id==='last'?LASTL[dl||'lot']:x&&id==='tag'&&(x.ship||x.oos)?'Temp tag or transit permit for their state':x&&id==='dl'&&x.ship?'Driver’s license copy received':x&&id==='trade'&&x.owes?'Trade payoff info: lender and account number':(CKI[id]||{l:id}).l;
 
 /* ===== bringing older boards up to date =====
    Before ids, steps, checklist items and visit-score counts were saved by their position in these lists.

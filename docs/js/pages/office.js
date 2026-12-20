@@ -14,7 +14,7 @@ function office(){
   const nmOf=e=>e.d?e.d.cu:e.x.c,tyOf=e=>e.d?e.d.t:(e.x.t==='c'?'cash':'finance');
   const sel=list.find(e=>e.id===offSel);
   let det='<div class="meta" style="margin:auto;text-align:center;font-size:18px">No deals yet today.<br>Your next customer shows up here.</div>';
-  if(sel){const d=sel.d,g=d?ckGet(d):null,dn=g?ckCount(g):0,tm=sel.st==='cur'?mins(t-(d.startAt||d.at)):sel.x?sel.x.n:0;
+  if(sel){const d=sel.d,g=d?ckGet(d):null,dn=g?ckCount(g):0,NCK=g?CK.length-Object.keys(g.na).length:0,tm=sel.st==='cur'?mins(t-(d.startAt||d.at)):sel.x?sel.x.n:0;
     const need=d&&d.t==='finance'&&!isOn(g,'binder');
     det=`<div style="display:flex;flex-direction:column;gap:14px;animation:rise .3s">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><span class="cap">${sub(sel)}</span><span style="font-size:34px;font-weight:900;font-stretch:112%;line-height:1">${esc(nmOf(sel))}</span><span style="font-size:16px">${esc(d?(d.v||d.vn):sel.x.v)}</span></div>
@@ -23,7 +23,8 @@ function office(){
     ${sel.st==='cur'||sel.st==='wait'?jbar(sel.st==='wait'?3:d.sg?5:4):sel.st==='done'&&d?jbar(6):''}
     ${g?`<div style="background:var(--bg2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between"><b>Delivery checklist · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''}</b><b class="num" style="color:${dn===NCK?'var(--ok)':'var(--yel)'}">${dn} of ${NCK}</b></div>
       <div class="prog"><i style="width:${Math.round(dn/NCK*100)}%;background:${dn===NCK?'var(--ok)':'var(--yel)'}"></i></div>
-      <div class="ckg">${CK.map(c=>`<span class="${isOn(g,c.id)?'on':''}"><i>${isOn(g,c.id)?'✓':''}</i>${esc(ckLabel(c.id,d.dl))}</span>`).join('')}</div>
+      <div class="ckg">${CK.filter(c=>!g.na[c.id]).map(c=>g.co[c.id]==='f'?`<button type="button" class="ckf ${isOn(g,c.id)?'on':''}" data-fk="${c.id}" aria-pressed="${isOn(g,c.id)}"><i>${isOn(g,c.id)?'✓':''}</i>${esc(ckLabel(c.id,d.dl,g.x))} · you</button>`:`<span class="${isOn(g,c.id)?'on':''}"><i>${isOn(g,c.id)?'✓':''}</i>${esc(ckLabel(c.id,d.dl,g.x))}</span>`).join('')}</div>
+      ${d.t==='finance'&&!g.x.own&&sel.st!=='done'?`<div class="stipr"><span class="meta" style="font-size:12px">Lender asked for (lands on ${esc(first(d.sp))}’s list):</span>${STIPS.map(([k,l])=>`<button type="button" data-sp="${k}" aria-pressed="${!!(d.stip||{})[k]}">${esc(l)}</button>`).join('')}</div>`:''}
       ${sel.st==='cur'||sel.st==='wait'?(need?'<span style="font-size:13px;color:var(--warn);font-weight:700">Waiting on the insurance binder before you can fund this one.</span>':CAR.some(id=>!isOn(g,id))?`<span style="font-size:13px;color:var(--mut)">Car isn’t fully ready yet. ${esc(first(d.sp))} sees the same list.</span>`:''):''}</div>`:''}
     ${sel.st==='cur'?`<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:8px">
       <button type="button" class="yb" data-a="done" style="min-height:52px;font-size:16px">Deal done</button>
@@ -51,6 +52,10 @@ function office(){
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{offFilter=+b.dataset.f;office()});
   el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{offSel=+b.dataset.s;office()});
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const cid=m.line[0];mgrAct(b,i,cid)});
+  /* finance's own checklist items and the lender's stips */
+  const did=sel&&sel.d&&sel.id;
+  el.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;act(()=>{const d=dealRef(did);if(!d)return;const g=ckGet(d);if(g.cd[k])delete g.cd[k];else g.cd[k]=1;ckPut(d,g)})});
+  el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const k=b.dataset.sp;act(()=>{const d=dealRef(did);if(!d)return;d.stip=d.stip||{};if(d.stip[k])delete d.stip[k];else d.stip[k]=1})});
 }
 
 page({who:()=>(S.m[P.me]||S.m[0]).n,

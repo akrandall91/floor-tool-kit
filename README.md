@@ -60,6 +60,28 @@ Tap a screen once to turn on its sound.
 ### Messages and spiffs
 Admin and the Desk both have **Post to the floor**. Pick Message or Spiff, write it, then choose where it shows: Sales board, Customer TV, Managers, Salespeople (tablets and phones). Spiffs get a dollar amount and always pin to the sales board. Pin any message to keep it in the board's *From management* panel. Each one lasts today, until a date, or until removed. A new board post drops in full-screen once; a new TV post slides in for 12 seconds and then rides the ticker. Customer TV posts are for customers, so keep pay and spiffs off it.
 
+## The iPad lock and what to collect
+
+**When a customer has the iPad** (their questions, or the numbers reveal) there is no button back to the sheet.
+- Staff hold the Impex logo for 2 seconds, then type the **tablet unlock code** (Admin → Tablet unlock code; until it's set, the Admin PIN works).
+- Back and reload keep the customer on their screen. For a full lock, also turn on iPad Guided Access (Settings → Accessibility → Guided Access) so they can't leave Safari.
+- The customer screen tells them we never ask for their Social Security, license or card numbers there.
+
+**What to collect** shows on the guest's card once they say yes, or right away with **Done deal? Skip to paperwork**. It's built from the deal:
+- Always: insurance binder and driver's license. Co-signer: their license and insurance too.
+- Trade-in: title or payoff info (lender and account number when they still owe) and trade keys. Skipped when they said no trade and the proposal has none.
+- Their own bank: the approval letter or check. Cash: certified funds (finance). Financing with us: down payment (finance).
+- Out of state: their state's title and registration forms (finance), and a temp tag or transit permit for their state.
+- Ticks on the guest sheet carry into the deal when the desk sends it. Look at the cards and tick them; copies never go into Showroom OS.
+
+**At the desk**, pick the delivery (now includes **Ship out of state**) and tick **Done deal**, **Lives out of state** or **Their own bank**. Picking a guest fills these in from the guest sheet and proposal.
+
+**Ship out of state** adds a "Shipping it" list and drops the at-delivery steps:
+- Finance: deal docs sent to sign, signed docs back, funding received, title work to their state's DMV.
+- Sales: condition photos, transport booked, picked up by the transporter, customer confirmed it arrived.
+
+**Finance's office screen** can tick its own items (dashed yellow) and pick the lender's stips: pay stubs, proof of residence, references, bank statements, phone bill. Each stip lands on the salesperson's phone marked "Lender asked".
+
 ## From DriveCentric (DC Dialer)
 
 The DC Dialer bookmark (repo `dc-dialer`, v32+) has a 🧾 button that reads the customer card open in DriveCentric and hands the guest sheet a packet: first and last name, how they came in, car, stock #, trade and one line on why they're coming. Never a phone number or email. DriveCentric stays the record.

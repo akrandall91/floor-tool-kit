@@ -1,7 +1,10 @@
 /* Salesperson tablet: the guest sheet. Several guests at once, a coach for the next move, every answer collected,
    a visit replay when they leave, and "My numbers" so each visit teaches the next one. Names only. */
 'use strict';
-let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=0,gNF={src:'fresh'},gExp=null,gPK=null,gPS=0,gPSr=0,gPSel=-1,gPSdone=0;
+/* The tablet lock: while a customer has the iPad (their questions, or the numbers reveal) there is no visible way back to the sheet.
+   Staff hold the logo 2 seconds and type the tablet unlock code (Admin). Back and reload keep them on the customer screen. */
+const LOCK=(()=>{try{return JSON.parse(sessionStorage.getItem('ftkLock')||'null')||{}}catch(e){return {}}})();
+let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=+LOCK.gm||0,gNF={src:'fresh'},gExp=null,gPK=null,gPS=+LOCK.ps||0,gPSr=+LOCK.r||0,gPSel=-1,gPSdone=0;
 const gOpenSec=new Set(['why']);
 /* inside the Showtime wall (#follow) the tablet follows whoever greeted the newest guest */
 const FOLLOW=()=>/follow/.test(location.hash)&&demoOn();
@@ -18,8 +21,9 @@ function guests(){
     $('gme').onchange=()=>{P.spme=$('gme').value;saveP();render()}}return}
   if(el.dataset.h!=='main'){el.dataset.h='main';el.innerHTML=`<div class="gs"><header class="gsh" id="gh"></header><main class="gsm"><div id="ggong"></div><div class="gsw" id="gsw"></div><div id="gbody"></div></main></div><div id="grp"></div><div id="ggm"></div><div id="gprop"></div><input type="file" id="ppfile" accept="image/*,application/pdf" hidden>`;wire()}
   head(me);exPending(me);
+  if(gView==='nums'&&(gGM||gPS))gView='guests';
   if(gView==='nums'){put1('gsw','');put1('ggong','');nums(me);return}
-  gongs(me);switcher(me);body(me);replay();guestMode();propView();pings(me);
+  gongs(me);switcher(me);body(me);replay();guestMode();propView();pings(me);lockSync();
 }
 const put1=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return true}return false};
 const typing=root=>{const a=document.activeElement;return root&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
@@ -104,7 +108,7 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
   return `<article class="gp" data-k="gp${g.id}" data-v="${ck}">
     <div class="gtop"><div><h2>${esc(gName(g)||'New guest')}</h2><span class="meta">${esc(GSRC[g.src]||'')}${gReason(g)?' · '+esc(gReason(g)):''}${v?' · '+esc(vname(v)):f.ymm?' · '+esc(f.ymm):''}</span></div><div class="gclock"><b class="num">${fmin(mins(t-g.at))}</b><small>on the lot</small></div></div>
     ${temp}<div class="heat t-${b}"><i style="width:${hs.s*10}%"></i><span>${b==='hot'?'Heating up':b==='warm'?'Warm':'Cooling'}${tr>0?' ↑':tr<0?' ↓':''}</span></div>
-    ${propAlert(g)}${banner}${fromPhone}${propCard(g)}${coach}${road}${nextBtns}
+    ${propAlert(g)}${banner}${fromPhone}${propCard(g)}${collectCard(g)}${coach}${road}${nextBtns}
     <details class="tl2"><summary>Every step and time</summary><div class="gsteps">${VSTEPS.map((s,k)=>{const at=gAt(g,s.id);return k===0?'':`<button type="button" data-step="${s.id}" class="${at?'on':''}${s.kind===1?' dk':s.kind===2?' yes':''}" aria-pressed="${!!at}">${esc(s.l)}<small>${at?clock(at)+' · tap to undo':s.kind===1?'Calls the desk':s.kind===2?'Tells the desk':'Tap when it happens'}</small></button>`}).join('')}</div>
       <div class="tlist">${gTimeline(g).map(r=>`<span><b>${clock(r.t)}</b> ${esc(r.l)}</span>`).join('')}</div></details>
     ${secs}
@@ -149,6 +153,17 @@ function propAlert(g){const U=ppUnseen(g);if(!U.length)return '';const r=U.find(
   if(chk)return `<button type="button" class="ppnew chk" data-propshow="${g.id}" data-pr="${r.id}" data-k="ppn${g.id}:${r.id}:c"><span class="ppnew1">💲 Numbers are in</span><span class="ppnew2">Read from ${r.scan&&r.scan.how==='pdf'?'the PDF':'the photo'}${r.veh?' · '+esc(r.veh):''}. Check them before ${esc(g.fn||'they')} sees them.</span><span class="ppnew3">Check →</span></button>`;
   return `<button type="button" class="ppnew" data-propshow="${g.id}" data-pr="${r.id}" data-k="ppn${g.id}:${r.id}"><span class="ppnew1">💲 Numbers are in</span><span class="ppnew2">${esc(ppLabel(r))}${r.veh?' · '+esc(r.veh):''}${U.length>1?' · +'+(U.length-1)+' more':''}</span><span class="ppnew3">Show ${esc(g.fn||'them')} →</span></button>`}
 const PPSCANBTN=(g,more)=>`<button type="button" class="ghost ppscanb" data-ppscan="${g.id}">📷 Scan ${more?'another':'a'} proposal <span class="meta">photo or PDF</span></button>`;
+/* What to collect: once they say yes (or came in as a done deal), the exact list for this deal,
+   built from the same checklist finance and the sales phone use (CK in process.js). Ticks here carry into the deal when the desk sends it. */
+function guestDeal(g){const f=gF(g);return {gid:g.id,t:f.pay==='Cash'?'cash':'finance',dl:'lot',dd:g.dd?1:0}}
+function collectCard(g){if(g.st!=='lot')return '';const yes=!!gAt(g,YES)||!!g.dd;
+  if(!yes)return `<div class="ddrow"><button type="button" class="ghost" data-dd="1">Done deal? Skip to paperwork</button></div>`;
+  const d=guestDeal(g),x=dealFacts(d),ck=g.ck0||{},its=CK.filter(c=>c.grp==='cust'&&c.own!=='f'&&!c.stip&&ckFits(d,c,x)),fin=CK.filter(c=>c.grp==='cust'&&c.own==='f'&&ckFits(d,c,x)),dn=its.filter(c=>ck[c.id]).length;
+  return `<div class="card coll"><div class="hd"><h3>What to collect</h3><b class="num" style="color:${dn===its.length?'var(--ok)':'var(--yel)'}">${dn}/${its.length}</b></div>
+    <span class="meta">${g.dd?'Done deal · ':''}${x.cash?'Cash':x.own?'Their own bank':'Financing with us'}${x.noTrade?'':' · trade-in'}${x.cosig?' · co-signer':''}${x.oos?' · out of state':''}</span>
+    ${its.map(c=>`<button type="button" class="cit ${ck[c.id]?'on':''}" role="checkbox" aria-checked="${!!ck[c.id]}" data-ckk="${c.id}"><i>${ck[c.id]?'✓':''}</i>${esc(ckLabel(c.id,'lot',x))}</button>`).join('')}
+    ${fin.length?`<span class="meta" style="font-size:12px">Finance collects: ${fin.map(c=>esc(ckLabel(c.id,'lot',x))).join(' · ')}</span>`:''}
+    <span class="meta" style="font-size:12px">Look at the license and insurance card and tick them. Don’t photograph them into this sheet. ${g.dd?'<button type="button" class="lnk" data-dd="1">Not a done deal</button>':''}</span></div>`}
 function propCard(g){const C=ppCars(g);if(!C.length)return `<div class="ppscanrow">${PPSCANBTN(g)}${SCANQ.busy===g.id?' <span class="meta">Reading…</span>':''}</div>`;const all=ppList(g),r0=C[0],n=r0.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]],yes=C.find(r=>r.pick);
   const line=r=>`<div class="pprl"><div><b>${C.length>1?esc(ppCarName(r))+' · ':''}${esc(ppLabel(r))}</b><span class="meta">${esc(ppState(r))} · ${clock(r.at)}</span></div><button type="button" class="ghost" data-propshow="${g.id}" data-pr="${r.id}">Show</button></div>`;
   return `<div class="card ppcard${yes?' picked':n?' notyet':''}" data-k="pp${g.id}" data-v="${all.length}|${yes?1:0}|${n?1:0}"><div><span class="cap">Numbers from DriveCentric${C.length>1?' · '+C.length+' cars':''}</span>
@@ -211,7 +226,7 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
   if(!p){if(gPS){gPS=0}if(M&&M.dataset.h){M.dataset.h='';M.dataset.seen='';M.innerHTML=''}document.body.classList.toggle('gmode',!!gGM);return}
   document.body.classList.add('gmode');if(typing(M))return;
   const x=p.pick&&p.opts[p.pick.i],seen=gPS+':'+p.id+':'+gPSdone;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
-  const staff=`<button type="button" class="ghost staff" data-propx="1">Staff: back to the sheet</button>`;let h;
+  const staff=SLOCK('propx');let h;
   if(p.chk===0)gPSdone=9;if(gPSdone===9&&p.chk!==0)gPSdone=0;
   if(gPSdone===9)h=propCheck(g,p);
   else if(gPSdone===1&&x)h=`<div class="gmv ppv ppyes${anim}"><div class="ppconf" aria-hidden="true">${anim?CONF:''}</div><div class="ppyes1"><span class="ppok" aria-hidden="true">✓</span><h1>Let’s make it yours, ${esc(g.fn||'')}!</h1>
@@ -254,10 +269,10 @@ function gPCbind(g){const el=$('gpc');if(!el)return;if(!el.firstChild)el.innerHT
 const GUESTQ=[['About you',['fn','ln']],['What you’re looking for',['here','ymm','use','must','tf']],['Your current car',['hastrade','tymm']],['Budget (optional)',['pay','mor','credit']]];
 function guestMode(){const M=$('ggm'),g=gGM&&S.g[gGM];if(!g){put1('ggm','');document.body.classList.remove('gmode');return}document.body.classList.add('gmode');if(typing(M))return;
   const q=k=>k==='fn'||k==='ln'?`<div class="fld"><label for="gg_${k}">${k==='fn'?'First name':'Last name'}</label><input id="gg_${k}" data-fld="${k}" value="${esc(g[k]||'')}" autocapitalize="words"></div>`:gShown(g,GFLD[k])?field(g,GFLD[k],1):'';
-  put1('ggm',M.dataset.done?`<div class="gmv"><div class="gdone2"><h2>Thank you!</h2><p class="sub">Your salesperson will be right with you.</p></div><button type="button" class="ghost staff" data-gmx="1">Staff: back to the sheet</button></div>`
-    :`<div class="gmv"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start"><h1>Welcome to Impex</h1><p class="sub">Help us find the right fit. No pressure, and skip anything you like.</p>
+  put1('ggm',M.dataset.done?`<div class="gmv"><div class="gdone2"><h2>Thank you!</h2><p class="sub">Your salesperson will be right with you.</p></div>${SLOCK('gmx')}</div>`
+    :`<div class="gmv">${SLOCK('gmx',1)}<h1>Welcome to Impex</h1><p class="sub">Help us find the right fit. No pressure, and skip anything you like.</p><p class="gpriv">Only your salesperson sees these answers. We never ask for your Social Security number, license number or card numbers on this screen.</p>
     ${GUESTQ.map(([t,ks])=>`<div class="card grp2"><h2>${esc(t)}</h2>${ks.map(q).join('')}${t.startsWith('Budget')?'<div id="gpc"></div>':''}</div>`).join('')}
-    <button type="button" class="go" data-gmdone="1">I’m done</button><button type="button" class="ghost staff" data-gmx="1">Staff: back to the sheet</button></div>`);gPCbind(g)}
+    <button type="button" class="go" data-gmdone="1">I’m done</button></div>`);gPCbind(g)}
 
 /* ===== my numbers: private to this salesperson (managers see everyone on the GM view) ===== */
 const pct=(a,b)=>b?Math.round(a/b*100):0;
@@ -357,6 +372,8 @@ function wire(){const root=$('gv').parentElement;
     if(d.leave){gLeave=!gLeave;render();if(gLeave)setTimeout(()=>document.querySelector('.gleave')&&document.querySelector('.gleave').scrollIntoView({behavior:MOT?'smooth':'auto'}),50);return}
     if(d.leavex){gLeave=false;render();return}
     if(d.lr){gupd(g.id,x=>{gSet(x,'_lr',d.lr)});return}
+    if(d.ckk){gupd(g.id,x=>{x.ck0=x.ck0||{};if(x.ck0[d.ckk])delete x.ck0[d.ckk];else x.ck0[d.ckk]=1});return}
+    if(d.dd){gupd(g.id,x=>{x.dd=x.dd?0:1});return}
     if(d.capp){gupd(g.id,x=>{gSet(x,'capp',gF(x).capp===d.capp?'':d.capp)});return}
     if(d.capopen){gupd(g.id,x=>{if(!gF(x).capp)gSet(x,'capp','Sent')});return}
     if(d.fu){gupd(g.id,x=>{gSet(x,'fu',gF(x).fu===d.fu?'':d.fu)});return}
@@ -392,3 +409,28 @@ page({route(){gView=/numbers/.test(location.hash)?'nums':'guests';if($('gbody'))
   who:()=>FOLLOW()?'':S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
   sound:1,inv:1,busy:()=>gNew||typing($('gv')&&$('gv').parentElement),render(){run(invList);run(guests);run(spBadge)},
   every:()=>P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok)?1:2}); // waiting on the desk: check every 3 s
+
+/* ===== the tablet lock (see LOCK at the top) ===== */
+function SLOCK(kind,big){return `<button type="button" class="slock${big?' big':''}" data-slock="${kind}" aria-label="Impex Auto Sales"><img src="${LOGO}" alt="" draggable="false"></button>`}
+const lockOn=()=>!!(gGM&&S.g[gGM])||!!(gPS&&gPSdone!==9&&S.g[gPS]);
+function lockSync(){const on=lockOn(),v=on?JSON.stringify(gGM?{gm:gGM}:{ps:gPS,r:gPSr}):'';
+  try{if(v)sessionStorage.setItem('ftkLock',v);else sessionStorage.removeItem('ftkLock')}catch(e){}
+  if(on&&!(history.state&&history.state.ftkLock))history.pushState({ftkLock:1},''); // something to swallow the Back button
+  document.body.classList.toggle('glock',on)}
+addEventListener('popstate',()=>{if(lockOn())history.pushState({ftkLock:1},'')});
+addEventListener('beforeunload',e=>{}); // reload is allowed: the lock comes back from sessionStorage
+document.addEventListener('contextmenu',e=>{if(document.body.classList.contains('glock')&&e.target.closest('.slock'))e.preventDefault()});
+let slT=0;
+function slockAsk(kind){const old=$('slockd');if(old)old.remove();const el=document.createElement('div');el.id='slockd';el.className='slockd';
+  el.innerHTML=`<form role="dialog" aria-label="Staff unlock"><b>Staff only</b><input id="slockp" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]*" maxlength="6" placeholder="Unlock code" aria-label="Unlock code"><div class="two"><button type="button" class="ghost" id="slockc">Cancel</button><button class="go">Unlock</button></div><span class="meta" id="slocke"></span></form>`;
+  document.body.appendChild(el);const inp=$('slockp');setTimeout(()=>inp.focus(),30);let tries=0;const shut=()=>el.remove();
+  const tm=setTimeout(shut,20000); // left open by accident: it goes away on its own
+  $('slockc').onclick=()=>{clearTimeout(tm);shut()};
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();const code=String(S.tpin||S.pin||'');
+    if(code&&inp.value===code){clearTimeout(tm);shut();
+      if(kind==='gmx'){gGM=0;$('ggm').dataset.done='';ptoast('Their answers are on the sheet.')}else{gPS=0;gPSr=0;gPSel=-1;gPSdone=0;gNo={why:[]}}
+      render();return}
+    inp.value='';tries++;$('slocke').textContent=tries>=3?'Ask your manager for the code.':'That’s not it.';if(tries>=5){clearTimeout(tm);shut()}}}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-slock]');if(!b)return;clearTimeout(slT);b.classList.add('hold');
+  slT=setTimeout(()=>{b.classList.remove('hold');if(navigator.vibrate)try{navigator.vibrate(30)}catch(x){}slockAsk(b.dataset.slock)},2000)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(slT);document.querySelectorAll('.slock.hold').forEach(x=>x.classList.remove('hold'))},true));

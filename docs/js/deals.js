@@ -3,7 +3,8 @@
 const DL={lot:{label:'On the lot',sp:'Pull the car up!',tv:'Your car is being pulled up front now.',pill:'Driving home today',head:'KEYS IN HAND · CONGRATULATIONS',line:'Your car is out front. Drive safe, and welcome to the family.',last:'Out front'},
   express:{label:'Express Pickup',sp:'Express Pickup: stage the car.',tv:'Your car will be ready for Express Pickup.',pill:'Express Pickup',head:'ALL SET · CONGRATULATIONS',line:'Your car will be waiting for you at Express Pickup.',last:'Staged'},
   home:{label:'Home delivery',sp:'Home delivery: get it scheduled.',tv:'We will deliver it right to your door.',pill:'Home delivery',head:'ALL SIGNED · CONGRATULATIONS',line:'We’ll bring it right to your door. Watch for our call or text.',last:'Scheduled'}};
-const DLK=['lot','express','home'];
+DL.ship={label:'Ship out of state',sp:'Ship-out: book the transport.',tv:'We’ll ship it right to you.',pill:'Shipping to you',head:'ALL SIGNED · CONGRATULATIONS',line:'Your car is on its way. Watch for our call or text.',last:'Delivered'};
+const DLK=['lot','express','home','ship'];
 /* the delivery checklist itself (CK, CAR, ckLabel) is in process.js */
 let undo=null;
 
@@ -52,14 +53,24 @@ function undoIt(u){const m=S.m[u.i],d=S.deals[u.id];if(!d||!m.line.includes(u.id
 
 /* delivery checklist, stored on each deal by item id: ck = done ({id:1}), ko = owner (a sp, b split partner, p porter, - open, x not needed).
    ckGet hands back a working copy {cd, co} with every item filled in; change it, then ckPut it back on the deal. */
-const defOwner=(d,c)=>c.own==='p'?'p':c.own==='-'?'-':(d.sp2?'-':'a');
+const defOwner=(d,c)=>c.own==='p'?'p':c.own==='f'?'f':c.own==='-'?'-':(d.sp2?'-':'a');
+/* what the checklist needs to know about a deal: from the desk (cash or finance, delivery, done deal, out of state),
+   the guest sheet (how they pay, trade, co-signer) and the proposal (trade, out of state). See CK in process.js. */
+function dealFacts(d){const g=d&&d.gid&&(S.g[d.gid]||null),f=g&&typeof gF==='function'?gF(g):{},pr=g&&typeof ppLatest==='function'?ppLatest(g):null,pd=pr&&pr.deal||{};
+  const own=f.pay==='Outside lender'||!!d.own,fin=d.t==='finance'&&!own,ppTrade=!!pd.trade||!!(pr&&pr.rows&&pr.rows.some(r=>/^trade/i.test(r[0])));
+  return {fin,own,cash:d.t==='cash'&&!own,noTrade:f.hastrade==='No'&&!ppTrade,owes:f.owe==='Still owe'||!!(pr&&pr.rows&&pr.rows.some(r=>/payoff/i.test(r[0])&&r[1]>0)),
+    cosig:f.who==='Co-signer',oos:!!d.oos||!!pd.oos,ship:d.dl==='ship',dd:!!d.dd,stip:d.stip||{}}}
+const ckFits=(d,c,x)=>!c.when||c.when(x||dealFacts(d));
+const ckList=d=>{const x=dealFacts(d);return CK.filter(c=>ckFits(d,c,x))};
+const ckN=d=>ckList(d).length;
 const defOwners=d=>Object.fromEntries(CK.map(c=>[c.id,defOwner(d,c)]));
-function ckGet(d){const dn=d.ck||{},ow=d.ko||{},cd={},co={};CK.forEach(c=>{if(dn[c.id])cd[c.id]=1;co[c.id]=ow[c.id]||defOwner(d,c)});return {cd,co}}
-const ckPut=(d,g)=>{d.ck=g.cd;d.ko=g.co};
+/* items that don't fit this deal come back as 'x' (not needed) and are never saved that way, so they come back if the deal changes */
+function ckGet(d){const dn=d.ck||{},ow=d.ko||{},cd={},co={},na={},x=dealFacts(d);CK.forEach(c=>{if(dn[c.id])cd[c.id]=1;if(!ckFits(d,c,x)){co[c.id]='x';na[c.id]=1}else co[c.id]=ow[c.id]||defOwner(d,c)});return {cd,co,na,x}}
+const ckPut=(d,g)=>{d.ck=g.cd;const ko={};Object.keys(g.co).forEach(k=>{if(!(g.na&&g.na[k]))ko[k]=g.co[k]});d.ko=ko};
 const isOn=(g,id)=>g.cd[id]===1||g.co[id]==='x';
-const ckCount=(g,ids)=>(ids||CK.map(c=>c.id)).filter(id=>isOn(g,id)).length;
+const ckCount=(g,ids)=>(ids||CK.map(c=>c.id).filter(id=>!(g.na&&g.na[id]))).filter(id=>isOn(g,id)).length;
 const carReady=d=>{const g=ckGet(d);return CAR.every(id=>isOn(g,id))};
-const ownerName=(d,c)=>c==='a'?first(d.sp):c==='b'?first(d.sp2):c==='p'?'Porter':c==='x'?'Not needed':'Open';
+const ownerName=(d,c)=>c==='a'?first(d.sp):c==='b'?first(d.sp2):c==='p'?'Porter':c==='f'?'Finance':c==='x'?'Not needed':'Open';
 const dealRef=id=>S.deals[id]||S.post[id];
 
 function clearDay(){S.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in'});S.deals={};S.team.A.t=0;S.team.B.t=0;S.log=[];S.alerts=[];S.call=S.celeb=null;S.durs=[];S.td=[];S.post={};S.pull=[];S.g={};S.gx=[]}

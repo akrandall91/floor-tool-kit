@@ -818,3 +818,25 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 .ppbd{border:1px solid var(--line2);border-radius:16px;padding:4px 16px;background:var(--card)}.ppbd>summary{cursor:pointer;font-weight:800;padding:12px 0;color:var(--soft)}.ppbd[open]>summary{color:var(--ink)}
 .ppsec{padding:6px 0 4px;border-top:1px solid var(--line)}.ppsec h3{margin:6px 0 2px;font-size:15px;color:var(--yel)}.ppsec .pprow:last-child{border-bottom:0}
 .pprow.net span{color:var(--ink);font-weight:700}.ppv.anim .pptot,.ppv.anim .ppbd{animation:ppin .5s var(--ease) both;animation-delay:calc(var(--i,0)*90ms)}
+/* finance's own checklist items and the lender's stips (office) */
+.ckg .ckf{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--yel);background:none;border:1px dashed var(--yel);border-radius:10px;padding:6px 8px;text-align:left;font:inherit;font-weight:700;cursor:pointer;min-height:40px}
+.ckg .ckf.on{color:var(--ink);border-style:solid;border-color:var(--ok)}.ckg .ckf.on i{background:var(--ok)}
+.stipr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stipr .meta{flex-basis:100%}
+.stipr button{border:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;min-height:36px;cursor:pointer}
+.stipr button[aria-pressed=true]{background:var(--yel);color:#0b1433;border-color:var(--yel);font-weight:800}
+.stipt{display:inline-block;margin-left:6px;font-style:normal;font-size:11px;font-weight:800;color:#0b1433;background:var(--yel);border-radius:6px;padding:1px 6px;vertical-align:middle}
+/* guest sheet: what to collect */
+.coll{display:flex;flex-direction:column;gap:8px}.coll .hd{display:flex;justify-content:space-between;align-items:center}.coll h3{margin:0}
+.coll .cit{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.coll .cit i{width:22px;height:22px;border-radius:6px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;color:#0b1433;flex:none}
+.coll .cit.on{border-color:var(--ok)}.coll .cit.on i{background:var(--ok);border-color:var(--ok)}
+.coll .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+.ddrow{display:flex;justify-content:flex-end}.ddrow .ghost{font-size:13px}
+/* tablet lock */
+.slock{background:none;border:0;padding:4px;align-self:flex-start;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none;cursor:default;border-radius:10px;opacity:.9}
+.slock img{height:26px;width:auto;display:block;pointer-events:none}.slock.big img{height:34px}
+.slock.hold{animation:slockh 2s linear forwards}@keyframes slockh{to{box-shadow:0 0 0 3px var(--line2)}}
+.gpriv{font-size:13px;color:var(--mut);margin:0}
+.slockd{position:fixed;inset:0;z-index:999;background:rgba(5,10,30,.78);display:flex;align-items:center;justify-content:center}
+.slockd form{background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;width:min(340px,90vw)}
+.slockd input{font-size:24px;text-align:center;letter-spacing:.3em}
