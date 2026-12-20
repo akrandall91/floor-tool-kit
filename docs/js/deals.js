@@ -58,7 +58,7 @@ const defOwner=(d,c)=>c.own==='p'?'p':c.own==='f'?'f':c.own==='-'?'-':(d.sp2?'-'
    the guest sheet (how they pay, trade, co-signer) and the proposal (trade, out of state). See CK in process.js. */
 function dealFacts(d){const g=d&&d.gid&&(S.g[d.gid]||null),f=g&&typeof gF==='function'?gF(g):{},pr=g&&typeof ppLatest==='function'?ppLatest(g):null,pd=pr&&pr.deal||{};
   const own=f.pay==='Outside lender'||!!d.own,fin=d.t==='finance'&&!own,ppTrade=!!pd.trade||!!(pr&&pr.rows&&pr.rows.some(r=>/^trade/i.test(r[0])));
-  return {fin,own,cash:d.t==='cash'&&!own,noTrade:f.hastrade==='No'&&!ppTrade,owes:f.owe==='Still owe'||!!(pr&&pr.rows&&pr.rows.some(r=>/payoff/i.test(r[0])&&r[1]>0)),
+  return {fin,own,cash:d.t==='cash'&&!own,noTrade:f.hastrade==='No'&&!ppTrade||!!pr&&!ppTrade&&f.hastrade!=='Yes',owes:f.owe==='Still owe'||!!(pr&&pr.rows&&pr.rows.some(r=>/payoff/i.test(r[0])&&r[1]>0)),
     cosig:f.who==='Co-signer',oos:!!d.oos||!!pd.oos,ship:d.dl==='ship',dd:!!d.dd,stip:d.stip||{}}}
 const ckFits=(d,c,x)=>!c.when||c.when(x||dealFacts(d));
 const ckList=d=>{const x=dealFacts(d);return CK.filter(c=>ckFits(d,c,x))};

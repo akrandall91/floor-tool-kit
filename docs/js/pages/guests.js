@@ -80,7 +80,7 @@ function exPending(me){if(!gPK||gPK.done||!me)return;gPK.done=1;exTake(gPK,me)}
 /* ===== one guest ===== */
 function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g),b=heatBand(hs.s),tr=gTrend(g),w=gWaits(g),v=g.sk&&IMAP.get(g.sk);
   const ask=g.ask,dk=g.dk;
-  const banner=ask&&!ask.ok?`<div class="gban wait"><b>${isYes(ask.s)?'The desk is getting finance ready':'Desk called · '+esc(stepL(ask.s))}</b><span class="num">${fmin(mins(t-ask.at))}</span></div>`
+  const banner=ask&&!ask.ok?`<div class="gban wait"><b>${isYes(ask.s)?(ppCashYes(g)?'The desk is getting the paperwork ready':'The desk is getting finance ready'):'Desk called · '+esc(stepL(ask.s))}</b><span class="num">${fmin(mins(t-ask.at))}</span></div>`
     :dk?`<div class="gban door"><span class="dav">${esc(ini(dk.by))}</span><b>${esc(first(dk.by))} ${esc(DKA[dk.a][1])}</b><span class="num">${fmin(mins(t-dk.at))} ago</span><button type="button" class="x" data-dkok="1" aria-label="Got it">✓</button></div>`
     :ask&&ask.ok&&t-ask.at<15*60000?`<div class="gban door"><span class="dav">${esc(ini(ask.by))}</span><b>${esc(first(ask.by||'Desk'))} is on the way</b></div>`:'';
   /* the next step on the road */
@@ -155,7 +155,8 @@ function propAlert(g){const U=ppUnseen(g);if(!U.length)return '';const r=U.find(
 const PPSCANBTN=(g,more)=>`<button type="button" class="ghost ppscanb" data-ppscan="${g.id}">📷 Scan ${more?'another':'a'} proposal <span class="meta">photo or PDF</span></button>`;
 /* What to collect: once they say yes (or came in as a done deal), the exact list for this deal,
    built from the same checklist finance and the sales phone use (CK in process.js). Ticks here carry into the deal when the desk sends it. */
-function guestDeal(g){const f=gF(g);return {gid:g.id,t:f.pay==='Cash'?'cash':'finance',dl:'lot',dd:g.dd?1:0}}
+function guestDeal(g){const f=gF(g);return {gid:g.id,t:f.pay==='Cash'||ppCashYes(g)?'cash':'finance',dl:'lot',dd:g.dd?1:0}}
+function ppCashYes(g){const r=typeof ppLatest==='function'&&ppLatest(g);return !!(r&&(r.cash||ppPicked(r)&&ppPicked(r).cash))}
 function collectCard(g){if(g.st!=='lot')return '';const yes=!!gAt(g,YES)||!!g.dd;
   if(!yes)return `<div class="ddrow"><button type="button" class="ghost" data-dd="1">Done deal? Skip to paperwork</button></div>`;
   const d=guestDeal(g),x=dealFacts(d),ck=g.ck0||{},its=CK.filter(c=>c.grp==='cust'&&c.own!=='f'&&!c.stip&&ckFits(d,c,x)),fin=CK.filter(c=>c.grp==='cust'&&c.own==='f'&&ckFits(d,c,x)),dn=its.filter(c=>ck[c.id]).length;
@@ -167,8 +168,8 @@ function collectCard(g){if(g.st!=='lot')return '';const yes=!!gAt(g,YES)||!!g.dd
 function propCard(g){const C=ppCars(g);if(!C.length)return `<div class="ppscanrow">${PPSCANBTN(g)}${SCANQ.busy===g.id?' <span class="meta">Reading…</span>':''}</div>`;const all=ppList(g),r0=C[0],n=r0.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]],yes=C.find(r=>r.pick);
   const line=r=>`<div class="pprl"><div><b>${C.length>1?esc(ppCarName(r))+' · ':''}${esc(ppLabel(r))}</b><span class="meta">${esc(ppState(r))} · ${clock(r.at)}</span></div><button type="button" class="ghost" data-propshow="${g.id}" data-pr="${r.id}">Show</button></div>`;
   return `<div class="card ppcard${yes?' picked':n?' notyet':''}" data-k="pp${g.id}" data-v="${all.length}|${yes?1:0}|${n?1:0}"><div><span class="cap">Numbers from DriveCentric${C.length>1?' · '+C.length+' cars':''}</span>
-    <b>${yes?'🎉 They said yes to '+esc(ppOptTxt(yes.opts[yes.pick.i]))+(C.length>1?' on the '+esc(ppCarName(yes)):''):n?'Not yet: '+esc(ppNoTxt(n)||'they want different numbers'):esc(ppLabel(r0))+(r0.veh?' · '+esc(r0.veh):'')}</b>
-    <span class="meta">${yes?'The desk is getting finance ready. Stay with them.':n?`The desk was called for a T.O.${n.say?' · they said “'+esc(n.say)+'”':''}. The next pencil loads here by itself.`:r0.chk===0?'Read from '+(r0.scan&&r0.scan.how==='pdf'?'the PDF':'the photo')+'. Check the numbers before anyone shows them.':r0.prevNo?`Updated after they asked for ${esc(ppNoTxt(r0.prevNo))}.`:r0.shown?'Shown at '+clock(r0.shown)+'. No pick yet.':'Ready when you are.'}</span>
+    <b>${yes?'🎉 They said yes to '+esc(ppOptTxt(ppPicked(yes)))+(C.length>1?' on the '+esc(ppCarName(yes)):''):n?'Not yet: '+esc(ppNoTxt(n)||'they want different numbers'):esc(ppLabel(r0))+(r0.veh?' · '+esc(r0.veh):'')}</b>
+    <span class="meta">${yes?(ppPicked(yes).cash?'The desk is getting the paperwork ready. Stay with them.':'The desk is getting finance ready. Stay with them.'):n?`The desk was called for a T.O.${n.say?' · they said “'+esc(n.say)+'”':''}. The next pencil loads here by itself.`:r0.chk===0?'Read from '+(r0.scan&&r0.scan.how==='pdf'?'the PDF':'the photo')+'. Check the numbers before anyone shows them.':r0.prevNo?`Updated after they asked for ${esc(ppNoTxt(r0.prevNo))}.`:r0.shown?'Shown at '+clock(r0.shown)+'. No pick yet.':'Ready when you are.'}</span>
     ${tk&&!yes?`<div class="tip2"><span class="h">Say this</span><div><q>${esc(tk[0])}</q><details><summary>Why</summary><p>${esc(tk[1])}</p></details></div></div>`:''}
     ${C.length>1||all.length>1?C.map(line).join(''):''}
     ${all.length>C.length?`<details class="pphist"><summary>All pencils (${all.length})</summary>${all.slice().reverse().filter(r=>!C.includes(r)).map(line).join('')}</details>`:''}<div class="ppscanrow">${PPSCANBTN(g,1)}${SCANQ.busy===g.id?' <span class="meta">Reading…</span>':''}</div></div></div>`}
@@ -225,12 +226,12 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
   if(p){const nw=ppCars(g).find(c=>c.key===p.key);if(nw&&nw.id!==p.id){p=nw;gPSr=nw.id;gPSdone=0;gPSel=-1;const gid=g.id,rid=nw.id;setTimeout(()=>gupd(gid,x=>{const r=ppById(x,rid);if(r&&!r.shown&&r.chk!==0)r.shown=now()}),0)}else gPSr=p.id}
   if(!p){if(gPS){gPS=0}if(M&&M.dataset.h){M.dataset.h='';M.dataset.seen='';M.innerHTML=''}document.body.classList.toggle('gmode',!!gGM);return}
   document.body.classList.add('gmode');if(typing(M))return;
-  const x=p.pick&&p.opts[p.pick.i],seen=gPS+':'+p.id+':'+gPSdone;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
+  const x=ppPicked(p),seen=gPS+':'+p.id+':'+gPSdone;if(M.dataset.seen!==seen){M.dataset.seen=seen;M.dataset.at=Date.now()}const anim=Date.now()-(+M.dataset.at||0)<4000?' anim':'';
   const staff=SLOCK('propx');let h;
   if(p.chk===0)gPSdone=9;if(gPSdone===9&&p.chk!==0)gPSdone=0;
   if(gPSdone===9)h=propCheck(g,p);
   else if(gPSdone===1&&x)h=`<div class="gmv ppv ppyes${anim}"><div class="ppconf" aria-hidden="true">${anim?CONF:''}</div><div class="ppyes1"><span class="ppok" aria-hidden="true">✓</span><h1>Let’s make it yours, ${esc(g.fn||'')}!</h1>
-      ${p.veh?`<p class="sub">${esc(p.veh)}</p>`:''}<div class="ppsel"><b class="num">${ppMoney(x.m,1)}<small>/mo</small></b><span>${x.t} months · ${ppMoney(x.d)} down</span></div>
+      ${p.veh?`<p class="sub">${esc(p.veh)}</p>`:''}<div class="ppsel">${x.cash?`<b class="num">${ppMoney(x.d,1)}</b><span>out the door</span>`:`<b class="num">${ppMoney(x.m,1)}<small>/mo</small></b><span>${x.t} months · ${ppMoney(x.d)} down</span>`}</div>
       <p class="sub">${esc(first(g.sp))} is getting your paperwork started. Sit tight, the fun part’s next.</p></div>${staff}</div>`;
   else if(gPSdone===2)h=`<div class="gmv ppv ppno${anim}"><h1>What would make it work?</h1><p class="sub">No pressure. Tell us what’s off and we’ll go back to work on it.</p>
       <div class="card"><div class="chips ppnoc">${PPNO.map(([k,l])=>`<button type="button" data-pno="${k}" aria-pressed="${gNo.why.includes(k)}">${esc(l)}</button>`).join('')}</div>
@@ -242,7 +243,7 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
     h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start">${(()=>{const C=ppReady(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
     ${ppBreak(p)}
     ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2>${ppGridHtml(p,x)}
-      <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:''}
+      <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:p.otd?`<button type="button" class="go ppgo" data-proppick="1" data-cash="1">This works for me</button>`:''}
     <button type="button" class="ghost ppnot" data-pno0="1">${p.opts.length?'None of these work yet':'This doesn’t work for me yet'}</button>
     ${p.rate?`<p class="meta" style="text-align:center">Rate shown on these numbers: ${esc(String(p.rate))}%</p>`:''}<p class="meta" style="text-align:center">Estimates to review together. Final terms depend on credit approval.</p>${staff}</div>`}
   if(M.dataset.h===h)return;M.dataset.h=h;M.innerHTML=h;if(gPSdone===9)ppShowFile()}
@@ -338,8 +339,8 @@ function wire(){const root=$('gv').parentElement;
     if(d.ppdel){if(!confirm('Remove these scanned numbers?'))return;const id=gPS,rid=gPSr;gupd(id,x=>{x.pv=ppList(x).filter(r=>r.id!==rid)});gPS=0;gPSr=0;gPSdone=0;render();return}
     if(d.prcar){gPSr=+d.prcar;gPSel=-1;gPSdone=0;const id=gPS,rid=gPSr;gupd(id,x=>{const r=ppById(x,rid);if(r&&!r.shown)r.shown=now()});$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.propopt!=null&&d.propopt!==''){gPSel=+d.propopt;$('gprop').querySelectorAll('.ppopt,.ppcell').forEach(o=>o.setAttribute('aria-pressed',o===b));const go=$('gprop').querySelector('[data-proppick]');if(go){go.disabled=false;go.textContent='This one'}return}
-    if(d.proppick){const id=gPS,i=gPSel,rid=gPSr,x0=S.g[id],r0=x0&&ppById(x0,rid);if(!r0||!r0.opts[i])return;
-      gupd(id,x=>{ppAccept(x,rid,i)});gPSdone=1;ping('accept',[80,60,80,60,200]);$('gprop').dataset.h='';render();scrollTo({top:0});return}
+    if(d.proppick){const id=gPS,i=gPSel,rid=gPSr,x0=S.g[id],r0=x0&&ppById(x0,rid);if(!r0)return;const cash=!r0.opts.length&&r0.otd;if(!cash&&!r0.opts[i])return;
+      gupd(id,x=>{ppAccept(x,rid,cash?-1:i)});gPSdone=1;ping('accept',[80,60,80,60,200]);$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.pno0){gPSdone=2;$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.pno){const k=d.pno,i=gNo.why.indexOf(k);if(i>=0)gNo.why.splice(i,1);else gNo.why.push(k);b.setAttribute('aria-pressed',i<0);return}
     if(d.pnoback){gPSdone=0;$('gprop').dataset.h='';render();scrollTo({top:0});return}
