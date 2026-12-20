@@ -34,6 +34,7 @@ const CARDS=[
    ['pay','Planning to','one',['Finance','Cash','Outside lender']],
    ['mor','Comfortable monthly payment','one',['Under $300','$300–400','$400–500','$500–600','$600+','Not sure'],f=>f.pay!=='Cash'],
    ['down','Cash down (if any)','text','$2,000',f=>f.pay!=='Cash'],
+   ['calc','','calc',null,f=>f.pay!=='Cash'],
    ['who','Anyone else part of the decision?','one',['Just me','Spouse / partner','Parent','Co-signer','Friend']]]},
  {id:'capp',t:'Credit application',s:'Secure, and right on your phone. It saves time when you’re ready.',when:(f,o)=>f.pay!=='Cash'&&!!o.capUrl,q:[]}];
 let O=null,F={},card=0,sending=false,done=false;
@@ -65,7 +66,9 @@ function meMerge(g,ans,t){const c={};ALLOW.forEach(k=>{let v=ans[k];if(v==null)r
 
 /* ---------- the page ---------- */
 const visible=()=>CARDS.filter(c=>!c.when||c.when(F,O));
+let HPC=null; // the payment explorer's sliders for this visit (paycalc.js)
 function q(row){const [k,l,type,opt,when]=row;if(when&&!when(F))return '';const v=get(k);
+  if(type==='calc'){if(typeof pcHtml!=='function')return '';if(!HPC)HPC=pcState({down:F.down,trade:F.twant});return `<div id="hpc">${pcHtml(HPC)}</div>`}
   if(type==='one'||type==='many'){const a=Array.isArray(v)?v:v?[v]:[];return `<div class="hq"><span class="hl">${escH(l)}</span><div class="hc">${opt.map(o=>`<button type="button" data-k="${k}" data-v="${escH(o)}" data-t="${type}" aria-pressed="${a.includes(o)}">${escH(o)}</button>`).join('')}</div></div>`}
   if(type==='stars'){const n=+v||0;return `<div class="hq"><span class="hl">${escH(l)} <b class="hsw">${n?STAR[n]:''}</b></span><div class="hst" role="radiogroup" aria-label="${escH(l)}">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" aria-checked="${n===i}" aria-label="${STAR[i]}" data-k="${k}" data-v="${i}" data-t="star" class="${i<=n?'on':''}">★</button>`).join('')}</div></div>`}
   return `<div class="hq"><label class="hl" for="q_${k}">${escH(l)}</label><input id="q_${k}" data-k="${k}" value="${escH(v||'')}" placeholder="${escH(opt||'')}" autocomplete="off"></div>`}
@@ -82,6 +85,7 @@ function draw(){const app=$h('hi');document.body.classList.add('ready');if(!O){r
    <div class="hnav">${card?'<button type="button" class="hghost" id="hback">Back</button>':'<span></span>'}<button type="button" class="hgo" id="hnext">${card===V.length-1?`Send to ${escH(O.g.sp||'my salesperson')}`:'Next'}</button></div>`;
   if($h('hback'))$h('hback').onclick=()=>{card--;draw();scrollTo(0,0)};
   $h('hnext').onclick=async()=>{if(sending)return;sending=true;$h('hnext').textContent='Sending…';try{await send();card++;if(card>=visible().length)done=true}catch(e){toast('Couldn’t send. Check your signal and try again.')}sending=false;draw();scrollTo(0,0)};
+  const pc=$h('hpc');if(pc)pcBind(pc,HPC,u=>{put('mor',u.mor);if(u.down)put('down',pcMoney(u.down));HPC.open=true;draw();toast('Saved. '+pcMoney(u.mo)+' a month is your comfortable payment.')});
   if($h('hcapp'))$h('hcapp').onclick=()=>{if(!F.capp){F.capp='Sent';send().catch(()=>{});setTimeout(draw,300)}}}
 function toast(t){const e=$h('htoast');e.textContent=t;e.className='show';setTimeout(()=>e.className='',3200)}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v,t=b.dataset.t;

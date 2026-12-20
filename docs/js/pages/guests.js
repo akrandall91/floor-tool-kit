@@ -244,13 +244,16 @@ function tgCard(tg){const a=['ext','int','tires'].map(k=>+tg[k]||0).filter(Boole
   return `<div class="tgc"><span class="tgl">${L}</span><div>${[['ext','Outside'],['int','Inside'],['tires','Tires']].map(([k,l])=>tg[k]?`<span>${l}: <b>${'★'.repeat(tg[k])}<span class="st0">${'★'.repeat(5-tg[k])}</span></b> ${TGL[tg[k]]}</span>`:'').join('')}
     <small>${[tg.lights&&'Lights: '+tg.lights,tg.acc&&'Accidents: '+tg.acc,tg.smoke&&'Smoke/pets: '+tg.smoke,tg.keys&&'Keys: '+tg.keys].filter(Boolean).map(esc).join(' · ')}</small>${tg.note?`<q>${esc(tg.note)}</q>`:''}</div></div>`}
 const tgLetter=a=>!a?'–':a>=4.6?'A':a>=4?'A−':a>=3.6?'B+':a>=3.2?'B':a>=2.8?'B−':a>=2.4?'C+':a>=2?'C':'D';
+/* the payment explorer's sliders, one set per guest, kept while the tablet is in their hands */
+const GPC={};const gPC=g=>GPC[g.id]||(GPC[g.id]=pcState({down:gF(g).down,trade:gF(g).twant,credit:gF(g).credit}));
+function gPCbind(g){const el=$('gpc');if(el&&!el.firstChild)el.innerHTML=pcHtml(gPC(g));if(el)pcBind(el,gPC(g),u=>{const id=g.id;gupd(id,x=>{gSet(x,'mor',u.mor);if(u.down>0)gSet(x,'down',pcMoney(u.down));if(!x.notes)x.notes=[];x.notes.push({t:now(),x:('Payment explorer: '+u.calc).slice(0,140)});if(x.notes.length>8)x.notes.shift()});ptoast('Saved. '+pcMoney(u.mo)+' a month goes to your salesperson.')})}
 const GUESTQ=[['About you',['fn','ln']],['What you’re looking for',['here','ymm','use','must','tf']],['Your current car',['hastrade','tymm']],['Budget (optional)',['pay','mor','credit']]];
 function guestMode(){const M=$('ggm'),g=gGM&&S.g[gGM];if(!g){put1('ggm','');document.body.classList.remove('gmode');return}document.body.classList.add('gmode');if(typing(M))return;
   const q=k=>k==='fn'||k==='ln'?`<div class="fld"><label for="gg_${k}">${k==='fn'?'First name':'Last name'}</label><input id="gg_${k}" data-fld="${k}" value="${esc(g[k]||'')}" autocapitalize="words"></div>`:gShown(g,GFLD[k])?field(g,GFLD[k],1):'';
   put1('ggm',M.dataset.done?`<div class="gmv"><div class="gdone2"><h2>Thank you!</h2><p class="sub">Your salesperson will be right with you.</p></div><button type="button" class="ghost staff" data-gmx="1">Staff: back to the sheet</button></div>`
     :`<div class="gmv"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start"><h1>Welcome to Impex</h1><p class="sub">Help us find the right fit. No pressure, and skip anything you like.</p>
-    ${GUESTQ.map(([t,ks])=>`<div class="card grp2"><h2>${esc(t)}</h2>${ks.map(q).join('')}</div>`).join('')}
-    <button type="button" class="go" data-gmdone="1">I’m done</button><button type="button" class="ghost staff" data-gmx="1">Staff: back to the sheet</button></div>`)}
+    ${GUESTQ.map(([t,ks])=>`<div class="card grp2"><h2>${esc(t)}</h2>${ks.map(q).join('')}${t.startsWith('Budget')&&gF(g).pay!=='Cash'?'<div id="gpc"></div>':''}</div>`).join('')}
+    <button type="button" class="go" data-gmdone="1">I’m done</button><button type="button" class="ghost staff" data-gmx="1">Staff: back to the sheet</button></div>`);gPCbind(g)}
 
 /* ===== my numbers: private to this salesperson (managers see everyone on the GM view) ===== */
 const pct=(a,b)=>b?Math.round(a/b*100):0;
