@@ -1,4 +1,4 @@
-/* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
+/* Showroom OS · an AKRD product (AK Randall Digital, akrandall.com).
    The payment explorer: the guest slides the price, money down, trade and rate and watches the monthly payment move.
    It's there to explain how payments work (term, rate, down, trade) before the desk builds real numbers, so every
    figure is labeled an estimate. Used on the tablet (guest mode) and on the guest's own phone (hi.html).

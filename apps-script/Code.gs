@@ -1,5 +1,5 @@
 /**
- * Impex floor tool kit: the website version's back end.
+ * Showroom OS (built for Impex Auto Sales): the website version's back end.
  * An AKRD product: designed and built by AK Randall Digital (akrandall.com).
  *
  * The screens on GitHub Pages read and write the board through this script.
@@ -338,9 +338,9 @@ function gate_(p) {
   return out_({ status: 200, open: true, tok: token_(scr, typed), who: hit[1] });
 }
 
-/* The Sheet's own buttons: a "Floor tool kit" menu, and the tick boxes (which also work in the phone app). */
+/* The Sheet's own buttons: a "Showroom OS" menu, and the tick boxes (which also work in the phone app). */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Floor tool kit')
+  SpreadsheetApp.getUi().createMenu('Showroom OS')
     .addItem('Open passwords', 'openPasswords')
     .addItem('New passwords for everyone…', 'newPasswordsForEveryone')
     .addItem('Passwords for people who have none', 'fillBlankPasswords')

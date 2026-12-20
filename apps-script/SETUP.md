@@ -4,7 +4,7 @@ The screens run from GitHub Pages (`docs/`). The data lives in a Google Sheet th
 
 ## 1. The Google Sheet and script
 
-1. Create a new Google Sheet named **Impex Floor Tool Kit**.
+1. Create a new Google Sheet named **Impex Showroom OS**.
 2. In the Sheet, click **Extensions > Apps Script**.
 3. Delete what's in `Code.gs` and paste in this folder's `Code.gs`. Use the copy with your roster filled in if you have it. That copy stays in your Google account, not on GitHub.
 4. Save. Pick **makeKey** in the function menu and click **Run**. Approve the permissions; it's your own script.
@@ -35,8 +35,8 @@ Everything is on the **Passwords** tab of the Google Sheet. It lists every scree
 |---|---|
 | Set or change one password | Type it in column B |
 | Get a new one made for you | Tick the box in column C (works in the Sheets phone app too) |
-| Change everyone's at once | **Floor tool kit > New passwords for everyone** in the menu bar, or paste a list into column B |
-| Give one to people who have none | **Floor tool kit > Passwords for people who have none** |
+| Change everyone's at once | **Showroom OS > New passwords for everyone** in the menu bar, or paste a list into column B |
+| Give one to people who have none | **Showroom OS > Passwords for people who have none** |
 | Remove a password | Clear the cell in column B |
 
 - A person's password opens their own screens: finance managers get their phone and office screen, salespeople get Guests and Deliveries, and desk managers get the desk.

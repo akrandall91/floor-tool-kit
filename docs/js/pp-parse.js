@@ -1,4 +1,4 @@
-/* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
+/* Showroom OS · an AKRD product (AK Randall Digital, akrandall.com).
    Reads proposal text into lines and payment options. The same reader the DC Dialer uses (dialer v34+), plus
    ppFixOcr for text that came off a photo or PDF scan (missing $ signs, S for $, run-together grids).
    ppParse(text) -> {rows:[[label, amount, kind]], opts:[{d,t,m}], otd, rate}

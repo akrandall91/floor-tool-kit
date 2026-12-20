@@ -29,7 +29,7 @@ const setF=(g,o)=>{if(!g.f)g.f={};Object.assign(g.f,o);g.up=now();gHeat(g)};
 const STEPS=[
  {ch:'Hello',t:'One customer, start to finish',scr:'tv',
   d:'We’ll follow one customer, Maria Lopez, from the moment she walks in until she drives off. Every screen she touches and every person who helps her, in order.',
-  y:'The floor tool kit connects the salesperson, the desk, finance, the delivery crew and the customer through one record. Nobody types anything twice, and everyone sees the same thing at the same time.',
+  y:'Showroom OS connects the salesperson, the desk, finance, the delivery crew and the customer through one record. Nobody types anything twice, and everyone sees the same thing at the same time.',
   async play(c){c.say('This is the lobby TV, between customers. It only ever shows friendly things: who’s up, celebrations and the review QR. No prices and no wait times, ever.');await wait(2500)}},
  {ch:'Hello',t:'Maria walks in',scr:'tablet',
   d:()=>`Maria is an internet lead: she messaged about a RAV4 and came in. ${T.X.SP} taps New guest, types her name and taps Internet lead. Every guest is a Fresh up, Internet lead, Phone up or Be-back, so the store can see how each car was sold. Phone and email stay in DriveCentric.`,
@@ -186,7 +186,7 @@ const STEPS=[
   async play(c){await c.show('admin');await c.spot('#gong','Who rings the gong',2600);await c.spot('#fx','Light animations for slow TVs',2200);c.fx(`document.querySelectorAll('details.card').forEach(d=>{if(/Salespeople/.test(d.textContent))d.open=true})`);await wait(400);await c.spot('[data-spt="0"]','Teams: change any time',2600)}},
  {ch:'Running it',t:'That’s the whole floor',scr:'board',
   d:'One customer, every screen, every person, one record. Start Showtime to put the whole floor on screen at once with a busy pretend store.',
-  y:'Impex Floor Tool Kit is an AKRD product, designed and built by AK Randall Digital.',
+  y:'Showroom OS is an AKRD product, designed and built by AK Randall Digital.',
   async play(c){await c.show('board');c.say('Thanks for taking the tour.');await wait(2000)}}];
 
 /* move every time on the board into the past, so the story can jump ahead ("14 minutes later") on any screen */
@@ -295,7 +295,7 @@ function intro(){const on=demoOn(),mine=on&&S.demo.tour;
   if($('tstart'))$('tstart').onclick=()=>{tourStart();build();go(0)}}
 
 function build(){$('tour').innerHTML=`<div class="tw">
-  <aside class="tn"><div class="th"><img src="${LOGO}" alt="Impex Auto Sales"><span><b>Guided tour</b><small>Impex Floor Tool Kit · <span class="akrd-m">AKRD</span></small></span></div>
+  <aside class="tn"><div class="th"><img src="${LOGO}" alt="Impex Auto Sales"><span><b>Guided tour</b><small>Showroom OS · <span class="akrd-m">AKRD</span></small></span></div>
     <div class="tprog"><i id="tbar"></i></div><div class="tcount" id="tcount"></div>
     <nav class="tch" id="tch" aria-label="Chapters"></nav>
     <article class="tcard" id="tcard" aria-live="polite"></article>

@@ -1,4 +1,4 @@
-/* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
+/* Showroom OS · an AKRD product (AK Randall Digital, akrandall.com).
    DriveCentric → guest sheet. The DC Dialer (a bookmark that runs inside DriveCentric) reads the open customer card
    and hands over a small packet: first and last name, how they came in, the car, the trade and one line on why
    they're coming. Never a phone number or email. DriveCentric stays the record; this only saves retyping.

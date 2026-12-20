@@ -1,4 +1,4 @@
-/* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
+/* Showroom OS · an AKRD product (AK Randall Digital, akrandall.com).
    The proposal scanner. The desk puts the pencil on the customer's DriveCentric profile as a photo or a PDF.
    This reads it: PDF text straight out of the file, and photos (or PDFs that are only a picture) through OCR.
    Everything runs here, on this device. Nothing is sent anywhere else. The tools load the first time it's used

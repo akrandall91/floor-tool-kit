@@ -1,4 +1,4 @@
-/* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
+/* Showroom OS · an AKRD product (AK Randall Digital, akrandall.com).
    The proposal reveal. The desk builds the numbers in DriveCentric; the DC Dialer reads that proposal and sends it here
    (mode "proposal" in the same FTK1 packet as expected.js), on its own as soon as it's in the customer's DriveCentric profile.
    Every change is kept as a pencil: First pencil, Pencil 2… per car, and a different car starts its own run. The salesperson hands the tablet over, the numbers fade in, and the guest taps the

@@ -1,4 +1,4 @@
-/* Impex Floor Tool Kit · an AKRD product (AK Randall Digital, akrandall.com).
+/* Showroom OS · an AKRD product (AK Randall Digital, akrandall.com).
    Shared by every screen: the board's data, saving and live updates, sound, small helpers and page start-up.
    Each page loads this, then the shared parts it needs, then its own script, which ends by calling page({...}). */
 'use strict';
@@ -298,14 +298,14 @@ function route(){const h=location.hash.slice(1).split('/');hashArg=h.find(x=>x&&
   render();fit()}
 function frame(){const b=document.body;
   if(b.classList.contains('chrome'))b.insertAdjacentHTML('afterbegin',`<header class="top"><a class="logo" href="index.html" aria-label="All screens"><img src="${LOGO}" alt="Impex Auto Sales"></a>
-    <div class="t"><b>Floor Tool Kit <span class="akby">by <span class="akrd-m">AKRD</span></span></b><span class="conn" id="conn" role="status"><i></i>Starting…</span></div>
+    <div class="t"><b>Showroom OS <span class="akby">by <span class="akrd-m">AKRD</span></span></b><span class="conn" id="conn" role="status"><i></i>Starting…</span></div>
     <nav id="nav">${curView==='home'?'':PAGES.map(([p,l])=>`<a href="${p}.html" class="${p===curView?'on':''}"${p==='demo'?' style="color:var(--yel)"':''}>${l}</a>`).join('')}</nav></header>`);
   else if(!document.querySelector('.sptab'))b.insertAdjacentHTML('beforeend','<a id="menu" href="index.html">◂ All screens</a>');
   b.insertAdjacentHTML('beforeend','<p class="note" id="wait" role="status">Connecting to the board…</p><div id="demotag" hidden></div><div id="pop"></div>');
   /* every screen says whose product this is: a quiet mark on the fixed screens, a footer line on the rest */
   const st=document.querySelector('.stage');
-  if(st)st.insertAdjacentHTML('beforeend',`<a class="akrd-st" href="${AKRD_URL}" target="_blank" rel="noopener" tabindex="-1">Floor Tool Kit · an <b>AKRD</b> product</a>`);
-  else{document.querySelector('section.v').insertAdjacentHTML('beforebegin','<div id="msgbar" aria-live="polite"></div>');document.querySelector('section.v').insertAdjacentHTML('afterend',`<footer class="akrd-ft"><span class="akrd-m">AKRD</span><span>Impex Floor Tool Kit is an AKRD product · designed and built by <a href="${AKRD_URL}" target="_blank" rel="noopener">AK Randall Digital</a></span></footer>`)}}
+  if(st)st.insertAdjacentHTML('beforeend',`<a class="akrd-st" href="${AKRD_URL}" target="_blank" rel="noopener" tabindex="-1">Showroom OS · an <b>AKRD</b> product</a>`);
+  else{document.querySelector('section.v').insertAdjacentHTML('beforebegin','<div id="msgbar" aria-live="polite"></div>');document.querySelector('section.v').insertAdjacentHTML('afterend',`<footer class="akrd-ft"><span class="akrd-m">AKRD</span><span>Showroom OS is an AKRD product · designed and built by <a href="${AKRD_URL}" target="_blank" rel="noopener">AK Randall Digital</a></span></footer>`)}}
 async function page(p){
   PAGE=p;frame();setConn(true);
   if(WEB){resume();pull();await firstLoad;startPolling()} // pull keeps retrying, so a connected screen never falls back to practice mode

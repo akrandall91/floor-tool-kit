@@ -1,4 +1,4 @@
-/* Impex floor tool kit: shared by every screen page. Navy asphalt, yellow lane dashes.
+/* Showroom OS: shared by every screen page. Navy asphalt, yellow lane dashes.
    Staff screens: desk tablet, manager phone, manager office, salesperson phone, sales board.
    Customer screen: lobby TV (no wait times, no prices, no deal type, ever). */
 :root{color-scheme:dark;--bg:#0b1433;--bg2:#0f1a3d;--card:#101c42;--card2:#13214a;--line:#22336a;--line2:#2f4687;--ink:#eef1f8;--soft:#cfd6ee;--mut:#a3adc9;--dim:#7d89ad;--faint:#5d6a92;

@@ -1,4 +1,6 @@
-# Impex floor tool kit
+# Showroom OS
+
+The sales-floor system built for Impex Auto Sales (this repo is still named `floor-tool-kit`, so links and installs keep working).
 
 **An AKRD product.** Designed and built by AK Randall Digital ([akrandall.com](https://akrandall.com)).
 
@@ -23,7 +25,7 @@ The detailed guide is **[apps-script/SETUP.md](apps-script/SETUP.md)**. In short
 6. **Admin:** unlock with the PIN (it starts as 1234, so change it), then enter the names, office numbers and the store's Google review link.
 7. **Screens:** open each link under **Admin > Screen links** once on its own device, or write it to the NFC sticker. The device remembers the connection.
 
-**Passwords:** every person and screen has a row in the Google Sheet's **Passwords** tab. Type one, tick the box to have one made, or use **Floor tool kit > New passwords for everyone**. Blank means no password. Details are in SETUP.md, step 5.
+**Passwords:** every person and screen has a row in the Google Sheet's **Passwords** tab. Type one, tick the box to have one made, or use **Showroom OS > New passwords for everyone**. Blank means no password. Details are in SETUP.md, step 5.
 
 Setup links contain the key, so keep them inside the store.
 
@@ -46,7 +48,7 @@ Older links such as `#manager/2` still work: they forward to the new page.
 
 Tap a screen once to turn on its sound.
 
-## What's new in the floor tool kit
+## What's new in Showroom OS
 
 - **Guest sheet** (`guests.html`): several guests at once, a *Next move* coach with what to say and why it works, an 11-point visit score, the visit as a road with live waits (test drive, appraisal, numbers), quick fill (type or dictate one sentence), *Hand to guest*, *Copy for DriveCentric*, and a **visit replay** when the guest leaves. Names only: phone numbers and emails are dropped.
 - **My numbers** (`guests.html#numbers`): each salesperson's habits against the store, what works for their guests, and which objections beat them. Only that salesperson (behind their password) and managers (GM view > Coaching) see it.

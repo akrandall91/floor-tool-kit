@@ -4,7 +4,7 @@ const DSCREENS=[['GM view','gm','',1400,900,'The whole floor, live'],['Desk tabl
 function demoPanel(){
   if(!unlocked)return lockBox('demo','Demo',demoPanel);
   const on=demoOn(),mine=on&&S.demo.by===myId,stale=on&&!mine&&now()-(S.demo.hb||0)>30000;
-  const h=`<h2 style="font-size:26px;font-weight:900">Demo</h2><p class="note">Two ways to show the floor tool kit. Both run on a pretend copy of the board; your real board is set aside first and put back exactly when you stop.</p>
+  const h=`<h2 style="font-size:26px;font-weight:900">Demo</h2><p class="note">Two ways to show Showroom OS. Both run on a pretend copy of the board; your real board is set aside first and put back exactly when you stop.</p>
   <div class="dhub"><a class="dchoice" href="tour.html"><span class="ic">🧭</span><b>Guided tour</b><span>Follow one customer from hello to drive-off. It opens each real screen in order, taps it the way your team would, and explains what it does and why. Best for training and first-time viewers.</span><em>Start the tour ▸</em></a>
     <a class="dchoice" href="showtime.html?start=1"><span class="ic">🎬</span><b>Showtime</b><span>The whole floor on one screen: sales board, customer TV, tablet, desk, GM view and finance phone, all live, with a busy pretend store running, a pinned spiff and messages from management included.</span><em>Open the wall ▸</em></a></div>
   <h3 style="font-size:18px;margin:4px 0 10px">Or run Showtime across separate windows and devices</h3>
