@@ -18,7 +18,7 @@ function demoStart(spd){
   const t=now();D.demo={on:1,by:myId,spd,hb:t,na:t+2500/spd,at:t};D.real=real;
   S=migrate(D);const r=rankMap();S.sp.forEach(x=>x.pr=r[x.n]);addLog('Demo started');
 }
-function demoStop(){if(!demoOn())return;const r=S.real||(()=>{try{return JSON.parse(localStorage.getItem('impex-real-backup'))}catch(e){return null}})();if(!r)return;S=migrate(r);delete S.demo;delete S.real}
+function demoStop(){if(!S||!S.demo)return; /* also ends a paused demo: while S.demo exists the sheet skips every report */const r=S.real||(()=>{try{return JSON.parse(localStorage.getItem('impex-real-backup'))}catch(e){return null}})();if(!r)return;S=migrate(r);delete S.demo;delete S.real}
 /* pretend guests walk the lot, call the desk, and go to finance or leave */
 function demoGuest(t){const id=S.gseq++,src=rnd(['fresh','fresh','fresh','internet','internet','phone','back']),c=INV.length?rnd(INV):null;
   S.g[id]={id,fn:rnd(DFN),ln:rnd(DLN),sp:rnd(S.sp).n,src,why:rnd(Object.keys(GWHY)),sk:c?c.sk:'',temp:rnd(['cold','warm','warm','hot']),notes:[],ts:{[VSTEPS[0].id]:t},tx:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0,f:demoAnswers(src)};gHeat(S.g[id]);S.g[id].vs=gVs(S.g[id])}
