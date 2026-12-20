@@ -14,8 +14,9 @@ function ppClean(o){if(!o||typeof o!=='object')return null;
   const opts=(Array.isArray(o.opts)?o.opts:[]).slice(0,12).map(x=>({d:ppNum(x&&x.d)||0,t:Math.round(ppNum(x&&x.t)||0),m:ppNum(x&&x.m)})).filter(x=>x.m>0&&x.t>0);
   const scan=o.scan&&typeof o.scan==='object'?{name:exClean(o.scan.name).slice(0,80),how:o.scan.how==='pdf'?'pdf':'ocr',raw:''} /* the scanned text stays on the device that read it */:null;
   if(!rows.length&&!opts.length&&!scan)return null;
-  return Object.assign({veh:exClean(o.veh).slice(0,60),sk:/^[A-Z0-9-]{3,12}$/i.test(o.sk||'')?String(o.sk).toUpperCase():'',rows,opts,otd:ppNum(o.otd),rate:ppNum(o.rate)},scan?{scan,chk:0}:{})}
-const ppSame=(a,b)=>JSON.stringify([a.rows,a.opts,a.otd,a.rate])===JSON.stringify([b.rows,b.opts,b.otd,b.rate]);
+  const d=o.deal&&typeof o.deal==='object'?{trade:!!o.deal.trade,tveh:exClean(o.deal.tveh).slice(0,60),tval:ppNum(o.deal.tval),oos:!!o.deal.oos}:null;
+  return Object.assign({deal:d,veh:exClean(o.veh).slice(0,60),sk:/^[A-Z0-9-]{3,12}$/i.test(o.sk||'')?String(o.sk).toUpperCase():'',rows,opts,otd:ppNum(o.otd),rate:ppNum(o.rate)},scan?{scan,chk:0}:{})}
+const ppSame=(a,b)=>JSON.stringify([a.rows,a.opts,a.otd,a.rate,a.deal&&a.deal.oos])===JSON.stringify([b.rows,b.opts,b.otd,b.rate,b.deal&&b.deal.oos]);
 const ppOptTxt=x=>`${ppMoney(x.m,1)}/mo · ${x.t} months · ${ppMoney(x.d)} down`;
 const ppKey=(fn,ln)=>((fn||'')+' '+(ln||'')).trim().toLowerCase();
 /* find the guest a proposal is for: same first and last name on the lot (newest first), or the same first name if only one */
@@ -64,7 +65,7 @@ function ppDesk(g){const C=ppCars(g);if(!C.length)return '';
   return `<dt>Numbers</dt><dd>${C.map(r=>{const x=r.pick&&r.opts[r.pick.i];return `<div>${C.length>1?esc(ppCarName(r))+' · ':''}${ppLabel(r)} · ${x?`<b style="color:var(--ok)">${esc(ppState(r))}</b>`:r.no?`<b style="color:var(--bad)">${esc(ppState(r))}</b>${r.no.say?`<br><q>${esc(r.no.say)}</q>`:''}`:esc(ppState(r))}${r.prevNo&&!r.no&&!x?` <span class="meta">(last pencil: ${esc(ppNoTxt(r.prevNo))})</span>`:''}</div>`}).join('')}</dd>`}
 /* the text for DriveCentric: the newest pencil for each car in full, and a line for each earlier pencil */
 function ppCopy(g){const C=ppCars(g);if(!C.length)return [];const L=[];
-  C.forEach(r=>{const x=r.pick&&r.opts[r.pick.i];L.push('','PROPOSAL · '+ppLabel(r).toUpperCase()+(r.veh?' · '+r.veh:'')+(r.sk?' · stock '+r.sk:''),...r.rows.map(z=>`${z[0]}: ${z[2]==='neg'?'-':''}${ppMoney(z[1],z[1]%1!==0)}`),...(r.otd!=null?['Out the door: '+ppMoney(r.otd,r.otd%1!==0)]:[]),...r.opts.map(o=>'Option: '+ppOptTxt(o)),x?'GUEST SAID YES: '+ppOptTxt(x)+' at '+clock(r.pick.at):r.no?'NOT YET: '+(ppNoTxt(r.no)||'wants different numbers')+(r.no.say?' · "'+r.no.say+'"':''):'Guest has not picked an option yet')});
+  C.forEach(r=>{const x=r.pick&&r.opts[r.pick.i];L.push('','PROPOSAL · '+ppLabel(r).toUpperCase()+(r.veh?' · '+r.veh:'')+(r.sk?' · stock '+r.sk:''),...(r.deal&&r.deal.trade?['Trade: '+(r.deal.tveh||'yes')+(r.deal.tval!=null?' (value '+ppMoney(r.deal.tval)+')':'')]:[]),...(r.deal&&r.deal.oos?['Out of state: tax and tag paid in their home state']:[]),...r.rows.map(z=>`${z[0]}: ${z[2]==='neg'?'-':''}${ppMoney(z[1],z[1]%1!==0)}`),...(r.otd!=null?['Out the door: '+ppMoney(r.otd,r.otd%1!==0)]:[]),...r.opts.map(o=>'Option: '+ppOptTxt(o)),x?'GUEST SAID YES: '+ppOptTxt(x)+' at '+clock(r.pick.at):r.no?'NOT YET: '+(ppNoTxt(r.no)||'wants different numbers')+(r.no.say?' · "'+r.no.say+'"':''):'Guest has not picked an option yet')});
   const old=ppList(g).filter(r=>!C.includes(r));if(old.length)L.push('','EARLIER PENCILS',...old.map(r=>`${ppLabel(r)}${r.veh?' · '+r.veh:''} at ${clock(r.at)}: ${ppState(r).replace('🎉 ','')}`));
   return L}
 

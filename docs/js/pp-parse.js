@@ -15,9 +15,9 @@ function ppParse(text){const L=ppJoinCols(String(text||'').split('\n').map(s=>s.
  /* a lone Due at Signing amount ("Due at" / "$4,000" / "Signing") is the grid header, not a price line */
  for(let k=0;k<L.length&&!downs;k++){const s=L[k];if(seen.has(s)||!/^(?:\$\s?[\d,]+(?:\.\d{2})?\s*)+$/.test(s))continue;const near=[-2,-1,1,2].map(j=>L[k+j]||'').join(' ');
    if(/due at|signing|\bdown\b/i.test(near)&&L.slice(k+1,k+8).some(x=>/^\d{2,3}\s*(mo|mos|months?)\b/i.test(x))){downs=money(s).map(Math.abs);seen.add(s)}}
-for(let k=0;k<L.length;k++){const s=L[k];if(seen.has(s))continue;
+for(let k=0;k<L.length;k++){const s=L[k];if(seen.has(s)||/^(car|trade vehicle|out of state|in state)\s*:/i.test(s))continue;
  /* a payment grid: a row of down payments, then one row per term */ const mv=money(s);const near=[-2,-1,1,2].map(j=>L[k+j]||'').join(' ');if(!downs&&mv.length>=1&&!/\/\s*mo|per month|monthly/i.test(s)&&(mv.length>=2&&/down|due at|signing|cash in/i.test(s+' '+(L[k-1]||''))||/^(?:(?:due at|signing|cash down|down|down payment)\s*)*(?:\$\s?[\d,]+(?:\.\d{2})?\s*)+(?:signing)?$/i.test(s)&&/due at|signing|\bdown\b/i.test(s+' '+near)&&!/\b(mo|mos|months?)\b/i.test(s))){downs=mv.map(Math.abs);seen.add(s);continue;}  const tm=s.match(/^(\d{2,3})\s*(?:mo|mos|months?)?\b(.*)$/i);if(downs&&tm&&+tm[1]>=12&&+tm[1]<=96){const cells=money(tm[2]);if(cells.length>=downs.length){cells.length=downs.length;cells.forEach((c,j)=>opts.push({d:downs[j],t:+tm[1],m:Math.abs(c)}));seen.add(s);/* a price line that sat on the same line in the PDF ("60 mo $995.82 Selling Price $38,940.00"): read it on its own */let rest=tm[2],n=0;rest=rest.replace(MONEY,x=>n++<downs.length?'':x).trim();if(/[A-Za-z]{3}/.test(rest)&&/\$/.test(rest))L.splice(k+1,0,rest);continue;}}  /* one option on a line: "72 months $412.33/mo" or "$412.33 per month for 72 months" */ const one=s.match(/(\d{2,3})\s*(?:mo|mos|months?)\b[^$]{0,20}\$\s?([\d,]+(?:\.\d{1,2})?)|\$\s?([\d,]+(?:\.\d{1,2})?)\s*(?:\/\s*mo|per month|a month|monthly)[^0-9]{0,24}(\d{2,3})\s*(?:mo|mos|months?)\b/i);if(one){const t=+(one[1]||one[4]),p=ppN(one[2]||one[3]);if(t>=12&&t<=96&&p>40&&p<5000){opts.push({d:null,t,m:p});seen.add(s);continue;}}  /* label + amount, on one line or the amount on the next line */ let lab=s.replace(MONEY,'').replace(/[:=]+\s*$/,'').replace(/\s+[-–]\s*$/,'').trim();let val=mv.length?mv[mv.length-1]:null;if(val==null&&k+1<L.length&&/^\(?-?\$\s?-?[\d,]+(\.\d{1,2})?\)?$/.test(L[k+1])){val=money(L[k+1])[0];seen.add(L[k+1]);k++;}  if(RATEL.test(lab)){const r=s.match(/(\d{1,2}(?:\.\d{1,3})?)\s*%/)||(L[k+1]||'').match(/^(\d{1,2}(?:\.\d{1,3})?)\s*%$/);if(r){rate=+r[1];continue;}} if(val==null||!lab||lab.length>40||/\/\s*mo|per month|payment|term|odometer|mile|\bvin\b|stock|^year\b/i.test(lab))continue;
- if(OTDL.test(lab)){otd=Math.abs(val);continue;} const hit=PPL.find(p=>p[0].test(lab));if(!hit)continue;const name=hit[1]||lab.replace(/^\W+/,'').replace(/\b\w/,c=>c.toUpperCase()).slice(0,40);if(name==='Down')dn=Math.abs(val);const kind=(hit[2]||'').trim()||(val<0?'neg':'');if(!rows.some(r=>r[0]===name))rows.push([name,Math.abs(val),kind]);} opts.forEach(o=>{if(o.d==null)o.d=dn||0;});const uniq=[];opts.forEach(o=>{if(!uniq.some(u=>u.d===o.d&&u.t===o.t&&u.m===o.m))uniq.push(o);});return {rows,opts:uniq.slice(0,12),otd,rate};} function ppText(p){return [...(p.veh||p.sk?['Car: '+[p.veh,p.sk&&'Stock '+p.sk].filter(Boolean).join(' · ')]:[]),...p.rows.map(r=>`${r[0]}: ${r[2]==='neg'?'-':''}${ppM(r[1],r[1]%1!==0)}`),...(p.otd!=null?['Out the door: '+ppM(p.otd,p.otd%1!==0)]:[]),...(p.rate!=null?['APR: '+p.rate+'%']:[]),...p.opts.map(o=>`${ppM(o.d)} down · ${o.t} mo · ${ppM(o.m,1)}/mo`)].join('\n');}
+ if(OTDL.test(lab)){otd=Math.abs(val);continue;} const hit=PPL.find(p=>p[0].test(lab));if(!hit)continue;const name=hit[1]||lab.replace(/^\W+/,'').replace(/\b\w/,c=>c.toUpperCase()).slice(0,40);if(name==='Down')dn=Math.abs(val);const kind=(hit[2]||'').trim()||(val<0?'neg':'');if(!rows.some(r=>r[0]===name))rows.push([name,Math.abs(val),kind]);} opts.forEach(o=>{if(o.d==null)o.d=dn||0;});const uniq=[];opts.forEach(o=>{if(!uniq.some(u=>u.d===o.d&&u.t===o.t&&u.m===o.m))uniq.push(o);});const deal=ppDealLines(L);return Object.assign({rows,opts:uniq.slice(0,12),otd,rate},deal?{deal}:{});} function ppText(p){const dl=p.deal||{};return [...(p.veh||p.sk?['Car: '+[p.veh,p.sk&&'Stock '+p.sk].filter(Boolean).join(' · ')]:[]),...(dl.trade?['Trade vehicle: '+(dl.tveh||'yes')+(dl.tval!=null?' · value '+ppM(dl.tval):'')]:[]),...(dl.oos?['Out of state: yes (tax and tag paid in their home state)']:[]),...p.rows.map(r=>`${r[0]}: ${r[2]==='neg'?'-':''}${ppM(r[1],r[1]%1!==0)}`),...(p.otd!=null?['Out the door: '+ppM(p.otd,p.otd%1!==0)]:[]),...(p.rate!=null?['APR: '+p.rate+'%']:[]),...p.opts.map(o=>`${ppM(o.d)} down · ${o.t} mo · ${ppM(o.m,1)}/mo`)].join('\n');}
 
 /* OCR often reads a payment grid one column at a time: the terms with the first column, then the other columns
    as their own block further down. Put those columns back on their rows (and the down payments back on the header). */
@@ -58,3 +58,45 @@ function ppFixOcr(text){const AMT=/^\(?-?\d{1,3}(?:[,.]\d{3})*(?:\.\d{2})?\)?$/;
       if(lead&&i>0&&dec)return $(t);                 // "72 447.10 428.65 410.20"
       if(hasWord&&(dec||com))return $(t);            // "Doc Fee 699.00"
       return t}).join(' ')}).join('\n')}
+
+/* ===== how Impex proposals are put together =====
+   Straight purchase: selling price (plus any add-ons) → sales sub total → registration, state taxes, doc fee, temp tag → final price.
+   With a trade: trade allowance (what we give for it) comes off, the trade payoff goes on, before the sub total.
+   Out of state (customer's address isn't in NC): no state taxes and no tag or registration; they handle tax and tag at home.
+   ppDeal reads those facts off the page; ppIssues says what doesn't fit, so whoever checks the numbers knows where to look. */
+const PPST='AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+function ppDeal(text,pr){const L=String(text||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),deal={trade:false,tveh:'',tval:null,oos:false};
+  const yr=x=>(x.match(/\b((?:19|20)\d{2}\s+[A-Z][A-Za-z-]+(?:\s+[A-Za-z0-9-]+){0,3})/)||[])[1];
+  /* the trade block: "Trade Information" then the trade's year/model and "Value: $29,000.00" */
+  const ti=L.findIndex(x=>/trade (information|info\b|vehicle|in info)/i.test(x));
+  if(ti>=0){const W=L.slice(ti+1,ti+7);const v=W.map(yr).find(Boolean);const val=W.join(' ').match(/value\s*:?\s*\$?\s?([\d,]+(?:\.\d{2})?)/i);
+    if(v&&!(pr&&pr.veh&&pr.veh.startsWith(v)))deal.tveh=v.replace(/\s+\d[A-Z0-9]{10,}.*$/,'').trim();if(val)deal.tval=ppN(val[1])}
+  if(deal.tveh||(pr&&pr.rows.some(r=>/^trade/i.test(r[0]))))deal.trade=true;
+  /* the customer's state from "Proposal Prepared For" (the dealership's own address above it is skipped) */
+  const pi=L.findIndex(x=>/prepared for|customer information|buyer information|sold to/i.test(x));let st='';
+  if(pi>=0)for(const x of L.slice(pi+1,pi+8)){const m=[...x.matchAll(/\b([A-Z]{2})[ ,]+\d{5}(?:-\d{4})?\b/g)].map(m=>m[1]).find(c=>PPST.includes(c));if(m){st=m;break}}
+  if(st)deal.oos=st!=='NC';else if(pr&&pr.rows.length>2&&!pr.rows.some(r=>ppIsTax(r[0])||ppIsTag(r[0])))deal.oos=true; /* no address: no tax and no tag lines means out of state */
+  return deal}
+function ppDealLines(L){let d=null;for(const s of L){let m=s.match(/^trade vehicle\s*:\s*(.*)$/i);if(m){d=d||{trade:false,tveh:'',tval:null,oos:false};d.trade=!/^no\b/i.test(m[1]);const v=m[1].match(/value\s*\$?\s?([\d,]+(?:\.\d{2})?)/i);d.tval=v?ppN(v[1]):null;d.tveh=m[1].replace(/\s*·?\s*value.*$/i,'').replace(/^yes$/i,'').trim().slice(0,60);continue}
+    m=s.match(/^(out of state|in state)\s*:\s*(.*)$/i);if(m){d=d||{trade:false,tveh:'',tval:null,oos:false};d.oos=/^out/i.test(m[1])&&!/^no\b/i.test(m[2])}}return d}
+const ppIsTax=n=>/\btax/i.test(n),ppIsTag=n=>/\btag\b|registration|title|license|plate|dmv/i.test(n),ppIsFee=n=>/fee|tax|tag|title|registration|license|dmv|filing|inspection|plate/i.test(n)&&!/protect|lojack|warrant|contract|maint|gap/i.test(n);
+/* split the lines the way the proposal groups them */
+function ppGroups(p){const g={car:[],trade:[],sub:null,fee:[]};let pastSub=false;
+  for(const r of p.rows){if(r[2]==='sub'){g.sub=r;pastSub=true;continue}if(/^trade/i.test(r[0]))g.trade.push(r);else if(pastSub||ppIsFee(r[0]))g.fee.push(r);else g.car.push(r)}return g}
+const ppSv=r=>r[2]==='neg'?-r[1]:r[1];
+/* do the lines add up? sub total = everything above it; final price = sub total + everything below it */
+function ppMath(p){const out=[],R=p.rows,si=R.findIndex(r=>r[2]==='sub'),near=(a,b)=>Math.abs(a-b)<0.05;
+  if(si>=0){const pre=R.slice(0,si).reduce((a,r)=>a+ppSv(r),0);if(!near(pre,R[si][1]))out.push(`The lines above ${R[si][0]} add up to ${ppM(pre,1)}, not ${ppM(R[si][1],1)}.`);
+    if(p.otd!=null){const post=R[si][1]+R.slice(si+1).reduce((a,r)=>a+ppSv(r),0);if(!near(post,p.otd))out.push(`${R[si][0]} plus the fees comes to ${ppM(post,1)}, not the final price of ${ppM(p.otd,1)}.`)}}
+  else if(p.otd!=null&&R.length){const t=R.reduce((a,r)=>a+ppSv(r),0);if(!near(t,p.otd))out.push(`The lines add up to ${ppM(t,1)}, not the final price of ${ppM(p.otd,1)}.`)}
+  return out}
+/* what doesn't fit an Impex proposal: shown on the check screen, never to the guest */
+function ppIssues(p){const I=ppMath(p),R=p.rows,has=f=>R.some(r=>f(r[0])),d=p.deal||{};
+  if(!p.opts.length)I.push('No payment options read.');
+  if(p.otd==null)I.push('No final price read.');
+  if(!has(n=>/price/i.test(n)))I.push('No selling price read.');
+  if(!has(n=>/doc/i.test(n)))I.push('No doc fee read. It’s on every deal.');
+  if(d.trade){if(!has(n=>/^trade$/i.test(n)))I.push('There’s a trade, but no trade allowance (what we’re giving for it) was read.');if(!has(n=>/payoff/i.test(n)))I.push('No trade payoff read. Fine if the trade is paid off.')}
+  if(d.oos){if(has(ppIsTax))I.push('Marked out of state, but there’s a tax line. Out-of-state deals leave tax and tag to their home state.');if(has(ppIsTag))I.push('Marked out of state, but there’s a tag or registration line.')}
+  else{if(!has(ppIsTax))I.push('No state taxes read. If they’re out of state, add the line “Out of state: yes”.');if(!has(ppIsTag))I.push('No tag or registration read.')}
+  return I}

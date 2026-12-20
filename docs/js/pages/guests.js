@@ -172,14 +172,30 @@ function scanTake(p){const g0=p.gid&&S.g[p.gid]||ppGuest(p.fn,p.ln);
 function propCheck(g,p){const st=p.scan||{};return `<div class="gmv ppchk"><span class="cap">Staff only · ${esc(ppLabel(p))}</span><h1>Check ${esc(g.fn||'the')}’s numbers</h1>
   <p class="sub">Read from ${st.how==='pdf'?'the PDF':'the photo'}${st.name?' “'+esc(st.name)+'”':''}. Fix anything that’s off. ${esc(g.fn||'They')} won’t see any of this.</p>
   <div class="ppchk2"><div class="ppimg" id="ppimg" data-key="g${g.id}:${p.id}"><span class="meta">The file is on the device that read it.</span></div>
-  <div><label for="pptx">One line each. Options as: $2,000 down · 72 mo · $412.33/mo</label><textarea id="pptx" rows="14">${esc(ppText(Object.assign({},p,{veh:p.veh,sk:p.sk})))}</textarea><div class="meta" id="ppprev">${esc(ppPrevTxt(p))}</div></div></div>
+  <div><label for="pptx">One line each. Options as: $2,000 down · 72 mo · $412.33/mo</label><textarea id="pptx" rows="14">${esc(ppText(Object.assign({},p,{veh:p.veh,sk:p.sk})))}</textarea><div class="meta" id="ppprev">${esc(ppPrevTxt(p))}</div><div id="ppiss">${ppIssHtml(p)}</div></div></div>
   <div class="two"><button type="button" class="ghost" data-ppdel="1">Not a proposal · remove it</button><button type="button" class="ghost" data-ppsave="1">Save, show later</button></div>
   <button type="button" class="go ppgo" data-ppok="1">Looks right · show ${esc(g.fn||'them')}</button>
   <details class="pphist" id="pprawd" hidden><summary>What the scanner read</summary><pre class="ppraw" id="ppraw"></pre></details>
   <button type="button" class="ghost staff" data-propx="1">Back to the sheet</button></div>`}
+const ppIssHtml=p=>{const I=ppIssues(p),d=p.deal||{};const tags=[d.trade?'Trade'+(d.tveh?': '+d.tveh:''):'Straight purchase',d.oos?'Out of state · no tax or tag':'NC deal · tax and tag'];
+  return `<div class="ppdeal">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`+(I.length?`<ul class="ppiss">${I.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="ppfine">✓ Everything adds up to the final price.</p>`)};
 const ppPrevTxt=p=>`${p.opts.length} payment option${p.opts.length===1?'':'s'}${p.otd!=null?' · '+ppMoney(p.otd,p.otd%1!==0)+' out the door':''}${p.rows.length?' · '+p.rows.length+' price lines':''}${!p.opts.length&&!p.rows.length?' · nothing read yet: type the numbers in':''}`;
 async function ppShowFile(){const el=$('ppimg');if(!el||el.dataset.done)return;el.dataset.done=1;const v=await scanGet(el.dataset.key);if(!v||!v.blob)return;const b=v.blob,u=URL.createObjectURL(b);if(v.raw&&$('ppraw')){$('ppraw').textContent=v.raw;$('pprawd').hidden=false}
   el.innerHTML=/pdf/i.test(b.type)?`<a class="ghost btnlink" href="${u}" target="_blank" rel="noopener">Open the PDF</a>`:`<a href="${u}" target="_blank" rel="noopener" title="Open full size"><img src="${u}" alt="The proposal file"></a>`}
+/* the price, the way the proposal groups it: the final price up front, the rest one tap away */
+function ppBreak(p){const G=ppGroups(p),d=p.deal||{},row=(r,k,cls)=>`<div class="pprow${cls?' '+cls:''}"><span>${esc(r[0].replace(/^Trade$/,'Trade allowance').replace(/^Price$/,'Selling price'))}</span><b class="num">${r[2]==='neg'?'−':''}${ppMoney(r[1],r[1]%1!==0)}</b></div>`;
+  if(!p.rows.length&&p.otd==null)return '';const car=String(p.veh||'').replace(/^(19|20)\d{2}\s+/,'')||'car';
+  const tv=G.trade.find(r=>/^trade$/i.test(r[0])),po=G.trade.find(r=>/payoff/i.test(r[0])),net=tv&&po?po[1]-tv[1]:null;
+  const sec=(h,R,extra)=>R.length||extra?`<div class="ppsec"><h3>${h}</h3>${R.map(r=>row(r)).join('')}${extra||''}</div>`:'';
+  return `<div class="card pptot" style="--i:0"><span>${p.otd!=null?'Final price':'Your numbers'}</span>${p.otd!=null?`<b class="num">${ppMoney(p.otd,p.otd%1!==0)}</b>`:''}
+    <div class="pptags">${d.trade?`<span>Includes your trade${d.tveh?': '+esc(d.tveh):''}</span>`:''}${d.oos?'<span>Tax and tag are handled in your home state</span>':''}</div></div>
+  <details class="ppbd" style="--i:1"><summary>See the breakdown</summary>
+    ${sec('Your '+esc(car),G.car)}
+    ${d.trade||G.trade.length?sec('Your trade'+(d.tveh?' · '+esc(d.tveh):''),G.trade,net!=null&&Math.abs(net)>0.005?`<div class="pprow net"><span>${net>0?'Still owed after its value':'Equity from your trade'}</span><b class="num">${ppMoney(Math.abs(net),Math.abs(net)%1!==0)}</b></div>`:''):''}
+    ${G.sub?`<div class="pprow sub">${row(G.sub).replace(/^<div class="pprow">|<\/div>$/g,'')}</div>`:''}
+    ${sec(G.fee.some(r=>ppIsTax(r[0]))?'Fees and taxes':'Fees',G.fee,d.oos?'<p class="meta">No North Carolina tax or tag: you’ll take care of those in your home state.</p>':'')}
+    ${p.otd!=null?`<div class="pprow otd"><span>Final price</span><b class="num">${ppMoney(p.otd,p.otd%1!==0)}</b></div>`:''}
+  </details>`}
 /* the payment options: a term × due-at-signing grid like the printed proposal when they line up, otherwise cards */
 function ppGridHtml(p,x){const O=p.opts,D=[...new Set(O.map(o=>o.d))].sort((a,b)=>a-b),T=[...new Set(O.map(o=>o.t))].sort((a,b)=>a-b),at=(t,d)=>O.findIndex(o=>o.t===t&&o.d===d),on=k=>gPSel===k||(gPSel<0&&x===O[k]);
   if(O.length>1&&D.length*T.length===O.length&&T.every(t=>D.every(d=>at(t,d)>=0)))
@@ -207,9 +223,9 @@ function propView(){const M=$('gprop'),g=gPS&&S.g[gPS];let p=g&&(ppById(g,gPSr)|
       <label for="ppnsay">Anything else? <span class="opt">(optional)</span></label><input id="ppnsay" maxlength="140" placeholder="I was hoping to stay under $400" value="${esc(gNo.say||'')}"></div>
       <button type="button" class="go ppgo" data-pnosend="1">Send it to my salesperson</button><button type="button" class="ghost" data-pnoback="1">Back to the numbers</button>${staff}</div>`;
   else if(gPSdone===3)h=`<div class="gmv ppv${anim}"><div class="gdone2"><h2>Thanks for being straight with us.</h2><p class="sub">${esc(first(g.sp))} is taking this to the desk now${p.no&&ppNoTxt(p.no,1)?': '+esc(ppNoTxt(p.no,1)):''}.</p><p class="sub">New numbers will show up right here.</p></div>${staff}</div>`;
-  else{const rows=p.rows.map((r,k)=>`<div class="pprow${r[2]==='sub'?' sub':''}" style="--i:${k}"><span>${esc(r[0])}</span><b class="num">${r[2]==='neg'?'−':''}${ppMoney(r[1],r[1]%1!==0)}</b></div>`).join('');
+  else{
     h=`<div class="gmv ppv${anim}"><img src="${LOGO}" alt="Impex Auto Sales" style="height:34px;width:auto;align-self:flex-start">${(()=>{const C=ppReady(g);return C.length>1?`<div class="ppcars" role="tablist">${C.map(c=>`<button type="button" role="tab" data-prcar="${c.id}" aria-selected="${c.key===p.key}">${esc(ppCarName(c))}</button>`).join('')}</div>`:''})()}<h1>${p.prevNo?'We went back to work for you, ':'Your numbers, '}${esc(g.fn||'')}</h1>${p.prevNo?`<p class="sub">You asked for ${esc(ppNoTxt(p.prevNo,1))}. Here’s where we landed.</p>`:''}${p.veh||p.sk?`<p class="sub">${esc(p.veh||'')}${p.sk?' · Stock '+esc(p.sk):''}</p>`:''}
-    ${rows||p.otd!=null?`<div class="card pprows">${rows}${p.otd!=null?`<div class="pprow otd" style="--i:${p.rows.length}"><span>Out the door</span><b class="num">${ppMoney(p.otd,p.otd%1!==0)}</b></div>`:''}</div>`:''}
+    ${ppBreak(p)}
     ${p.opts.length?`<h2 class="pph" style="--i:${p.rows.length+1}">Pick the one that works for you</h2>${ppGridHtml(p,x)}
       <button type="button" class="go ppgo" data-proppick="1" ${gPSel<0?'disabled':''}>${gPSel<0?'Tap an option':'This one'}</button>`:''}
     <button type="button" class="ghost ppnot" data-pno0="1">${p.opts.length?'None of these work yet':'This doesn’t work for me yet'}</button>
@@ -294,7 +310,7 @@ function wire(){const root=$('gv').parentElement;
     if(d.ppscan){const f=$('ppfile');f.dataset.gid=d.ppscan;f.value='';f.click();return}
     if(d.ppok||d.ppsave){const id=gPS,rid=gPSr,tx=$('pptx').value,pr=ppParse(tx),car=ppCarLine(tx);if(!pr.opts.length&&!pr.rows.length){ptoast('Type at least the payment options before showing them.');return}
       if(document.activeElement)document.activeElement.blur();const c=ppClean(Object.assign(pr,car||{}));
-      gupd(id,x=>{const r=ppById(x,rid);if(!r)return;Object.assign(r,{rows:c.rows,opts:c.opts,otd:c.otd,rate:c.rate,veh:c.veh||r.veh,sk:c.sk||r.sk,chk:1,chkBy:first(ME()),chkAt:now()});if(d.ppsave)r.shown=0;else r.shown=now()});
+      gupd(id,x=>{const r=ppById(x,rid);if(!r)return;Object.assign(r,{deal:c.deal||r.deal||null,rows:c.rows,opts:c.opts,otd:c.otd,rate:c.rate,veh:c.veh||r.veh,sk:c.sk||r.sk,chk:1,chkBy:first(ME()),chkAt:now()});if(d.ppsave)r.shown=0;else r.shown=now()});
       if(d.ppsave){gPS=0;gPSr=0;gPSdone=0;ptoast('Saved. The Numbers are in button will show them.');render();return}
       gPSdone=0;gPSel=-1;$('gprop').dataset.h='';render();scrollTo({top:0});return}
     if(d.ppdel){if(!confirm('Remove these scanned numbers?'))return;const id=gPS,rid=gPSr;gupd(id,x=>{x.pv=ppList(x).filter(r=>r.id!==rid)});gPS=0;gPSr=0;gPSdone=0;render();return}
@@ -355,7 +371,7 @@ function wire(){const root=$('gv').parentElement;
     typeT=setTimeout(()=>setField(k,v),e.type==='change'||el.type==='datetime-local'?250:900)}; // a short wait on change lets a tap on a chip land before the sheet redraws
   root.addEventListener('input',typed);root.addEventListener('change',typed);
   root.addEventListener('change',e=>{if(e.target.id!=='ppfile')return;const f=e.target.files&&e.target.files[0],g=S.g[+e.target.dataset.gid];if(!f||!g)return;scanTake({fn:g.fn,ln:g.ln,k:ppKey(g.fn,g.ln),gid:g.id,file:f,fname:f.name,src:'upload'})});
-  root.addEventListener('input',e=>{if(e.target.id!=='pptx')return;const el=$('ppprev');if(el)el.textContent=ppPrevTxt(ppParse(e.target.value))});
+  root.addEventListener('input',e=>{if(e.target.id!=='pptx')return;const pr=ppParse(e.target.value),el=$('ppprev'),is=$('ppiss');if(el)el.textContent=ppPrevTxt(pr);if(is)is.innerHTML=ppIssHtml(pr)});
   root.addEventListener('focusout',()=>setTimeout(()=>{if(!typing($('gv').parentElement))render()},400));
   root.addEventListener('keydown',e=>{if(e.target.id==='gnt'&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-note]').click()}});
 }

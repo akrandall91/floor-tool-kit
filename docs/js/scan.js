@@ -61,7 +61,8 @@ async function scanFile(blob,say){const t=(blob.type||'').toLowerCase(),isPdf=t.
 /* read a file into a proposal: the numbers, the car, and the text it came from */
 async function scanProposal(blob,say){const r=await scanFile(blob,say);const fixed=r.how==='ocr'?ppFixOcr(r.text):ppFixOcr(r.text);const pr=ppParse(fixed),car=ppCarFrom(r.text);
   const money=(fixed.match(/\$\s?[\d,]+/g)||[]).length;
-  return {pr:Object.assign(pr,{veh:car.veh,sk:car.sk}),raw:r.text,how:r.how,looks:money>=3||pr.opts.length>0}}
+  Object.assign(pr,{veh:car.veh,sk:car.sk});pr.deal=ppDeal(r.text,pr);
+  return {pr,raw:r.text,how:r.how,looks:money>=3||pr.opts.length>0}}
 /* the scanned file stays on this device so whoever checks the numbers can look at it */
 const scanDb=()=>new Promise((ok,no)=>{const q=indexedDB.open('ftk-scans',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function scanKeep(key,blob,raw){try{const db=await scanDb();await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({blob,raw:raw||'',at:Date.now()},key);t.oncomplete=ok;t.onerror=()=>no(t.error)});
