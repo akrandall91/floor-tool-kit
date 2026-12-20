@@ -24,9 +24,10 @@
     ['.gchip','data-g'],['.fitrow','[data-fit],[data-fitsee]'],['.tile','data-id'],['.exd',null],['.pp-car,.ppcars [data-prcar]','data-prcar'],
     ['.tcard','data-k'],['.alert','data-k'],['.cit','data-ckk'],['.dlv,.dl-card','data-id'],['.pencil,.ppver','data-pr'],['.ckrow,.ck','data-t']];
   const seen=new Map(KEYED.map(([s])=>[s,new Set()]));let first=true;
-  const keyOf=(el,k)=>{if(!k)return el.textContent.trim().slice(0,40);if(k.startsWith('['))
-    {const c=el.querySelector(k);return c?[...c.attributes].filter(a=>a.name.startsWith('data-fit')).map(a=>a.value).join('|'):el.textContent.trim().slice(0,40)}
-    return el.getAttribute(k)||el.querySelector('['+k+']')?.getAttribute(k)||el.textContent.trim().slice(0,40)};
+  const txt=el=>{const n=el.querySelector('b,h3,.n,.nm');return (n?n.textContent:el.textContent).replace(/[\d:·]+|\b(min|m|h|ago|now)\b/g,'').replace(/\s+/g,' ').trim().slice(0,40)}; // names, not ticking minutes
+  const keyOf=(el,k)=>{if(!k)return txt(el);if(k.startsWith('['))
+    {const c=el.querySelector(k);return c?[...c.attributes].filter(a=>a.name.startsWith('data-fit')).map(a=>a.value).join('|'):txt(el)}
+    return el.getAttribute(k)||el.querySelector('['+k+']')?.getAttribute(k)||txt(el)};
   function markNew(){for(const [s,k] of KEYED){const S=seen.get(s);let n=0;
       document.querySelectorAll(s).forEach(el=>{const key=keyOf(el,k);if(!key)return;if(!S.has(key)){S.add(key);if(!first&&!off()&&!el.closest('.ppv')){el.style.animationDelay=(n++*60)+'ms';el.classList.add('mnew');el.addEventListener('animationend',()=>{el.classList.remove('mnew');el.style.animationDelay=''},{once:true})}}})}
     first=false}

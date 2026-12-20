@@ -36,7 +36,7 @@ function assign(d){
   d.at=now();S.deals[d.id]=d;const m=S.m[i];m.line.push(d.id);
   if(t==='cash'){m.c++;m.mc++}else{m.f++;m.mf++}
   S.team[d.team].t++;S.team[d.team].mo++;m.flash=rt();
-  addLog(`${short(d.cu)} (${d.sk}, ${t}) → ${m.n}${d.over?' · requested':''} · desk ${d.sm}`);
+  addLog(`${short(d.cu)} (${d.sk?d.sk+', ':''}${t}) → ${m.n}${d.over?' · requested':''} · desk ${d.sm}`);
   if(m.line.length===1)call(i);
   undo={id:d.id,i,t,team:d.team,overTxt,until:rt()+60000,ptr:before.ptr,ptrAfter:S.ptr[t],
     dskip:before.skip.map((x,k)=>x-S.skip[t][k]),dowed:before.owed.map((x,k)=>x-S.owed[t][k])};

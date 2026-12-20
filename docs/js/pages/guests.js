@@ -364,7 +364,7 @@ function wire(){const root=$('gv').parentElement;
     if(d.step){const id=d.step,st=VSTEP[id];if(!st)return;gupd(g.id,x=>{if(!x.ts)x.ts={};
         if(x.ts[id]&&b.closest('.gsteps')){delete x.ts[id];if(x.ask&&x.ask.s===id&&!x.ask.ok)x.ask=null;return}
         if(!x.ts[id])x.ts[id]=now();const kind=st.kind;
-        if(kind&&!(x.ask&&!x.ask.ok&&x.ask.s===id)){x.ask={s:id,at:now(),ok:0,by:''};x.calls=(x.calls||0)+1;addLog(`${first(x.sp)} ${kind===2?'has '+short(gName(x))+' ready for finance':'called the desk: '+st.l+' with '+short(gName(x))}`)}});
+        if(kind&&!(x.ask&&!x.ask.ok&&x.ask.s===id)){x.ask={s:id,at:now(),ok:0,by:''};x.calls=(x.calls||0)+1;addLog(`${first(x.sp)} ${kind===2?'has '+short(gName(x))+' ready for finance':'called the desk: '+st.l+' with '+short(gName(x))}`)}gPrefill(x)});
       ptoast(st.kind===2?'The desk sees they said yes. Stay with them.':st.kind===1?'Desk called. Stay with your guest.':st.l+' at '+clock(now()));return}
     if(d.tx){gupd(g.id,x=>{(x.tx||(x.tx={}))[d.tx]=now()});ptoast(waitDone(d.tx)+' at '+clock(now()));return}
     if(d.temp){gupd(g.id,x=>{x.temp=d.temp});return}

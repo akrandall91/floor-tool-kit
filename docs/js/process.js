@@ -33,10 +33,14 @@ function gPrefill(g){if(!g)return;const f=g.f||{},t=now(),pre=g.pre=g.pre||{};g.
   /* a step filled in this way already happened, so its wait ("Waiting on numbers", "Waiting on the appraisal") is closed too */
   const stamp=id=>{if(!g.ts[id]){g.ts[id]=t;pre[id]=1;const w=GWAIT.find(x=>x.s===id);if(w)(g.tx||(g.tx={}))[w.e]=g.tx[w.e]||t}};
   if(g.sk||f.ymm)stamp('pick');
+  /* moving on closes what came before: if the appraisal or numbers started, they're back from the drive; if numbers are in, the appraisal is back */
+  const tx=g.tx||(g.tx={}),k=gK(g);GWAIT.forEach(w=>{const i=VSTEP[w.s].k;if(g.ts[w.s]&&!tx[w.e]&&i<k&&!(w.s==='nums'))tx[w.e]=t});
   /* a done deal already said yes; take it back if it turns out not to be one */
   if(g.dd)stamp(YES);else if(pre[YES]){delete g.ts[YES];delete pre[YES]}
   if(r){const d=r.deal||{};if(!r.veh&&!f.ymm&&!g.sk){}else if(r.veh&&!f.ymm)gSet(g,'ymm',r.veh);
-    if(d.trade){if(f.hastrade!=='Yes')gSet(g,'hastrade','Yes');if(d.tveh&&!f.tymm)gSet(g,'tymm',d.tveh);if(d.tval!=null)stamp('trade')}
+    if(d.trade){if(f.hastrade!=='Yes')gSet(g,'hastrade','Yes');if(d.tveh&&!f.tymm)gSet(g,'tymm',d.tveh);if(d.tval!=null){stamp('trade');if(!tx.apBack)tx.apBack=t}}
+    /* the car on the newest pencil is the car they're working on now */
+    if(r.sk&&r.sk!==g.sk&&r.chk!==0){gSet(g,'sk',r.sk);if(r.veh)gSet(g,'ymm',r.veh)}
     else if(!f.hastrade&&r.rows&&r.rows.length)gSet(g,'hastrade','No');
     if(r.chk!==0&&(r.opts.length||r.otd))stamp('nums')}
   if(typeof gVs==='function')g.vs=gVs(g)}
