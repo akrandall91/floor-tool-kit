@@ -51,8 +51,9 @@ function ppSet(g,pr){const t=now(),L=ppMig(g)||[],key=ppVKey(pr),last=L.filter(r
   addLog(`💲 ${ppLabel(r)} for ${short(gName(g))}${r.veh?' · '+r.veh:''}${cars>1&&r.n===1?' (another car)':''}`);gPrefill(g);return r}
 /* a proposal packet from the dialer. Returns a line for the toast. */
 let ppLast=null; // the guest and pencil the last ppTake put numbers on
-function ppTake(p){const pr=ppClean(p.pr);ppLast=null;if(!pr)return 'The proposal came over empty. Check it in the dialer.';
+function ppTake(p){const pr=ppClean(p.pr);ppLast=null;if(!pr)return 'The proposal came over empty. Check it in the dialer.';if(pr.sk&&typeof invSnap==='function')pr.sk=invSnap(pr.sk);
   const g=p.gid&&S.g[p.gid]||ppGuest(p.fn,p.ln);let msg='';
+  {const n=x=>String(x||'').replace(/[SZ]/g,c=>({S:'5',Z:'2'})[c]).replace(/[IT]/g,'1').replace(/O/g,'0').replace(/B/g,'8');if(g&&g.sk&&pr.sk&&pr.sk!==g.sk&&pr.sk.length===g.sk.length&&n(pr.sk)===n(g.sk))pr.sk=g.sk}
   act(()=>{const x=g&&S.g[g.id];
     if(x){const r=ppSet(x,pr);x.up=now();if(r)ppLast={gid:x.id,rid:r.id};msg=r?`${ppLabel(r)} for ${gName(x)}${r.veh?' ('+r.veh+')':''} is on the sheet.${r.chk===0?' Check the numbers before you show them.':''}`:`${gName(x)}'s numbers haven't changed.`;return}
     const q=Array.isArray(S.pp[p.k])?S.pp[p.k]:S.pp[p.k]?[S.pp[p.k]]:[];q.push(Object.assign(pr,{at:now()}));S.pp[p.k]=q.slice(-6);

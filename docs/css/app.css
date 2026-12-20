@@ -840,3 +840,8 @@ body[data-page=tour] #menu,body[data-page=showtime] #menu{display:none!important
 .slockd{position:fixed;inset:0;z-index:999;background:rgba(5,10,30,.78);display:flex;align-items:center;justify-content:center}
 .slockd form{background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;width:min(340px,90vw)}
 .slockd input{font-size:24px;text-align:center;letter-spacing:.3em}
+/* in stock that fits */
+.fit .fitrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line2)}
+.fit .fitrow:first-of-type{border-top:0}.fit .fitrow b{display:block;font-size:15px}.fit .fitrow .meta{display:block;font-size:12px}
+.fittags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.fittags i{font-style:normal;font-size:11px;border:1px solid var(--line2);border-radius:999px;padding:1px 7px;color:var(--mut)}
+.fittags i.on{border-color:var(--ok);color:var(--ok);font-weight:700}

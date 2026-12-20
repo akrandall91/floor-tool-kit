@@ -82,6 +82,14 @@ Admin and the Desk both have **Post to the floor**. Pick Message or Spiff, write
 
 **Finance's office screen** can tick its own items (dashed yellow) and pick the lender's stips: pay stubs, proof of residence, references, bank statements, phone bill. Each stip lands on the salesperson's phone marked "Lender asked".
 
+## Cars on the lot, from DriveCentric
+
+In the dialer, open **🚗 Car intelligence**, tap **Refresh inventory**, then **Send to Showroom OS** (the guest sheet has to be open). The guest sheet stores the list in the Google Sheet, so every screen gets it, and writes a readable copy to the **Cars** tab.
+
+- On a guest's card, **In stock that fits** shows up to four cars that match their must-haves (AWD, 3rd row, good on gas, towing, low miles), what they typed, and their budget. **This one** puts that stock number on the guest.
+- Stock numbers misread from a proposal photo (1CTS565) snap to the real one (1CT5565).
+- Needs the new Code.gs (Deploy > Manage deployments > Edit > New version).
+
 ## From DriveCentric (DC Dialer)
 
 The DC Dialer bookmark (repo `dc-dialer`, v32+) has a 🧾 button that reads the customer card open in DriveCentric and hands the guest sheet a packet: first and last name, how they came in, car, stock #, trade and one line on why they're coming. Never a phone number or email. DriveCentric stays the record.

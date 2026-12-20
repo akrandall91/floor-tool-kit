@@ -68,10 +68,16 @@ function exTake(p,me){if(!p)return false;
   if(p.mode==='proposal'){ptoast(ppTake(p));return true}
   if(p.mode==='scan'){scanTake(p);return true}
   if(p.mode==='expect'){exAdd(p,me);ptoast(`${exName(p)} is on the Expected list for ${clock(p.at)}.`);return true}
+  /* already on the lot: open their card instead of a second new-guest form */
+  {const here=Object.values(S.g).find(g=>g.st==='lot'&&ppKey(g.fn,g.ln)===ppKey(p.fn,p.ln));if(here){gNew=false;gSel=here.id;$('gbody').dataset.h='';render();scrollTo({top:0});ptoast(`${gName(here)} is already on the lot with ${first(here.sp)}. Opened their card.`);return true}}
   gNew=true;gSel=null;gExp=null;gLeave=false;gNF={src:p.src,fn:p.fn,ln:p.ln,qf:p.qf,pk:p};if(document.activeElement)document.activeElement.blur();$('gbody').dataset.h='';render();scrollTo({top:0});ptoast('Filled in from DriveCentric. Check it and tap Start the visit.');return true}
 function exFromList(x){return {src:x.src,fn:x.fn,ln:x.ln,qf:x.qf,exId:x.id,pk:{bbf:x.bbf,sk:x.sk,ymm:x.ymm,tymm:x.tymm,why:x.why}}}
 /* the dialer sends packets from another tab; hold one until this device has picked its salesperson */
-addEventListener('message',e=>{const d=e.data;if(!d||d.t!=='ftk-dc')return;const p=exParse(d);if(!p)return;
+let gINV=0;
+addEventListener('message',e=>{const d=e.data;if(!d||d.t!=='ftk-dc')return;
+  /* the dialer's car list (DC Dialer v37): store it for every screen, once per send */
+  if(d.mode==='inv'){try{e.source&&e.source.postMessage({t:'ftk-ack',k:d.k},'*')}catch(x){}if(gINV===d.k)return;gINV=d.k;invTakeDC(d.list).then(m=>{ptoast(m);render()}).catch(x=>ptoast('Couldn’t save the car list: '+(x&&x.message||x)));return}
+  const p=exParse(d);if(!p)return;
   try{e.source&&e.source.postMessage({t:'ftk-ack',k:p.k},'*')}catch(x){}
   const id=p.mode+'|'+p.k+'|'+p.at+'|'+JSON.stringify(p.pr||'')+(p.file?'|'+p.fname+'|'+p.file.size:'');if(gPK&&gPK.id===id&&Date.now()-gPK.got<20000)return; // the dialer repeats until it hears back
   gPK=Object.assign(p,{id,got:Date.now(),done:0});if(typeof booted!=='undefined'&&booted)render()});
@@ -122,6 +128,8 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
 function field(g,fl,guest){const v=gGet(g,fl.k),lab=esc(guest&&fl.g?fl.g:fl.l),id=(guest?'gg_':'gf_')+fl.k;
   if(fl.c==='one'||fl.c==='many'){const arr=Array.isArray(v)?v:v?[v]:[];return `<div class="fld" data-fk="${fl.k}"><span class="lab">${lab}</span><div class="chips">${fl.o.map(o=>`<button type="button" data-ch="${fl.k}" data-cv="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div></div>`}
   if(fl.c==='stock'){const veh=v&&IMAP.get(v);return `<div class="fld"><label for="${id}">${lab}</label><input id="${id}" data-fld="sk" value="${esc(v)}" autocapitalize="characters" spellcheck="false" list="ginv"><div class="veh${v&&!veh&&INV.length?' miss':''}">${veh?esc(vtxt(veh))+(veh.mi?' · '+(+veh.mi).toLocaleString()+' mi':'')+(veh.pr?' · $'+(+veh.pr).toLocaleString():''):v&&INV.length?'Not on the inventory list':''}</div></div>`}
+  if(fl.c==='fit'){if(guest)return '';const F=invFit(g,4);const f=gF(g);
+    return `<div class="fld fit"><span class="lab">${lab}</span>${F.length?F.map(({v,tg})=>`<div class="fitrow"><div><b>${esc(vname(v))}</b><span class="meta">${esc([v.sk,v.pr&&ppMoney(+v.pr),v.mi&&(+v.mi).toLocaleString()+' mi',v.c].filter(Boolean).join(' · '))}</span>${tg.size?`<span class="fittags">${[...tg].map(t=>`<i class="${(f.must||[]).includes(t)?'on':''}">${esc(t)}</i>`).join('')}</span>`:''}</div><button type="button" class="ghost" data-fit="${esc(v.sk)}">This one</button></div>`).join(''):`<span class="meta" style="font-size:13px">Pick must-haves or type what they have in mind, and matching cars from the lot show up here.</span>`}</div>`}
   if(fl.c==='shown'){const L=v||[];return `<div class="fld"><span class="lab">${lab}</span>${L.map((x,k)=>`<div class="shrow"><span>${esc(x.x)}</span><span class="pill ${x.r==='Loved it'?'pok':x.r==='Not it'?'pw':''}">${esc(x.r||'')}</span><button type="button" class="x" data-shx="${k}" aria-label="Remove ${esc(x.x)}">✕</button></div>`).join('')}
     <div class="shadd"><input id="gshx" placeholder="Stock # or model" list="ginv"><div class="chips">${['Loved it','It’s OK','Not it'].map(r=>`<button type="button" data-sh="${esc(r)}">${esc(r)}</button>`).join('')}</div></div></div>`}
   if(fl.c==='tg'){const tg=v;return tg?`<div class="fld"><span class="lab">${lab}</span>${tgCard(tg)}</div>`:`<div class="fld"><span class="lab">${lab}</span><span class="meta" style="font-size:13px">Not graded yet. Show them the QR below and they can grade it on their phone while you get the car.</span></div>`}
@@ -375,6 +383,7 @@ function wire(){const root=$('gv').parentElement;
     if(d.lr){gupd(g.id,x=>{gSet(x,'_lr',d.lr)});return}
     if(d.ckk){gupd(g.id,x=>{x.ck0=x.ck0||{};if(x.ck0[d.ckk])delete x.ck0[d.ckk];else x.ck0[d.ckk]=1});return}
     if(d.dd){gupd(g.id,x=>{x.dd=x.dd?0:1;gPrefill(x)});return}
+    if(d.fit){const v=IMAP.get(d.fit);gupd(g.id,x=>{gSet(x,'sk',d.fit);if(v&&!gF(x).ymm)gSet(x,'ymm',vname(v));gPrefill(x)});ptoast((v?vname(v):d.fit)+' picked. Go get the keys.');return}
     if(d.capp){gupd(g.id,x=>{gSet(x,'capp',gF(x).capp===d.capp?'':d.capp)});return}
     if(d.capopen){gupd(g.id,x=>{if(!gF(x).capp)gSet(x,'capp','Sent')});return}
     if(d.fu){gupd(g.id,x=>{gSet(x,'fu',gF(x).fu===d.fu?'':d.fu)});return}

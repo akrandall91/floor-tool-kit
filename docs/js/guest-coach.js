@@ -20,6 +20,7 @@ const GSEC=[
   {k:'ymm',l:'Or what they have in mind',c:'text',ph:'An SUV under 30k, a Camry…',when:g=>!g.sk||!IMAP.get(g.sk),g:'Anything specific in mind?'},
   {k:'use',l:'Who drives it, and what for?',c:'text',ph:'Her commute, 2 kids, weekend trips',g:'What will you use it for most?'},
   {k:'must',l:'Must-haves',c:'many',o:['AWD / 4x4','3rd row','Leather','Sunroof','Low miles','Good on gas','Towing','CarPlay / tech','Other'],g:'Must-haves'},
+  {k:'fit',l:'In stock that fits',c:'fit',when:g=>typeof INV!=='undefined'&&!!INV.length&&!g.sk},
   {k:'tf',l:'When are they buying?',c:'one',o:['Today','This week','This month','Just looking'],g:'When are you hoping to buy?'},
   {k:'shown',l:'Cars they looked at, and what they thought',c:'shown'}]},
  {id:'trade',t:'Trade-in',peek:g=>{const f=gF(g);return f.hastrade==='Yes'?(f.tymm||'Has a trade'):f.hastrade==='No'?'No trade':''},f:[
@@ -161,13 +162,15 @@ function qParse(raw){raw=scrub(raw);const t=' '+raw.replace(/\s+/g,' ')+' ',U={}
   if(!U.tymm&&(x=m(/trad(?:e|ing)(?:[- ]in)?\s+(?:in\s+)?(?:a|an|my|his|her|their)?\s*([A-Za-z][\w-]+(?:\s+[A-Za-z0-9][\w-]+)?)/i))){const w=x[1].split(' ').filter(z=>!QSTOP.has(z.toLowerCase()));if(w.length){U.tymm=w.join(' ');U.hastrade='Yes';tradeIdx=x.index}}
   if(/no trade|not trading|without (?:a )?trade/i.test(t)){U.hastrade='No';delete U.tymm}
   if(x=m(/(\d{1,3}(?:,\d{3})+|\d{2,3}k|\d{4,6})\s*(?:mi\b|miles)/i)){const v=x[1].toLowerCase().endsWith('k')?(parseFloat(x[1])*1000).toLocaleString():x[1];if(tradeIdx>=0&&x.index>tradeIdx)U.tmi=v}
+  /* "trading a 2014 Escape 120k owes 3k": a k-number right after the trade car is its miles */
+  else if(tradeIdx>=0&&U.tymm&&(x=t.slice(tradeIdx).match(new RegExp(U.tymm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*,?\\s*(\\d{2,3})k\\b','i')))&&+x[1]>=10)U.tmi=(+x[1]*1000).toLocaleString();
   if(x=m(/ow(?:e|es|ed|ing)\s*(?:about|around|like|roughly)?\s*(\$?\s?\d[\d,.]*k?)/i)){U.owe='Still owe';U.oweamt=money(x[1]);if(!U.hastrade)U.hastrade='Yes'}
   if(/paid off/i.test(t)){U.owe='Paid off';if(!U.hastrade)U.hastrade='Yes'}
   if(x=m(/(\$?\s?\d{2,4})\s*(?:\/\s*mo(?:nth)?\b|a month|per month|monthly|mo\b)/i)||m(/payment\s*(?:of|around|under|about|is|at)?\s*(\$?\s?\d{3,4})\b/i))U.mo=money(x[1]);
   if(x=m(/(\$?\s?\d[\d,.]*k?)\s+(?:cash\s+)?down\b/i)||m(/down(?:\s+payment)?\s*(?:of|is|:)?\s*(\$?\s?\d[\d,.]*k?)/i))U.down=money(x[1]);
   if(x=m(/(?:budget|spend|all in|out the door|otd)\s*(?:of|is|around|under|about)?\s*(\$?\s?\d[\d,.]*k?)/i))U.total=money(x[1]);
   if(/credit union|own bank|outside (?:lender|financing)|pre-?approved/i.test(t))U.pay='Outside lender';else if(/financ/i.test(t))U.pay='Finance';else if(/\bcash\b(?!\s+down)/i.test(t))U.pay='Cash';
-  if(x=m(/\b(excellent|great|good|ok|okay|fair|bad|poor|rebuilding|no|low)\s+credit/i)){const c=x[1].toLowerCase();U.credit={excellent:'Excellent',great:'Excellent',good:'Good',ok:'Good',okay:'Good',fair:'Fair'}[c]||'Rebuilding'}
+  if(x=m(/\b(excellent|great|good|ok|okay|fair|bad|poor|rebuilding|no|low)\s+credit/i)||m(/\bcredit\s+(?:is\s+|score\s+is\s+|:\s*)?(?:kind of\s+|pretty\s+|really\s+)?(excellent|great|good|ok|okay|fair|bad|poor|rebuilding|low)\b/i)){const c=x[1].toLowerCase();U.credit={excellent:'Excellent',great:'Excellent',good:'Good',ok:'Good',okay:'Good',fair:'Fair'}[c]||'Rebuilding'}
   if(/just looking|browsing/i.test(t))U.tf='Just looking';else if(/this week/i.test(t))U.tf='This week';else if(/this month/i.test(t))U.tf='This month';else if(/\btoday\b/i.test(t))U.tf='Today';
   {const h=[];if(/online|website|facebook|marketplace|cars\.com|autotrader/i.test(t))h.push('Saw a car online');if(/just (looking|browsing)|browsing/i.test(t))h.push('Just browsing');if(/trade[- ]?in value|what.{0,20}trade.{0,10}worth/i.test(t))h.push('Trade-in value');if(h.length)U.here=h}
   if(/ready to buy/i.test(t))U.bbwhy=['Ready to buy'];

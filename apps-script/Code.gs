@@ -68,6 +68,14 @@ function handle_(p) {
         if (!pinOk_(p.pin)) return out_({ status: 401 });
         writeInv_(String(p.csv || ''), 'upload');
         return out_({ status: 200 });
+      case 'inv/dc': {
+        /* The DC Dialer reads DriveCentric's Inventory page and a connected guest sheet passes it on. Any connected screen may send it:
+           it's the store's own car list, no customer data. */
+        const csv = String(p.csv || '');
+        if (!/^stock,/i.test(csv) || csv.split('\n').length < 3 || csv.length > 400000) return out_({ status: 400 });
+        writeInv_(csv, 'drivecentric');
+        return out_(Object.assign({ status: 200 }, invMeta_(false)));
+      }
       case 'inventory/refresh':
         if (!pinOk_(p.pin)) return out_({ status: 401 });
         pullWebsite_();
@@ -604,10 +612,30 @@ function invMeta_() {
 }
 
 function writeInv_(csv, src, err) {
-  if (csv) writeBig_('Inventory', csv);
+  if (csv) { writeBig_('Inventory', csv); try { carsTab_(csv); } catch (e) { console.error(e); } }
   const n = csv ? Math.max(0, csv.trim().split('\n').length - 1) : invMeta_().n || 0;
   props_().setProperty('invMeta', JSON.stringify({ n: n, src: src, at: Date.now(), busy: 0, err: err || '' }));
   props_().setProperty('invV', String(Date.now()));
+}
+
+/* A readable copy of the car list in the "Cars" tab, one car per row, for reports and filters.
+   The screens read the Inventory tab; this one is only for people. */
+function carsTab_(csv) {
+  const rows = [], txt = String(csv);
+  let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); f = ''; if (row.some(x => x !== '')) rows.push(row); row = []; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  if (rows.length < 2) return;
+  const w = rows[0].length, sh = sheet_('Cars');
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, w).setValues(rows.map(r => { const o = r.slice(0, w); while (o.length < w) o.push(''); return o; }));
+  sh.setFrozenRows(1);
 }
 
 // Pulls the vehicle list from the dealer website's Algolia search.
