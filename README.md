@@ -69,7 +69,7 @@ Admin and the Desk both have **Post to the floor**. Pick Message or Spiff, write
 
 **Before finance** is the one list of what the salesperson collects before a customer goes in. It appears by itself once a car is picked, the trade is walked or numbers are called for, and opens when they say yes (or with **Done deal? Skip to paperwork**). It's built from the deal:
 - Every deal: license, insurance, picture of the miles and of the stock tag and VIN on the car they're buying.
-- Financing with us: credit app, POI, POR. Their own bank: the approval letter or check. Co-signer: their license and insurance.
+- Financing with us: credit app. POI and POR are only on the list when the desk asks for them. Their own bank: the approval letter or check. Co-signer: their license and insurance.
 - Trade-in: pictures of the miles, the car and the VIN, title or payoff, registration and keys.
 - *Can't* with *Doesn't apply* settles an item. The other reasons keep it on the missing list.
 - Finance still collects the money: down payment or certified funds.

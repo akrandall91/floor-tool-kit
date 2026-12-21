@@ -43,13 +43,14 @@ const rqShort=(id,r)=>{const q=RQI[id];return !q?(r&&r.l)||id:q.g==='paper'?q.a|
 /* came in: ticked here, or ticked on the checklist it shares */
 const rqCk=(o,id)=>{if(id==='capp'&&((o.f||{}).capp==='Yes'||((S.g[o.gid]||{}).f||{}).capp==='Yes'))return true;const c=(RQI[id]||{}).ck;return !!(c&&((o.ck0&&o.ck0[c])||(o.ck&&o.ck[c])))};
 /* what this guest's deal always needs, worked out from how they pay, their trade and who's on the loan. It starts once there's a
-   car, a trade walk or numbers, so most of it is in hand before they say yes. The desk doesn't have to ask for any of it. */
+   car, a trade walk or numbers, so most of it is in hand before they say yes. The desk doesn't have to ask for any of it.
+   POI and POR aren't here on purpose: not every lender wants them, so the desk asks when they're needed. */
 function guestDeal(g){const f=gF(g);return {gid:g.id,t:f.pay==='Cash'||ppCashYes(g)?'cash':'finance',dl:'lot',dd:g.dd?1:0}}
 function ppCashYes(g){const r=typeof ppLatest==='function'&&ppLatest(g);return !!(r&&(r.cash||ppPicked(r)&&ppPicked(r).cash))}
 const rqYes=g=>!!(gAt(g,YES)||g.dd);
 function rqAuto(g){if(!g||g.st!=='lot'||!g.ts)return [];const yes=rqYes(g);if(!yes&&!['pick','trade','nums'].some(k=>g.ts[k]))return [];
   const x=dealFacts(guestDeal(g)),tr=yes?!x.noTrade:gF(g).hastrade==='Yes';
-  return ['dl','ins',...(x.cosig?['cosig']:[]),...(x.own?['olap']:x.fin?['capp','poi','por']:[]),...(tr?['tmi','tpic','tvin','ttl','treg']:[]),'bmi','bvin']}
+  return ['dl','ins',...(x.cosig?['cosig']:[]),...(x.own?['olap']:x.fin?['capp']:[]),...(tr?['tmi','tpic','tvin','ttl','treg']:[]),'bmi','bvin']}
 /* one ask: saved once someone asked or answered, otherwise a blank from the automatic list */
 const rqR=(o,id)=>(o.rq||{})[id]||{at:0,by:'',s:''};
 const rqIds=o=>{if(!o)return [];const a=Object.keys(o.rq||{}).sort((x,y)=>o.rq[x].at-o.rq[y].at);return [...a,...rqAuto(o).filter(id=>!a.includes(id))]};
