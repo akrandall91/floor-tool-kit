@@ -73,7 +73,7 @@ function send(base){
     deskToast(`<b>${esc(short(d.cu))}</b> → <b>${esc(m.n)}</b>, ${m.line.length===1?'up now':'#'+m.line.length+' in line'}. ${esc(m.n)}’s phone is ringing. <button type="button" class="ghost" id="undo">Undo</button>`);
     $('undo').onclick=()=>{const u=undo;if(!u||rt()>u.until){deskToast('Undo window has passed (60 seconds).',1);return}
       let ok=false;act(()=>{ok=undoIt(u)});undo=null;deskToast(ok?'Undone.':'That customer already moved or finished. Tap them on the floor to fix it.',!ok)}});
-  gPending=0;$('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;dsrc='';dbbf='';dxt={};$('sp2').value='';vinfo();deskChips();goes();
+  gPending=0;rqPass=0;$('cu').value='';$('sk').value='';$('hide').checked=false;setTimeout(()=>$('cu').focus(),0);dlv='lot';reqv=-1;dsrc='';dbbf='';dxt={};$('sp2').value='';vinfo();deskChips();goes();
 }
 $('f').onsubmit=e=>{
   e.preventDefault();
@@ -84,6 +84,8 @@ $('f').onsubmit=e=>{
   const d={gid:(same.find(g=>g.id===gPending)||(same.length===1?same[0]:{})).id||0,cu:$('cu').value.trim(),sm:S.d[di].n,team:S.d[di].t,sp,sp2:s2&&s2!==sp?s2:'',sk,v:v?vtxt(v):'',vn:v?[v.y,v.mk,v.md].filter(Boolean).join(' '):'',t:type,hide:$('hide').checked,dl:dlv,req:reqv,src:dsrc,bbf:dsrc==='back'?dbbf:'',dd:dxt.dd?1:0,oos:dxt.oos||dlv==='ship'?1:0,own:dxt.own?1:0};
   d.ck=Object.assign({},(S.g[d.gid]||{}).ck0||{});d.ko=defOwners(d); // ticks from the guest sheet's What to collect
   P.recent=[sp,...P.recent.filter(x=>x!==sp)].slice(0,5);P.desk=d.sm;saveP();
+  /* the same check when the name is typed in by hand */
+  {const g=S.g[d.gid],m=g?rqMiss(g):[];if(m.length&&rqPass!==g.id&&!(demoOn()&&S.demo.tour)){deskToast(`<b>${esc(short(d.cu))}</b> isn’t ready for finance. Missing: ${esc(rqNames(g,m,20))}. <button type="button" class="ghost" id="rqany">Send anyway</button>`,1);$('rqany').onclick=()=>{rqPass=g.id;$('f').requestSubmit()};return}}
   const dup=Object.values(S.deals).find(x=>x.sk===d.sk&&S.m.some(m=>m.line.includes(x.id)));
   if(dup){deskToast(`Stock ${esc(d.sk)} is already in line with ${esc(short(dup.cu))}. <button type="button" class="ghost" id="anyway">Send anyway</button>`,1);
     $('anyway').onclick=()=>send(d);return}
@@ -114,7 +116,7 @@ function floor(){
     const cust=(d,k)=>{const g=ckGet(d),cr=ckCount(g,CAR),open=openEdit===d.id;
       return `<button type="button" class="cu ${k?'w':''} ${dInView(d)?'':'oth'}" data-k="d${d.id}" data-v="${k}|${d.sg?1:0}|${cr}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===CAR.length?'pok':''}" title="Car prep">Car ${cr}/${CAR.length}</span>`}</span>
         <small>${k?'':TY(d.t)+' · '}${esc(d.sk)} · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''} · ${DL[d.dl||'lot'].label}${!k?' · '+mins(t-(d.startAt||d.at))+' min':''}${d.sg?' · <b style="color:var(--ok)">Signed</b>':''}</small></button>
-        ${rqOpenN(d)||open?`<div class="rqfl">${rqDesk('d'+d.id)}</div>`:''}${open?editBox(d,i):''}`};
+        ${rqMiss(d).length||open?`<div class="rqfl">${rqDesk('d'+d.id)}</div>`:''}${open?editBox(d,i):''}`};
     return `<div class="mg ${i===nx?'nx':''} ${away?'away':''} ${dView()!=='all'&&myDesk()&&ds.length&&!ds.some(dInView)?'oth':''} ${rt()-m.flash<2600?'fl':''}"><div class="mgh"><span class="av ${ds.length?'on':''}">${esc(ini(m.n))}</span><b>${esc(m.n)}</b><span class="pill ${pc}">${st}</span></div>
       ${ds.map((d,k)=>cust(d,k)).join('')}
       ${ds.length?'':`<span class="meta" style="font-size:13px">${offS?'Not on shift: '+esc(nextShift(i)||'')+'.':m.s==='lunch'?'At lunch. Catches up on missed turns when back.':away?'Out today.':'Open until '+esc(shiftToday(i).split('–')[1]||'close')+'. The next deal can go here.'}</span>`}${offS&&ds.length?'<span class="meta" style="font-size:12px">Shift over: finishing these, no new deals.</span>':''}</div>`}).join('');
@@ -143,7 +145,7 @@ function deskNeeds(g){const r=[],w=gWaits(g),f=gF(g);if(w.some(x=>x.late))r.push
   if(gAt(g,'to')&&!gAt(g,YES)&&!(g.ask&&g.ask.ok))r.push('T.O. called');
   if(has(f.objs)&&f.beat!=='Yes'&&gAt(g,'nums')&&!gAt(g,YES)&&!r.length)r.push('Open objection');
   if(gTrend(g)<0&&!gAt(g,YES))r.push('Cooling off');
-  {const no=rqIds(g).filter(id=>rqSt(g,id)==='no');if(no.length)r.push('Can’t get: '+no.map(id=>rqShort(id,g.rq[id])).join(', '))}return r}
+  {const no=rqIds(g).filter(id=>rqSt(g,id)==='no'&&!rqOk(g,id));if(no.length)r.push('Can’t get: '+rqNames(g,no,2))}return r}
 /* ===== each desk manager's own screen: their team's guests and deals, or just the ones they've taken, or everyone =====
    Team = the salesperson's team from Admin. Without salesperson teams, it's the team of the desk manager who took the guest's first call.
    A guest nobody has taken yet shows on every screen, and another team's guest who has waited on the desk 3+ minutes shows too, marked, so nobody falls through. */
@@ -176,7 +178,7 @@ function lot(){const el=$('lot');if(!el||rqTyping()&&el.contains(document.active
         <dt>Doing</dt><dd>${w.length?w.map(x=>`<span class="${x.late?'late':''}">${esc(x.l)} ${mins(x.m)}m</span>`).join(' · '):esc(cur.l)+` <span class="meta">${mins(t-(g.up||g.at))}m ago</span>`}</dd>
         <dt>Saying</dt><dd>${has(f.objs)?esc(f.objs.join(', ')):''}${f.objx?`<q>${esc(f.objx)}</q>`:n?`<q>${esc(n.x)}</q>`:has(f.objs)?'':'<span class="meta">Nothing logged</span>'}</dd></dl>
       ${gSteps(g)}<div class="tl"><span class="hb3 b-${b}"><i style="width:${hs.s*10}%"></i>${b==='hot'?'Hot':b==='warm'?'Warm':'Cold'}${tr>0?' ↑':tr<0?' ↓':''}</span><span class="pill" title="Visit score">${sc}/${CHK.length}</span>${f.tg?`<span class="pill" title="Their own grade">Trade graded ${tgL(f.tg)}</span>`:''}${f.capp==='Yes'?'<span class="pill pok">Credit app ✓</span>':f.capp==='Sent'?'<span class="pill">Credit app started</span>':''}${f.who&&f.who!=='Just them'?`<span class="pill pw">${esc(f.who)}${f.whohere==='At home'?' · not here':''}</span>`:''}</div>
-      ${a&&!a.ok?(isYes(a.s)?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(stepL(a.s))} · On my way</button>`):a&&a.ok&&!dk?`<span class="ok">${esc(first(a.by))} is on it</span>${yes?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:yes?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
+      ${a&&!a.ok?(isYes(a.s)?rqSend(g):`<button type="button" class="gack" data-ga="${g.id}">${esc(stepL(a.s))} · On my way</button>`):a&&a.ok&&!dk?`<span class="ok">${esc(first(a.by))} is on it</span>${yes?rqSend(g):''}`:yes?rqSend(g):''}
       ${a&&!a.ok?'':`<div class="dka">${[['way','On my way'],['nums','Send numbers'],['hold','Hold, I’m coming']].map(([k,l])=>`<button type="button" data-dka="${k}" data-g="${g.id}" class="${dk&&dk.a===k?'on':''}">${l}</button>`).join('')}</div>`}
       ${dk?`<span class="meta" style="font-size:12px">${esc(first(dk.by))}: ${esc({way:'on the way',nums:'send the numbers',hold:'hold, coming',check:'asked for an update'}[dk.a])} · ${mins(t-dk.at)}m ago</span>`:''}
       ${rqDesk('g'+g.id)}
@@ -190,7 +192,7 @@ function lot(){const el=$('lot');if(!el||rqTyping()&&el.contains(document.active
   el.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{const m=mgrDo(b,desk);if(m)ptoast(m);el.dataset.h='';render()});
   el.querySelectorAll('[data-dka]').forEach(b=>b.onclick=()=>{const id=+b.dataset.g,a=b.dataset.dka;gupd(id,g=>{if(g.dk&&g.dk.a===a){g.dk=null;return}g.dk={a,by:desk,at:now()};if(g.ask&&!g.ask.ok)gAnswer(g,desk);addLog(`${desk} → ${short(gName(g))}: ${b.textContent}`)});ptoast('Sent to '+first((S.g[id]||{}).sp||'the salesperson')+'.')});
   el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${stepL(g.ask.s)}`)}})});
-  el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>gAnswer(x,desk));
+  el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;if(rqMiss(g).length&&rqPass!==g.id&&!(demoOn()&&S.demo.tour)){rqGate=g.id;el.dataset.h='';render();return}gupd(g.id,x=>gAnswer(x,desk));
     gPending=g.id;$('cu').value=gName(g);dsrc=srcOf(g.src)||'';dbbf=gF(g).bbf||'';{const pr=typeof ppLatest==='function'&&ppLatest(g);dxt={dd:g.dd?1:0,oos:pr&&pr.deal&&pr.deal.oos?1:0,own:gF(g).pay==='Outside lender'?1:0}}if(S.sp.some(x=>x.n===g.sp))$('sp').value=g.sp;if(g.sk){$('sk').value=g.sk;vinfo()}deskChips();
     deskToast(`Sending <b>${esc(gName(g))}</b>. ${g.sk?'Pick cash or finance and send.':'Add the stock #, pick cash or finance and send.'}`);setTimeout(()=>{if(!g.sk)$('sk').focus()},MOT?450:0);$('f').scrollIntoView({behavior:MOT?'smooth':'auto',block:'start'});$('f').classList.remove('m-chg');void $('f').offsetWidth;$('f').classList.add('m-chg')});
 }

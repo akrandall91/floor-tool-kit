@@ -67,12 +67,14 @@ Admin and the Desk both have **Post to the floor**. Pick Message or Spiff, write
 - Back and reload keep the customer on their screen. For a full lock, also turn on iPad Guided Access (Settings → Accessibility → Guided Access) so they can't leave Safari.
 - The customer screen tells them we never ask for their Social Security, license or card numbers there.
 
-**What to collect** shows on the guest's card once they say yes, or right away with **Done deal? Skip to paperwork**. It's built from the deal:
-- Always: insurance binder and driver's license. Co-signer: their license and insurance too.
-- Trade-in: title or payoff info (lender and account number when they still owe) and trade keys. Skipped when they said no trade and the proposal has none.
-- Their own bank: the approval letter or check. Cash: certified funds (finance). Financing with us: down payment (finance).
-- Out of state: their state's title and registration forms (finance), and a temp tag or transit permit for their state.
-- Ticks on the guest sheet carry into the deal when the desk sends it. Look at the cards and tick them; copies never go into Showroom OS.
+**Before finance** is the one list of what the salesperson collects before a customer goes in. It appears by itself once a car is picked, the trade is walked or numbers are called for, and opens when they say yes (or with **Done deal? Skip to paperwork**). It's built from the deal:
+- Every deal: license, insurance, picture of the miles and of the stock tag and VIN on the car they're buying.
+- Financing with us: credit app, POI, POR. Their own bank: the approval letter or check. Co-signer: their license and insurance.
+- Trade-in: pictures of the miles, the car and the VIN, title or payoff, registration and keys.
+- *Can't* with *Doesn't apply* settles an item. The other reasons keep it on the missing list.
+- Finance still collects the money: down payment or certified funds.
+
+The desk card shows how much is in. **Send to finance** turns green when everything is in; until then the desk picks *finish first* or *Send anyway*, which is logged and shows finance what is still coming. The rules are `rqAuto` in `docs/js/requests.js`.
 
 **At the desk**, pick the delivery (now includes **Ship out of state**) and tick **Done deal**, **Lives out of state** or **Their own bank**. Picking a guest fills these in from the guest sheet and proposal.
 

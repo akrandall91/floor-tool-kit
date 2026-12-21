@@ -1021,3 +1021,11 @@ button:not(:disabled):active,.gchip:active,.ppopt:active,.ppcell:active{transfor
 .rqdn{display:flex;flex-wrap:wrap;gap:6px}.rqdn button{min-height:36px;font-size:13px;padding:5px 10px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ok);font-weight:800}.rqdn .no{color:var(--bad)}
 .rqdc{font-size:12px}
 .phm>.rqcard{margin:12px 0}
+.rqbar{display:flex;flex-direction:column;gap:5px;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--ink);text-align:left;font-size:13px}.rqbar>span{display:flex;justify-content:space-between}.rqbar>i{display:block;height:5px;border-radius:9px;background:var(--line);overflow:hidden}.rqbar>i i{display:block;height:100%;background:var(--yel);border-radius:9px;transition:width .5s}.rqbar small{color:var(--mut);font-weight:700}.rqbar.ok{border-color:var(--ok)}.rqbar.ok>i i{background:var(--ok)}.rqbar.ok b{color:var(--ok)}
+.rqs.na,.rqdn .na{border-color:var(--line2);color:var(--mut)}.rqs.na small{color:var(--mut)}
+.gfin.wait{background:transparent;border:2px solid var(--warn);color:var(--warn)}
+.rqgate{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;border:2px solid var(--warn);background:var(--bg2);font-size:13px}.rqgate>b{font-size:16px}.rqgate .go{min-height:44px;font-size:14px}.rqgate .ghost{min-height:42px;font-size:13px}
+.rqcard>.hd{width:100%;padding:0;background:none;border:0;color:var(--ink);text-align:left;min-height:44px}.rqcard>.hd>span{display:flex;flex-direction:column;gap:2px;min-width:0}.rqcard>.hd .meta{font-size:13px;font-weight:600}.rqcard>.hd h3{margin:0}.rqcard>.hd>b{font-size:18px;white-space:nowrap}.rqcard>.hd i{font-style:normal;color:var(--mut)}
+.rqcard.small{border-color:var(--line)}
+.rqtabs{display:flex;gap:6px}.rqtabs button{flex:1;min-height:44px;padding:6px 8px;border:1px solid var(--line2);font-size:14px}.rqtabs [aria-selected=true]{background:var(--navy);border-color:var(--yel);color:var(--yel)}
+.rqcard>.hd,.rqbar{font-family:inherit}.rqcard>.hd h3{font-family:"Archivo",system-ui,sans-serif}

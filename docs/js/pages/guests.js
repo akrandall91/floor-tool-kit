@@ -119,9 +119,9 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
   return `<article class="gp" data-k="gp${g.id}" data-v="${ck}">
     <div class="gtop"><div><h2>${esc(gName(g)||'New guest')}</h2><span class="meta">${esc(GSRC[g.src]||'')}${gReason(g)?' · '+esc(gReason(g)):''}${v?' · '+esc(vname(v)):f.ymm?' · '+esc(f.ymm):''}</span></div><div class="gclock"><b class="num">${fmin(mins(t-g.at))}</b><small>on the lot</small></div></div>
     ${temp}<div class="heat t-${b}"><i style="width:${hs.s*10}%"></i><span>${b==='hot'?'Heating up':b==='warm'?'Warm':'Cooling'}${tr>0?' ↑':tr<0?' ↓':''}</span></div>
-    ${propAlert(g)}${banner}${rqOpenN(g)?rqCard('g'+g.id):''}${fromPhone}${nextBtns}
+    ${propAlert(g)}${banner}${rqTop(g)?rqCard('g'+g.id):''}${fromPhone}${nextBtns}
     <div class="card sayit"><label for="gsay" style="margin-top:0">What did they say? <span class="opt">Type or dictate · fills the sheet and goes to the desk</span></label>${notes}<div class="gnote"><textarea id="gsay" rows="1" placeholder="Trading a 2016 Civic, owes 6k, wants under 400, wife decides" enterkeyhint="send" maxlength="240"></textarea><button type="button" class="go" data-say="1">Send</button></div></div>
-    ${fast}${propCard(g)}${rqOpenN(g)?'':rqCard('g'+g.id)}${collectCard(g)}${coach}${road}
+    ${fast}${propCard(g)}${rqTop(g)?'':rqCard('g'+g.id)}${ddRow(g)}${coach}${road}
     <details class="tl2"><summary>Every step and time</summary><div class="gsteps">${VSTEPS.map((s,k)=>{const at=gAt(g,s.id);return k===0?'':`<button type="button" data-step="${s.id}" class="${at?'on':''}${s.kind===1?' dk':s.kind===2?' yes':''}" aria-pressed="${!!at}">${esc(s.l)}<small>${at?clock(at)+' · tap to undo':s.kind===1?'Calls the desk':s.kind===2?'Tells the desk':'Tap when it happens'}</small></button>`}).join('')}</div>
       <div class="tlist">${gTimeline(g).map(r=>`<span><b>${clock(r.t)}</b> ${esc(r.l)}</span>`).join('')}</div></details>
     <h3 class="gall">Everything else</h3>${secs}
@@ -184,18 +184,10 @@ function propAlert(g){const U=ppUnseen(g);if(!U.length)return '';const r=U.find(
   if(chk)return `<button type="button" class="ppnew chk" data-propshow="${g.id}" data-pr="${r.id}" data-k="ppn${g.id}:${r.id}:c"><span class="ppnew1">💲 Numbers are in</span><span class="ppnew2">Read from ${r.scan&&r.scan.how==='pdf'?'the PDF':'the photo'}${r.veh?' · '+esc(r.veh):''}. Check them before ${esc(g.fn||'they')} sees them.</span><span class="ppnew3">Check →</span></button>`;
   return `<button type="button" class="ppnew" data-propshow="${g.id}" data-pr="${r.id}" data-k="ppn${g.id}:${r.id}"><span class="ppnew1">💲 Numbers are in</span><span class="ppnew2">${esc(ppLabel(r))}${r.veh?' · '+esc(r.veh):''}${U.length>1?' · +'+(U.length-1)+' more':''}</span><span class="ppnew3">Show ${esc(g.fn||'them')} →</span></button>`}
 const PPSCANBTN=(g,more)=>`<button type="button" class="ghost ppscanb" data-ppscan="${g.id}">📷 Scan ${more?'another':'a'} proposal <span class="meta">photo or PDF</span></button>`;
-/* What to collect: once they say yes (or came in as a done deal), the exact list for this deal,
-   built from the same checklist finance and the sales phone use (CK in process.js). Ticks here carry into the deal when the desk sends it. */
-function guestDeal(g){const f=gF(g);return {gid:g.id,t:f.pay==='Cash'||ppCashYes(g)?'cash':'finance',dl:'lot',dd:g.dd?1:0}}
-function ppCashYes(g){const r=typeof ppLatest==='function'&&ppLatest(g);return !!(r&&(r.cash||ppPicked(r)&&ppPicked(r).cash))}
-function collectCard(g){if(g.st!=='lot')return '';const yes=!!gAt(g,YES)||!!g.dd;
-  if(!yes)return `<div class="ddrow"><button type="button" class="ghost" data-dd="1">Done deal? Skip to paperwork</button></div>`;
-  const d=guestDeal(g),x=dealFacts(d),ck=g.ck0||{},its=CK.filter(c=>c.grp==='cust'&&c.own!=='f'&&!c.stip&&ckFits(d,c,x)),fin=CK.filter(c=>c.grp==='cust'&&c.own==='f'&&ckFits(d,c,x)),dn=its.filter(c=>ck[c.id]).length;
-  return `<div class="card coll"><div class="hd"><h3>What to collect</h3><b class="num" style="color:${dn===its.length?'var(--ok)':'var(--yel)'}">${dn}/${its.length}</b></div>
-    <span class="meta">${g.dd?'Done deal · ':''}${x.cash?'Cash':x.own?'Their own bank':'Financing with us'}${x.noTrade?'':' · trade-in'}${x.cosig?' · co-signer':''}${x.oos?' · out of state':''}</span>
-    ${its.map(c=>`<button type="button" class="cit ${ck[c.id]?'on':''}" role="checkbox" aria-checked="${!!ck[c.id]}" data-ckk="${c.id}"><i>${ck[c.id]?'✓':''}</i>${esc(ckLabel(c.id,'lot',x))}</button>`).join('')}
-    ${fin.length?`<span class="meta" style="font-size:12px">Finance collects: ${fin.map(c=>esc(ckLabel(c.id,'lot',x))).join(' · ')}</span>`:''}
-    <span class="meta" style="font-size:12px">Look at the license and insurance card and tick them. Don’t photograph them into this sheet. ${g.dd?'<button type="button" class="lnk" data-dd="1">Not a done deal</button>':''}</span></div>`}
+/* Done deals skip the visit questions and go straight to the Before finance list (requests.js) */
+/* on top once they've said yes or the desk is waiting on something; lower down while the visit is still going */
+const rqTop=g=>rqMiss(g).length>0&&(rqYes(g)||Object.keys(g.rq||{}).some(id=>g.rq[id].by&&rqSt(g,id)==='ask'));
+const ddRow=g=>g.st!=='lot'?'':g.dd?'<div class="ddrow"><button type="button" class="ghost" data-dd="1">Not a done deal</button></div>':gAt(g,YES)?'':'<div class="ddrow"><button type="button" class="ghost" data-dd="1">Done deal? Skip to paperwork</button></div>';
 function propCard(g){const C=ppCars(g);if(!C.length)return `<div class="ppscanrow">${PPSCANBTN(g)}${SCANQ.busy===g.id?' <span class="meta">Reading…</span>':''}</div>`;const all=ppList(g),r0=C[0],n=r0.no,ob=n&&n.why&&n.why.length?PPNO.find(z=>z[0]===n.why[0]):null,tk=ob&&PLAY[ob[2]],yes=C.find(r=>r.pick);
   const line=r=>`<div class="pprl"><div><b>${C.length>1?esc(ppCarName(r))+' · ':''}${esc(ppLabel(r))}</b><span class="meta">${esc(ppState(r))} · ${clock(r.at)}</span></div><button type="button" class="ghost" data-propshow="${g.id}" data-pr="${r.id}">Show</button></div>`;
   return `<div class="card ppcard${yes?' picked':n?' notyet':''}" data-k="pp${g.id}" data-v="${all.length}|${yes?1:0}|${n?1:0}"><div><span class="cap">Numbers from DriveCentric${C.length>1?' · '+C.length+' cars':''}</span>
@@ -412,7 +404,6 @@ function wire(){const root=$('gv').parentElement;
     if(d.leave){gLeave=!gLeave;render();if(gLeave)setTimeout(()=>document.querySelector('.gleave')&&document.querySelector('.gleave').scrollIntoView({behavior:MOT?'smooth':'auto'}),50);return}
     if(d.leavex){gLeave=false;render();return}
     if(d.lr){gupd(g.id,x=>{gSet(x,'_lr',d.lr)});return}
-    if(d.ckk){gupd(g.id,x=>{x.ck0=x.ck0||{};if(x.ck0[d.ckk])delete x.ck0[d.ckk];else x.ck0[d.ckk]=1});return}
     if(d.dd){gupd(g.id,x=>{x.dd=x.dd?0:1;gPrefill(x)});return}
     if(d.fitsee){const v=IMAP.get(d.fitsee),lab=v?v.sk+' '+vname(v):d.fitsee;gupd(g.id,x=>{const L=(gF(x).shown||[]).slice(),i=L.findIndex(s=>String(s.x).split(' ')[0]===d.fitsee);if(i>=0)L.splice(i,1);else L.push({x:lab,r:gGM?'Wants to see':''});gSet(x,'shown',L)});if(gGM)$('ggm').dataset.h='';return}
     if(d.fit){const v=IMAP.get(d.fit);gupd(g.id,x=>{gSet(x,'sk',d.fit);if(v&&!gF(x).ymm)gSet(x,'ymm',vname(v));gPrefill(x)});ptoast((v?vname(v):d.fit)+' picked. Go get the keys.');return}
