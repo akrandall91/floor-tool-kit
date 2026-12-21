@@ -11,10 +11,13 @@
      arrive  they're here now: the New guest form opens filled in, the salesperson taps Start the visit.
      expect  an appointment: they go on the Expected list (guest sheet and desk) until they show up.
 
-   Packet text: "FTK1:" + base64url(JSON). Fields: v, mode, fn, ln, src, bbf, sk, ymm, tymm, qf, why, at, sp, k. */
+   Packet text: "FTK1:" + base64url(JSON). Fields: v, mode, fn, ln, src, bbf, sk, ymm, tymm, qf, why, at, sp, k,
+   tp (counts only, from DriveCentric's activity: c calls, t texts and e emails sent, r replies, a appointments, v visits, age days since the first one, last days since the last). */
 'use strict';
 const EXSRC=['fresh','internet','phone','back'],EXSRC1=['fresh','internet','phone'];
 const exClean=t=>String(t==null?'':t).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'').replace(/(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g,'').replace(/\s+/g,' ').trim();
+/* the touch counts: whole numbers only, nothing else gets through */
+const tpClean=o=>{if(!o||typeof o!=='object')return null;const r={};['c','t','e','r','a','v','age','last'].forEach(k=>{const n=Math.round(+o[k]);if(n>=0&&n<10000)r[k]=n});return Object.keys(r).length?r:null};
 const exCap=w=>exClean(w).replace(/(^|[\s'’-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).slice(0,30);
 /* read a packet from pasted text or a message; returns a clean packet or null */
 function exParse(x){let o=x;
@@ -26,7 +29,7 @@ function exParse(x){let o=x;
   const isScan=o.mode==='scan'&&typeof Blob!=='undefined'&&o.file instanceof Blob;
   return {mode:isScan?'scan':o.mode==='proposal'?'proposal':o.mode==='expect'&&at?'expect':'arrive',pr:o.mode==='proposal'?o.pr:null,file:isScan?o.file:null,fname:exClean(o.fname).slice(0,80),fn,ln,src:EXSRC.includes(o.src)?o.src:'internet',bbf:EXSRC1.includes(o.bbf)?o.bbf:'',
     sk:/^[A-Z0-9-]{3,12}$/i.test(o.sk||'')?String(o.sk).toUpperCase():'',ymm:exClean(o.ymm).slice(0,40),tymm:exClean(o.tymm).slice(0,40),
-    qf:exClean(o.qf).slice(0,240),why:exClean(o.why).slice(0,160),at,sp:exClean(o.sp).slice(0,40),k:exClean(o.k).slice(0,60)||(fn+' '+ln).toLowerCase()}}
+    qf:exClean(o.qf).slice(0,240),why:exClean(o.why).slice(0,160),tp:tpClean(o.tp),at,sp:exClean(o.sp).slice(0,40),k:exClean(o.k).slice(0,60)||(fn+' '+ln).toLowerCase()}}
 /* the expected list: still coming (not arrived, not a no-show), soonest first */
 const exAll=()=>Object.values(S.ex||{});
 const exOpen=sp=>exAll().filter(x=>!x.arr&&!x.ns&&(!sp||x.sp===sp)).sort((a,b)=>a.at-b.at);
@@ -39,7 +42,7 @@ function exWhen(x){const t=now(),d=new Date(x.at),late=t-x.at;
   return (sameDay?'':DAYS[d.getDay()]+' ')+clock(x.at).replace(/\s?([AP])M/i,(m,a)=>a.toLowerCase()+'m')}
 /* save an expected guest (an appointment set in DriveCentric). Same person twice updates the one already there. */
 function exAdd(p,me){let id=0;act(()=>{const old=exOpen().find(x=>x.k===p.k);id=old?old.id:S.exseq++;
-  S.ex[id]=Object.assign(old||{id,made:now()},{fn:p.fn,ln:p.ln,src:p.src,bbf:p.bbf,sk:p.sk,ymm:p.ymm,tymm:p.tymm,qf:p.qf,why:p.why,at:p.at,k:p.k,sp:S.sp.some(x=>x.n===p.sp)?p.sp:(me||p.sp||'')});
+  S.ex[id]=Object.assign(old||{id,made:now()},{fn:p.fn,ln:p.ln,src:p.src,bbf:p.bbf,sk:p.sk,ymm:p.ymm,tymm:p.tymm,qf:p.qf,why:p.why,tp:p.tp||null,at:p.at,k:p.k,sp:S.sp.some(x=>x.n===p.sp)?p.sp:(me||p.sp||'')});
   addLog(`${first(S.ex[id].sp||'Someone')} expects ${short(exName(S.ex[id]))} at ${clock(p.at)}${old?' (updated)':''}`)});return id}
 function exNoShow(id){act(()=>{const x=S.ex[id];if(!x)return;x.ns=now();addLog(`${short(exName(x))} didn't show (${first(x.sp)})`)})}
 /* desk: one line of who's coming today */

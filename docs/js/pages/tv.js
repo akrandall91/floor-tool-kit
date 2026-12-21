@@ -9,7 +9,7 @@ const FUN=[
   ['Help us out','Loving the experience? Tell Google.','Scan the code at the top right. Mention your salesperson by name.'],
   ['Car trivia','The average car has about 30,000 parts.','Counting every screw. Every one of yours was checked.']];
 /* customer TV: no wait times, no prices, no deal type */
-let tvSeen=null,fxQ=[],fxCur=null,fxUntil=0,moment=null,momentUntil=0,spotI=0,tvPage=0,tvTick=0,funI=0,WX=null,wxAt=0;
+let tvSeen=null,tvEvSeen=null,fxQ=[],fxCur=null,fxUntil=0,moment=null,momentUntil=0,spotI=0,tvPage=0,tvTick=0,funI=0,WX=null,wxAt=0;
 /* the car-prep strip: [label, checklist id ('' = the whole car is ready), icon, ...] */
 const PREPI=[['Wash','detail','M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z','just got a fresh wash','Detailed inside and out, ready to shine.','is getting a fresh wash'],
   ['Gas','gas','M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h4','is fueled up','Filled up so you can drive straight home.','is getting gas'],
@@ -23,11 +23,20 @@ function tvEvents(){
   const cs=tvCustomers(),ids=new Set(cs.map(c=>c.id)),seen={ids,sg:{},cd:{},ok:new Set(S.pull.filter(p=>p.ok).map(p=>p.cu+p.at)),call:S.call&&S.call.at,celeb:S.celeb&&S.celeb.at};
   cs.forEach(c=>{seen.sg[c.id]=!!c.d.sg;seen.cd[c.id]=ckGet(c.d).cd});Object.entries(S.post).forEach(([id,d])=>{seen.cd[id]=ckGet(d).cd});
   const fresh=x=>rt()-x<30000;
+  /* the shared moments (deals.js cheer): every screen plays them at the same go time. The TV's versions are for customers: no units, no ranks */
+  if(tvEvSeen===null)tvEvSeen=new Set(S.ev.map(e=>e.id));
+  else S.ev.forEach(e=>{if(tvEvSeen.has(e.id))return;tvEvSeen.add(e.id);const age=rt()-(e.go||e.at),go=e.go||0;if(e.dl==='ship')return;
+    if(e.k==='yes'&&age<30000){tvDid.add('y'+e.gid);fxQ.push({k:'accept',name:e.c||'',model:e.car||'',car:!!e.car,ms:6000,go})}
+    else if(e.k==='signed'&&age<30000&&!tvDid.has('s'+e.did)){tvDid.add('s'+e.did);fxQ.push({k:'signed',name:e.name||e.c||'Guest',ms:5200,go})}
+    else if(e.k==='out'&&age<40000)fxQ.push({k:'gongup',name:e.name||e.c||'',car:e.car||'',ms:6500,go})
+    else if((e.k==='gong'||e.k==='off')&&age<60000){if(!tvDid.has('c'+e.did)){tvDid.add('c'+e.did);fxQ.push({k:'celeb',c:{name:e.name||e.c||'Guest',car:e.k==='gong'?e.car:e.car,dl:e.dl||'lot'},ms:15000,go,gong:e.k==='gong'})}
+      else if(e.k==='off'&&e.c)fxQ.push({k:'bye',name:e.c,car:e.car||'',ms:5200,go})}});
   if(tvSeen){
-    cs.forEach(c=>{if(!tvSeen.ids.has(c.id)&&!c.d.hide&&fresh(c.d.at))fxQ.push({k:'accept',name:short(c.d.cu),model:model(c.d),car:!!c.d.vn,ms:5200})});
-    if(S.celeb&&S.celeb.at!==tvSeen.celeb&&rt()-S.celeb.at<20000)fxQ.push({k:'celeb',c:S.celeb,ms:15000});
+    cs.forEach(c=>{if(!tvSeen.ids.has(c.id)&&!c.d.hide&&fresh(c.d.at)&&!(c.d.gid&&tvDid.has('y'+c.d.gid)))fxQ.push({k:'accept',name:short(c.d.cu),model:model(c.d),car:!!c.d.vn,ms:5200})});
+    /* the tour and demo still drive the finale with S.celeb; on the floor it plays with the gong */
+    if(demoOn()&&S.celeb&&S.celeb.at!==tvSeen.celeb&&rt()-S.celeb.at<20000&&!tvDid.has('c'+S.celeb.did)){tvDid.add('c'+S.celeb.did);fxQ.push({k:'celeb',c:S.celeb,ms:15000})}
     if(S.call&&S.call.at!==tvSeen.call&&fresh(S.call.at))fxQ.push({k:'turn',name:S.call.name,mgr:S.call.mgr,o:S.call.o,ms:6000});
-    cs.forEach(c=>{if(c.d.sg&&tvSeen.sg[c.id]===false)fxQ.push({k:'signed',name:tvName(c.d),ms:5200})});
+    cs.forEach(c=>{if(c.d.sg&&tvSeen.sg[c.id]===false&&!tvDid.has('s'+c.id)){tvDid.add('s'+c.id);fxQ.push({k:'signed',name:tvName(c.d),ms:5200})}});
     const all=[...cs.map(c=>[c.id,c.d]),...Object.entries(S.post).map(([id,d])=>[+id,d])];
     all.forEach(([id,d])=>{const was=tvSeen.cd[id],nowc=ckGet(d).cd;if(!was||d.hide)return;
       const P2=PREPI.find(p=>p[1]&&nowc[p[1]]&&!was[p[1]]);const ready=carReady(d)&&CAR.some(k=>!was[k]);
@@ -52,6 +61,13 @@ function fxHTML(f){
   if(f.k==='carExpress')return `<div class="col"><span style="font-size:22px;letter-spacing:.35em;font-weight:800;color:var(--mut)">EXPRESS PICKUP</span>
     <div style="display:flex;gap:18px;align-items:flex-end">${[1,2,3].map(n=>`<div style="width:150px;height:240px;border:4px dashed ${n===2?'var(--yel)':'var(--line2)'};border-top:0;border-radius:0 0 14px 14px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px">${n===2?'<svg aria-hidden="true" width="90" height="150" viewBox="0 0 28 64" style="animation:park 1.3s cubic-bezier(.2,.9,.3,1) both"><rect x="3" y="4" width="22" height="56" rx="8" fill="#eef1f8"/><rect x="6" y="14" width="16" height="10" rx="3" fill="#3f8ee0"/><rect x="6" y="40" width="16" height="8" rx="3" fill="#3f8ee0"/></svg>':''}</div>`).join('')}</div>
     <span style="font-size:62px;font-weight:900;font-stretch:118%;line-height:1;animation:rise .5s 1s both">${esc(f.name)}, your ${esc(f.model)} is being staged</span><span style="font-size:26px;color:var(--ok);font-weight:800;animation:rise .5s 1.2s both">Ready for you at Express Pickup</span></div>`;
+  if(f.k==='gongup')return `<div style="position:absolute;width:1300px;height:1300px;border-radius:50%;background:radial-gradient(circle,#f8d43b33,transparent 62%);animation:goutglow 1.6s ease-in-out infinite alternate"></div>
+    <div class="col" style="gap:18px"><span style="font-size:22px;letter-spacing:.35em;font-weight:800;color:var(--mut)">ALL SIGNED · ON YOUR WAY OUT</span>
+    <span style="font-size:${String(f.name).length>10?110:140}px;line-height:.95;font-weight:900;font-stretch:122%;color:var(--yel);animation:pop .7s cubic-bezier(.2,.9,.3,1.3)">Congratulations, ${esc(f.name||'friend')}!</span>
+    <span style="font-size:44px;font-weight:800;animation:rise .5s .35s both">🔔 Time to ring the gong</span>
+    <span style="font-size:24px;color:var(--soft);animation:rise .5s .55s both">Everyone at Impex celebrates every car that goes home.</span></div>`;
+  if(f.k==='bye')return `<div class="col" style="gap:16px"><svg aria-hidden="true" width="420" height="180" viewBox="0 0 64 28" style="animation:carout 2.4s cubic-bezier(.6,0,.4,1) .4s both"><path d="M4 20h56v-4l-8-2-8-8H20l-8 8-8 2z" fill="#eef1f8"/><path d="M22 8h8v6H15zM33 8h9l6 6H33z" fill="#3f8ee0"/><circle cx="16" cy="22" r="5" fill="#0b1433" stroke="#eef1f8" stroke-width="1.5"/><circle cx="48" cy="22" r="5" fill="#0b1433" stroke="#eef1f8" stroke-width="1.5"/></svg>
+    <span style="font-size:110px;font-weight:900;font-stretch:120%;line-height:1;color:var(--yel);animation:pop .6s cubic-bezier(.2,.9,.3,1.3)">Drive safe, ${esc(f.name)}!</span><span style="font-size:30px;color:var(--soft);animation:rise .5s .3s both">Enjoy your ${esc(f.car||'new car')}. Welcome to the Impex family.</span></div>`;
   if(f.k==='celeb'){const c=f.c,cols=['#f8d43b','#3f8ee0','#2fd17a','#ffffff','#ffb35c'],dl=DL[c.dl||'lot'],n=Math.round(S.sp.reduce((a,x)=>a+x.u,0));
     return `${Array.from({length:36},(_,k)=>`<i class="conf" style="left:${(k*44+13)%1600}px;background:${cols[k%5]};animation-duration:${3+(k%5)*.6}s;animation-delay:${-(k%9)*.45}s"></i>`).join('')}
     <div class="revc"><span class="qrimg" style="width:180px;height:180px">${qrOf(reviewURL())}</span><b style="font-size:20px">Loved it? Tell Google</b><span style="font-size:14px;font-weight:700">Scan to leave a review</span></div>
@@ -71,7 +87,9 @@ function tv(){
   fxQ.forEach(f=>{if(!f.q)f.q=Date.now()});
   // a moment that waited too long is old news: skip it. When several are waiting, each plays shorter so the TV keeps up.
   while(!fxCur&&fxQ.length&&Date.now()-fxQ[0].q>(fxQ[0].k==='celeb'?45000:20000))fxQ.shift();
-  if(!fxCur&&fxQ.length){fxCur=fxQ.shift();fxUntil=Date.now()+fxCur.ms*(fxQ.length>=2?.55:fxQ.length===1?.8:1);ping({accept:'accept',turn:'call',signed:'signed',celeb:'celeb',carLot:'car',carExpress:'car'}[fxCur.k])}
+  fxQ.sort((a,b)=>(a.go||0)-(b.go||0));
+  if(!fxCur&&fxQ.length&&(fxQ[0].go||0)<=rt()){fxCur=fxQ.shift();fxUntil=Date.now()+fxCur.ms*(fxQ.length>=2?.55:fxQ.length===1?.8:1);if(fxCur.gong)ping('gong');ping({accept:'accept',turn:'call',signed:'signed',celeb:'celeb',carLot:'car',carExpress:'car',gongup:'moment',bye:'car'}[fxCur.k])}
+  else if(!fxCur&&fxQ.length){clearTimeout(tvGoT);tvGoT=setTimeout(tv,Math.max(20,fxQ[0].go-rt()+20))}
   if(fxCur&&Date.now()>fxUntil){fxCur=null;if(fxQ.length)return tv()}
   if(moment&&Date.now()>momentUntil)moment=null;
   const t=now(),dt=new Date(t),cs=tvCustomers(),per=7,pages=Math.max(1,Math.ceil(cs.length/per));tvPage%=pages;if(cs.length)spotI%=cs.length;
@@ -112,6 +130,7 @@ function tv(){
   put('tvH',hdr,'tv');put('tvM','<main>'+mainH+'</main>','tv');put('tvF',ftr,'tv');put('tvMo',mo,'tv');put('tvX',fx,'tv');put('tvMsg',tvMsgCard(),'tv');
 }
 /* a new message for customers slides in from the side for 12 seconds */
+const tvDid=new Set();let tvGoT=0;
 let tvMsgSeen=null,tvMsgNow=null,tvMsgUntil=0;
 function tvMsgCard(){const L=msgsFor('tv');if(tvMsgSeen===null){tvMsgSeen=new Set(L.map(m=>m.id));return ''}
   const n=L.find(m=>!tvMsgSeen.has(m.id));if(n){tvMsgSeen.add(n.id);tvMsgNow=n;tvMsgUntil=Date.now()+12000;ping('moment')}

@@ -74,5 +74,5 @@ function showQR(d,me){const p=$('pop');p.innerHTML=`<div class="qrfull" role="di
   $('qrc').onclick=()=>{p.innerHTML=''};$('qrd').onclick=()=>{p.innerHTML='';act(()=>{const x=dealRef(qrOpen);if(!x)return;const g=ckGet(x);g.cd.photo=1;ckPut(x,g)});ptoast('Review ask done. Nice work.')}}
 
 page({who:()=>hashArg==='follow'&&demoOn()?'':S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
-  sound:1,spread:4000,render(){run(sales);run(spBadge)},
+  sound:1,spread:1800,render(){run(sales);run(spBadge)},
   every:()=>P.spme&&(myDeals(P.spme).length||S.pull.some(p=>p.sp===P.spme&&!p.ok))?2:4}); // nobody in finance: check every 12 s

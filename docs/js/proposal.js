@@ -91,7 +91,7 @@ function ppNote(x,t){if(!x.notes)x.notes=[];x.notes.push({t:now(),x:t.slice(0,14
 function ppAccept(x,rid,i){const p=ppById(x,rid),o=p&&(i<0&&!p.opts.length&&p.otd?{cash:1,d:p.otd}:p.opts[i]);if(!o)return false;const t=now();
   ppList(x).forEach(r=>{if(r!==p&&r.pick){r.pick=null;r.acc=0}});p.pick={i,at:t};p.acc=t;p.no=null;ppStamp(x,'pick');ppStamp(x,YES);
   if(!(x.ask&&!x.ask.ok&&x.ask.s===YES)){x.ask={s:YES,at:t,ok:0,by:''};x.calls=(x.calls||0)+1}
-  ppNote(x,'Said yes to '+ppOptTxt(o)+' ('+ppLabel(p)+(p.veh?', '+p.veh:'')+')');addLog(`🎉 ${short(gName(x))} said yes: ${ppOptTxt(o)}${p.veh?' · '+p.veh:''} · ${first(x.sp)}`);return true}
+  ppNote(x,'Said yes to '+ppOptTxt(o)+' ('+ppLabel(p)+(p.veh?', '+p.veh:'')+')');addLog(`🎉 ${short(gName(x))} said yes: ${ppOptTxt(o)}${p.veh?' · '+p.veh:''} · ${first(x.sp)}`);if(typeof cheerYes==='function')cheerYes(x);return true}
 /* not yet: what's off, what would work, and a call to the desk for a T.O. */
 function ppDecline(x,rid,n){const p=ppById(x,rid);if(!p)return false;const t=now();
   p.no={why:(n.why||[]).filter(k=>PPNOL[k]).slice(0,6),mo:ppNum(n.mo),down:n.down===''||n.down==null?null:ppNum(n.down),say:exClean(n.say).slice(0,140),at:t};p.pick=null;p.acc=0;

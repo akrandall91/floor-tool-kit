@@ -108,7 +108,7 @@ const rt=()=>Date.now()+(WEB?skew:0);
 const now=()=>WEB?rt():Date.now()+S.off;
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function trim(hard){const n=hard?12:30;if(S.log.length>n)S.log.length=n;if(S.over.length>(hard?10:30))S.over.length=hard?10:30;if(S.pull.length>(hard?8:20))S.pull.length=hard?8:20;
-  if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);if(S.ev.length>(hard?8:20))S.ev=S.ev.slice(-(hard?8:20));for(const k in S.gq)if(now()-S.gq[k].at>6*3600000)delete S.gq[k];
+  if(S.td.length>(hard?25:70))S.td.length=hard?25:70;if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);if(S.ev.length>(hard?12:30))S.ev=S.ev.slice(-(hard?12:30));for(const k in S.gq)if(now()-S.gq[k].at>6*3600000)delete S.gq[k];
   for(const k in S.ex){const x=S.ex[k],done=x.arr||x.ns;if(done?now()-done>12*3600000:now()-(x.at||x.made)>36*3600000)delete S.ex[k]}
   for(const k in S.pp)if(now()-(S.pp[k].at||0)>8*3600000)delete S.pp[k];
   const t=now();for(const k in S.post)if(t-S.post[k].at>6*3600000)delete S.post[k];for(const k in S.g){const g=S.g[k];if(g.st!=='lot'&&t-(g.up||g.at)>(hard?3600000:4*3600000)){S.gx.push(gRow(g));delete S.g[k]}}}
@@ -158,7 +158,7 @@ async function poll(){
   if(inflight||pend.length||document.visibilityState==='hidden')return;
   if(++pollN%(PAGE.every?PAGE.every():2))return;
   try{const j=await api('v');if(j.status!==200)throw 0;setConn(true);remoteV=Math.max(remoteV,+j.v||0);
-    if(j.v>V)setTimeout(pull,Math.random()*(PAGE.spread||2500));if(j.pw!==gateRev){if(gateRev!==undefined)recheckGate();gateRev=j.pw}if(PAGE.inv&&j.inv!==lastInv){if(lastInv)loadInv().then(render);lastInv=j.inv}}
+    if(j.v>V)setTimeout(pull,Math.random()*(PAGE.spread||1200));if(j.pw!==gateRev){if(gateRev!==undefined)recheckGate();gateRev=j.pw}if(PAGE.inv&&j.inv!==lastInv){if(lastInv)loadInv().then(render);lastInv=j.inv}}
   catch(e){setConn(false)}
 }
 function startPolling(){
@@ -258,7 +258,9 @@ function lockBox(id,title,next){
 }
 
 /* two-tap buttons (Deal done, Customer left, Remove) */
-function twoTap(b,label,cls){if(b.dataset.sure)return true;b.dataset.sure=1;b.classList.add('sure');if(cls)b.classList.add(cls);const t0=b.innerHTML;b.textContent=label;
+/* the second tap counts even if the screen redrew the button between taps (live updates can land mid-tap) */
+const TWO={};
+function twoTap(b,label,cls){const k=label+'|'+JSON.stringify(Object.assign({},b.dataset,{sure:''}));if(b.dataset.sure||Date.now()-(TWO[k]||0)<4000){delete TWO[k];return true}TWO[k]=Date.now();b.dataset.sure=1;b.classList.add('sure');if(cls)b.classList.add(cls);const t0=b.innerHTML;b.textContent=label;
   setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.classList.remove('sure','l');b.innerHTML=t0}},4000);return false}
 function put(id,html,parent){let e=$(id);if(!e){e=document.createElement('div');e.id=id;e.style.display='contents';$(parent).appendChild(e)}if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}}
 /* while a customer has the iPad (guests.js lockOn), staff messages wait: they can name other customers */

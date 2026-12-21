@@ -62,6 +62,7 @@ function gLearn(g){if(!g||g.lrn||!g.sp)return;g.lrn=1;g.vs=gVs(g);const r=lrRow(
   const bump=(o,k)=>{if(!k)return;const a=o[k]||(o[k]=[0,0]);a[0]++;a[1]+=fin};
   bump(m.src,g.src);((g.src==='back'?f.bbwhy:f.here)||[]).forEach(x=>bump(m.why,x));bump(m.dr,gAt(g,'drive')?'y':'n');(f.objs||[]).forEach(o=>bump(m.ob,o));bump(m.tp,g.temp);
   if(g.rn){m.dw+=g.rw||0;m.dn+=g.rn}
+  if(typeof gGradeLearn==='function')try{gGradeLearn(m,g,fin)}catch(e){console.error(e)}
   if(sc===CHK.length){m.pf++;if(typeof pushEv==='function')pushEv({k:'perfect',sp:g.sp,c:first(g.fn)})}}
 /* the deal a guest turned into was delivered */
 function gSold(g){if(!g||g.sld)return;g.sld=1;const r=lrRow(g.sp);if(r)r.m.sold++}

@@ -74,9 +74,30 @@ const ownerName=(d,c)=>c==='a'?first(d.sp):c==='b'?first(d.sp2):c==='p'?'Porter'
 const dealRef=id=>S.deals[id]||S.post[id];
 
 function clearDay(){S.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in'});S.deals={};S.team.A.t=0;S.team.B.t=0;S.log=[];S.alerts=[];S.call=S.celeb=null;S.durs=[];S.td=[];S.post={};S.pull=[];S.g={};S.gx=[]}
-function clearMonth(){S.m.forEach(m=>{m.mc=0;m.mf=0});S.team.A.mo=0;S.team.B.mo=0;S.over=[];S.sp.forEach(x=>x.u=0);S.owed={cash:zn(S.m.length),finance:zn(S.m.length)};S.skip={cash:zn(S.m.length),finance:zn(S.m.length)}}
+function clearMonth(){S.m.forEach(m=>{m.mc=0;m.mf=0});S.team.A.mo=0;S.team.B.mo=0;S.over=[];S.sp.forEach(x=>{x.u=0;x.so=0;x.pl=0;x.sv=0});S.owed={cash:zn(S.m.length),finance:zn(S.m.length)};S.skip={cash:zn(S.m.length),finance:zn(S.m.length)}}
 const dayKey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const rankMap=()=>{const us=[...new Set(S.sp.map(x=>x.u))].sort((a,b)=>b-a);const r={};S.sp.forEach(x=>r[x.n]=us.indexOf(x.u)+1);return r};
+/* The sales board counts a delivery when the customer drives off, so the climb plays at that moment.
+   A deal finance finished is "on its way" (S.post) until then; it counts anyway once it leaves S.post (drove off, the 6-hour clean-up, or a new day). */
+const pendU=n=>Object.values(S.post||{}).reduce((a,d)=>a+(d.sp===n||d.sp2===n?(d.sp2?.5:1):0),0);
+const shownU=x=>Math.max(0,Math.round((x.u-pendU(x.n))*10)/10);
+const shownW6=x=>Math.max(0,Math.round((x.w[6]-pendU(x.n))*10)/10);
+const rankShown=()=>{const us=[...new Set(S.sp.map(shownU))].sort((a,b)=>b-a);const r={};S.sp.forEach(x=>r[x.n]=us.indexOf(shownU(x))+1);return r};
+/* "2026 Dodge Durango GT RWD" → "Durango" */
+const carShort=v=>{const p=String(v||'').replace(/^(19|20)\d{2}\s+/,'').split(/\s+/);return p.length>1?p[1]:p[0]||''};
+
+/* ===== celebrations: one moment, every screen at once =====
+   A moment goes into S.ev with go: the time every screen plays it (CHEER_LEAD after the tap, so screens that check
+   every few seconds all have it by then). The screen that made it counts down to go; one that hears late plays it right away.
+   yes     the customer said yes                  signed  signed with finance
+   out     finance is done: the build-up to the gong       gong  the gong: the big one, on the way out
+   off     they drove off: the sales board counts it, with the climb */
+const CHEER_LEAD=6500;
+const DEVID=(()=>{try{let d=sessionStorage.getItem('ftkDev');if(!d){d=Math.random().toString(36).slice(2,8);sessionStorage.setItem('ftkDev',d)}return d}catch(e){return 'x'}})();
+function cheer(k,o,after){const t=rt();pushEv(Object.assign({k},o,{go:t+CHEER_LEAD+(after||0),dv:DEVID}))}
+/* once per guest: the yes is celebrated where it happens (the iPad, a tap on the sheet, or the desk sending them to finance) */
+function cheerYes(g){if(!g||g.yv)return;g.yv=now();const f=g.f||{},L=typeof ppList==='function'?ppList(g):[],p=L.find(r=>r.pick)||L[L.length-1];
+  cheer('yes',{gid:g.id,sp:g.sp||'',c:first(g.fn)||'',car:carShort((p&&p.veh)||f.ymm||''),src:g.src||''})}
 /* new day: shift the 7-day counts, keep streaks (a day the store sold nothing, like a closed Sunday, doesn't break one) */
 function shiftDays(fromKey,toKey){let n=Math.round((new Date(toKey+'T12:00')-new Date(fromKey+'T12:00'))/864e5);if(!(n>0))return;n=Math.min(n,7);
   const storeSold=S.wk[6]>0;
@@ -89,11 +110,21 @@ function roll(){if(demoOn())return;const k=dayKey(now());if(S.day===k)return;if(
     S.day=k2;S.mon=k2.slice(0,7)})}
 
 /* a guest and their deal stay linked (deal.gid), so nobody drops off the board between the lot, finance and delivery */
-function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.dk=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[YES]=g.ts[YES]||t;d.ga=g.at;d.gb=g.src==='back'?1:0;if(!d.src){d.src=srcOf(g.src);d.bbf=gF(g).bbf||''}if(typeof gLearn==='function')gLearn(g)}
+function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.dk=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[YES]=g.ts[YES]||t;d.ga=g.at;d.gb=g.src==='back'?1:0;if(!d.src){d.src=srcOf(g.src);d.bbf=gF(g).bbf||''}if(typeof gLearn==='function')gLearn(g);
+  /* the shout-outs: closed without a manager T.O., and worked the plan (a B or better visit) */
+  d.solo=g.ts&&g.ts.to?0:1;
+  /* a team save: they said not yet, the salesperson brought the manager in (T.O.), and it became a yes */
+  {const L=typeof ppList==='function'?ppList(g):(g.pv||[]);d.save=g.ts&&g.ts.to&&L.some(r=>r.no||r.prevNo)?1:0}if(g.gr!=null){d.gp=g.gr;d.gl=g.gl}cheerYes(g)}
 function backToLot(d){const g=d.gid&&S.g[d.gid];if(g&&g.st==='fin'){g.st='lot';g.end=0;g.up=now()}}
 /* a desk manager answers a guest's call: keeps how long it took */
 function gAnswer(g,by){if(!g.ask||g.ask.ok)return false;g.ask.ok=1;g.ask.by=by;g.rw=(g.rw||0)+now()-g.ask.at;g.rn=(g.rn||0)+1;return true}
-function droveOff(id,by){const d=S.post[id];if(!d)return;addLog(`${short(d.cu)} drove off · ${first(d.sp)}`);delete S.post[id];S.pull.forEach(p=>{if(p.pid===id){p.ok=1;p.by=p.by||by}})}
+function droveOff(id,by){const d=S.post[id];if(!d)return;addLog(`${short(d.cu)} drove off · ${first(d.sp)}`);
+  const sps=d.sp2?[d.sp,d.sp2]:[d.sp],row=n=>S.sp.find(x=>x.n===n),rk0=rankShown(),u0=sps.map(n=>row(n)?shownU(row(n)):0);
+  delete S.post[id];S.pull.forEach(p=>{if(p.pid===id){p.ok=1;p.by=p.by||by}});
+  const rk1=rankShown(),me=d.sp,passed=S.sp.filter(x=>!sps.includes(x.n)&&rk0[x.n]<rk0[me]&&rk1[x.n]>rk1[me]).map(x=>x.n),tied=S.sp.filter(x=>!sps.includes(x.n)&&rk0[x.n]<rk0[me]&&rk1[x.n]===rk1[me]).map(x=>x.n),r=row(me)||{w:z7(),st:0};
+  const next=S.sp.filter(x=>rk1[x.n]===rk1[me]-1)[0];
+  cheer('off',{did:id,sp:d.sp,sp2:d.sp2||'',c:d.hide?'':first(d.cu),car:carShort(d.vn||d.v),u0,u1:sps.map(n=>row(n)?shownU(row(n)):0),r0:sps.map(n=>rk0[n]||0),r1:sps.map(n=>rk1[n]||0),
+    passed:passed.slice(0,4),tied:tied.slice(0,3),hot:shownW6(r),st:r.st+(r.w[6]>0?1:0),n:S.td.filter(x=>x.o==='d'&&!S.post[x.id]).length,gap:next?Math.round((shownU(next)-shownU(r))*10)/10:0,nxt:next?next.n:'',dl:d.dl||'lot',seen:d.gong?1:0,solo:d.solo||0,save:d.save||0,sv:Math.round((r.sv||0)*10)/10,gl:d.gl||'',so:Math.round((r.so||0)*10)/10,pl:Math.round((r.pl||0)*10)/10})}
 /* store units this month, and where that pace ends up */
 function storeMonth(){const dt=new Date(now()),units=Math.round(S.sp.reduce((a,x)=>a+x.u,0)),dim=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();return {units,goal:S.goal||500,pace:Math.round(units/Math.max(1,dt.getDate())*dim)}}
 
@@ -102,15 +133,17 @@ const tdRow=r=>{['h','s2','v','vt','src','bbf'].forEach(k=>{if(!r[k])delete r[k]
 function closeAlerts(m){S.alerts=S.alerts.filter(a=>a.mgr!==m.n)}
 function done(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const d=S.deals[id];if(!d)return;const t=now();
   if(d.startAt&&t-d.startAt>120000){S.durs.push(t-d.startAt);S.durs=S.durs.slice(-20)}
-  S.celeb={name:tvName(d),car:tvCar(d),dl:d.dl||'lot',at:rt()};addLog(`${m.n} finished ${short(d.cu)}`);
+  S.celeb={name:tvName(d),car:tvCar(d),dl:d.dl||'lot',at:rt(),did:id};addLog(`${m.n} finished ${short(d.cu)}`);
   const rk0=rankMap();if(typeof gSold==='function')gSold(S.g[d.gid]);
-  const sps=d.sp2?[d.sp,d.sp2]:[d.sp];sps.forEach(n=>{const r=S.sp.find(x=>x.n===n);if(r){r.u+=1/sps.length;r.w[6]=Math.round((r.w[6]+1/sps.length)*10)/10}
+  const sps=d.sp2?[d.sp,d.sp2]:[d.sp],plan=d.gp>=78;sps.forEach(n=>{const r=S.sp.find(x=>x.n===n);if(r){r.u+=1/sps.length;r.w[6]=Math.round((r.w[6]+1/sps.length)*10)/10;if(d.gid&&d.solo)r.so=(r.so||0)+1/sps.length;if(d.save)r.sv=(r.sv||0)+1/sps.length;if(plan)r.pl=(r.pl||0)+1/sps.length}
     S.pull.unshift({sp:n,cu:short(d.cu),mgr:m.n,sk:d.sk,v:d.v||'',dl:d.dl||'lot',at:t,pid:id})});
   S.wk[6]++;
-  {const rk1=rankMap(),e={sp:d.sp,sp2:d.sp2||'',car:d.vn||'',u:sps.map(n=>(S.sp.find(x=>x.n===n)||{u:0}).u),r0:sps.map(n=>rk0[n]||0),r1:sps.map(n=>rk1[n]||0),n:S.wk[6],first:S.wk[6]===1?1:0,bb:d.gb||d.src==='back'?1:0,src:d.src||'',bbf:d.bbf||''};
-    if((demoOn()&&!S.demo.tour)||S.gong==='auto')pushEv({k:'gong',...e});else S.gq[id]={at:t,sp:d.sp,sp2:d.sp2||'',e}}
+  {const rk1=rankMap(),e={did:id,sp:d.sp,sp2:d.sp2||'',car:d.vn||'',cs:carShort(d.vn||d.v),c:d.hide?'':first(d.cu),name:tvName(d),dl:d.dl||'lot',u:sps.map(n=>(S.sp.find(x=>x.n===n)||{u:0}).u),r0:sps.map(n=>rk0[n]||0),r1:sps.map(n=>rk1[n]||0),n:S.wk[6],first:S.wk[6]===1?1:0,bb:d.gb||d.src==='back'?1:0,src:d.src||'',bbf:d.bbf||'',solo:d.gid&&d.solo?1:0,save:d.save?1:0,gl:plan?d.gl:''};
+    /* the build-up: out of finance, gong next. Auto gong rings right after it */
+    cheer('out',{did:id,sp:d.sp,sp2:d.sp2||'',c:e.c,name:e.name,car:e.cs,mgr:m.n,dl:e.dl,gong:S.gong});
+    if((demoOn()&&!S.demo.tour)||S.gong==='auto')cheer('gong',e,7000);else S.gq[id]={at:t,sp:d.sp,sp2:d.sp2||'',e}}
   S.td.unshift(tdRow({id,c:short(d.cu),h:d.hide?1:0,m:i,t:d.t[0],o:'d',a:t,n:mins(t-(d.startAt||d.at)),s:d.sp,s2:d.sp2||'',v:String(d.vn||'').slice(0,28),tm:d.team,vt:d.ga?mins(t-d.ga):0,src:d.src||'',bbf:d.bbf||''}));if(typeof soldBy==='function')soldBy(d);
-  const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',ck:g.cd,ko:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||''};
+  const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',ck:g.cd,ko:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||'',solo:d.gid&&d.solo?1:0,save:d.save?1:0,gl:d.gp>=78?d.gl:''};
   S.pull=S.pull.filter(x=>!x.ok||t-x.at<3600000).slice(0,20);delete S.deals[id];closeAlerts(m);
   if(m.line.length)call(i)}
 function removeMgr(i){const m=S.m[i];if(!m||m.line.length||S.m.length<2)return;const n=S.m.length;
@@ -144,8 +177,8 @@ const avgMin=i=>{const r=S.td.filter(x=>x.m===i&&x.o==='d'&&x.n>2);return r.leng
 /* ===== the gong: every delivery rings it once =====
    S.gong: 'auto' rings when finance taps Deal done; 'tap' waits for the salesperson to ring it;
    'both' waits up to 3 minutes for the salesperson, then rings by itself. Floor screens play S.ev. */
-function pushEv(e){S.ev.push({...e,at:rt(),id:Math.random().toString(36).slice(2,8)});if(S.ev.length>20)S.ev.shift()}
-function ringGong(id,by){const q=S.gq[id];if(!q)return false;delete S.gq[id];pushEv({k:'gong',...q.e,by:by||''});addLog(`${by?first(by)+' rang':'The board rang'} the gong for ${short(q.sp)}${q.sp2?' + '+short(q.sp2):''}`);return true}
+function pushEv(e){S.ev.push({...e,at:rt(),id:Math.random().toString(36).slice(2,8)});if(S.ev.length>30)S.ev.shift()}
+function ringGong(id,by){const q=S.gq[id];if(!q)return false;delete S.gq[id];if(S.post[id])S.post[id].gong=1;cheer('gong',Object.assign({},q.e,{by:by||''}));addLog(`${by?first(by)+' rang':'The board rang'} the gong for ${short(q.sp)}${q.sp2?' + '+short(q.sp2):''}`);return true}
 const gongDue=()=>S.gong==='both'?Object.keys(S.gq).filter(k=>now()-S.gq[k].at>180000):[];
 function gongSweep(){if(gongDue().length)act(()=>gongDue().forEach(k=>ringGong(k,'')))}
 const myGongs=me=>Object.entries(S.gq).filter(([,q])=>q.sp===me||q.sp2===me).map(([id,q])=>({id,...q}));
