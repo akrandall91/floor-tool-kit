@@ -179,7 +179,7 @@ const avgMin=i=>{const r=S.td.filter(x=>x.m===i&&x.o==='d'&&x.n>2);return r.leng
    S.gong: 'auto' rings when finance taps Deal done; 'tap' waits for the salesperson to ring it;
    'both' waits up to 3 minutes for the salesperson, then rings by itself. Floor screens play S.ev. */
 function pushEv(e){const id=e.tid||Math.random().toString(36).slice(2,8);delete e.tid;S.ev.push({...e,at:rt(),id});if(S.ev.length>30)S.ev.shift()}
-function ringGong(id,by){const q=S.gq[id];if(!q)return false;delete S.gq[id];if(S.post[id])S.post[id].gong=1;cheer('gong',Object.assign({},q.e,{by:by||''}));addLog(`${by?first(by)+' rang':'The board rang'} the gong for ${short(q.sp)}${q.sp2?' + '+short(q.sp2):''}`);return true}
+function ringGong(id,by){const q=S.gq[id];if(!q)return false;delete S.gq[id];if(S.post[id])S.post[id].gong=1;cheer('gong',Object.assign({},q.e,{by:by||''}));addLog(`${(q.e&&q.e.name)||'The customer'} rang the gong · ${short(q.sp)}${q.sp2?' + '+short(q.sp2):''}${by?'':' (rang itself)'}`);return true}
 const gongDue=()=>S.gong==='both'?Object.keys(S.gq).filter(k=>now()-S.gq[k].at>180000):[];
 function gongSweep(){if(gongDue().length)act(()=>gongDue().forEach(k=>ringGong(k,'')))}
 const myGongs=me=>Object.entries(S.gq).filter(([,q])=>q.sp===me||q.sp2===me).map(([id,q])=>({id,...q}));

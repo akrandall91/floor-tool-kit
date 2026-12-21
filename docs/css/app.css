@@ -986,3 +986,4 @@ button:not(:disabled):active,.gchip:active,.ppopt:active,.ppcell:active{transfor
 .clr{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:16px;font-weight:700;padding:6px 2px;border-bottom:1px solid var(--line);animation:rise .4s both;animation-delay:calc(var(--i)*80ms)}
 .clr span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clr b{flex:none;font-size:26px;font-weight:900;color:var(--yel)}.clr small{display:block;color:var(--mut);font-size:12px;font-weight:600}
 .ginfo .gshout{font-size:28px;font-weight:900;color:var(--ok)}
+.ginfo .gsold{font-size:24px;color:var(--soft);font-weight:700}

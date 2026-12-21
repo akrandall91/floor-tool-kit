@@ -35,7 +35,7 @@ function head(me){const lot=myLot(me),r=S.sp.find(x=>x.n===me)||{u:0},rk=rankMap
 
 /* the gong: deliveries waiting for this salesperson to ring them */
 function gongs(me){const L=myGongs(me);put1('ggong',L.map(q=>{const e=q.e||{},left=S.gong==='both'?Math.max(0,3-mins(now()-q.at)):0;
-  return `<button type="button" class="gongbtn" data-ring="${q.id}"><span class="mg3"><span class="mgong"><i></i></span><span class="mallet"></span></span><span class="gtx"><b>Ring the gong</b><span>${esc(e.car||'Delivered')}${q.sp2?' · split with '+esc(first(q.sp===me?q.sp2:q.sp)):''}${S.gong==='both'?` · rings itself in ${left} min`:''}</span></span></button>`}).join(''))}
+  return `<button type="button" class="gongbtn" data-ring="${q.id}"><span class="mg3"><span class="mgong"><i></i></span><span class="mallet"></span></span><span class="gtx"><b>${e.c?esc(e.c)+' rings the gong':'Their gong'}</b><span>Tap when they ring it · ${esc(e.car||'Delivered')}${q.sp2?' · split with '+esc(first(q.sp===me?q.sp2:q.sp)):''}${S.gong==='both'?` · rings itself in ${left} min`:''}</span></span></button>`}).join(''))}
 
 function switcher(me){const L=myLot(me),t=now(),X=exOpen(me);if(gExp&&!(S.ex[gExp]&&!S.ex[gExp].arr&&!S.ex[gExp].ns))gExp=null;if(gSel&&!(S.g[gSel]&&S.g[gSel].st==='lot'&&S.g[gSel].sp===me))gSel=null;if(!gSel&&!gNew&&!gExp&&L.length)gSel=L[L.length-1].id;
   put1('gsw',L.map(g=>{const w=gWaits(g),dk=(g.ask&&g.ask.ok)||g.dk,b=heatBand(gHeatScore(g).s);

@@ -40,11 +40,11 @@ function chPlay(e){const me=chMe(),mine=chMine(e,me),fin=chFin(),passedMe=e.k===
     else{t=`${chCust(e)} signed with ${esc(e.mgr||'finance')}`;s=chWho(e)+'’s deal'}}
   else if(e.k==='out'){ic='🔔';snd='moment';
     const q=me&&typeof myGongs==='function'?myGongs(me).find(x=>+x.id===+e.did):null;
-    if(mine){size='big';t='Gong time!';s=`${chCust(e)} is coming out of finance. Walk them to the gong.`;buzz=[120,80,120];
-      if(q)btn=`<button type="button" class="go chring" data-chring="${q.id}">🔔 Ring the gong</button>`}
-    else{t=`${chWho(e)} + ${chCust(e)} coming out of finance`;s='The gong is next.'}}
+    if(mine){size='big';t='Gong time!';s=`${chCust(e)} is out of finance. Walk them to the gong and let them ring it.`;buzz=[120,80,120];
+      if(q)btn=`<button type="button" class="go chring" data-chring="${q.id}">🔔 ${chCust(e)} rang it</button>`}
+    else{t=`${chCust(e)} is coming out of finance`;s=`${chWho(e)}’s customer · the gong is next.`}}
   else if(e.k==='gong'){size='gong';snd='gong';buzz=[60,40,220];ic='';
-    t=`${chWho(e)} rang the gong`;s=`${e.c?esc(e.c)+'’s ':''}${esc(e.cs||carShort(e.car)||'car')}${e.first?' · first delivery of the day':''}${e.bb?' · a be-back':''}`}
+    t=`${e.c?esc(e.c):'Our customer'} rang the gong!`;s=`${esc(e.cs||carShort(e.car)||'Their new car')} · with ${chWho(e)}${e.first?' · first delivery of the day':''}${e.bb?' · a be-back':''}`}
   else if(e.k==='off'){snd='celeb';ic='🏁';const r1=(e.r1||[0])[0],r0=(e.r0||[0])[0],u1=(e.u1||[0])[0];
     if(mine){size='big';t=`${fu(u1)} this month`;
       s=[r1&&r0&&r1<r0?`▲ Up to #${r1}`+(e.passed&&e.passed.length?' · passed '+e.passed.map(n=>esc(first(n))).join(', '):''):r1===1?'#1 on the floor':r1?'#'+r1+' on the floor':'',
