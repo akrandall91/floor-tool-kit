@@ -993,3 +993,10 @@ button:not(:disabled):active,.gchip:active,.ppopt:active,.ppcell:active{transfor
 .dview select{width:auto;min-width:160px}.dview .seg{flex:none}
 .mg.oth,.cu.oth{opacity:.45}.mg.oth:hover,.cu.oth:hover{opacity:.8}
 .dview .seg{display:flex;gap:6px;width:auto}.dview .seg button{width:auto;flex:none;padding:0 16px;min-height:40px}
+/* ===== manager close-out (journey.js mgrActs) ===== */
+.mact{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line2)}
+.mact.stale{border-top:0;padding:8px 10px;border-radius:12px;background:var(--warnbg);border:1px solid var(--warn)}
+.mact .mst{font-size:12px;font-weight:800;color:var(--warn)}
+.mbtns{display:flex;flex-wrap:wrap;gap:6px}.mbtns button{width:auto;flex:1 1 auto;min-height:36px;padding:0 10px;font-size:13px;font-weight:800;border-radius:10px;background:transparent;border:1px solid var(--line2);color:var(--ink)}
+.mbtns button.on{border-color:var(--yel);color:var(--yel)}
+.mwhy{display:flex;flex-direction:column;gap:6px}.mwhy .chips button{min-height:36px;font-size:13px}

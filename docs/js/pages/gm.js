@@ -49,11 +49,14 @@ function gmCard(){const el=$('gmd'),e=journey().find(x=>x.key===gmOpen);
   const row=(l,x)=>x?`<div class="rowk"><span class="meta">${l}</span><b>${esc(x)}</b></div>`:'';
   const h=`<div class="lothd"><h2>${esc(e.name)}</h2><button type="button" class="ghost" id="gmx">Close</button></div>${jbar(e.stage)}
     ${hu?`<div class="toast warn">${esc(hu.what)} · waiting on ${esc(hu.who)}, ${dur(mins(t-hu.since))}</div>`:''}
-    ${row('Right now',e.now)}${row('Here for',dur(mins(t-e.at)))}${row('Vehicle',d?d.v||d.vn||'Stock '+d.sk:v?vname(v):g.sk)}${row('Salesperson',e.sp+(e.sp2?' + '+e.sp2:''))}${row('Desk',d&&d.sm)}${row('Finance manager',d&&(e.stage===6?d.mg:e.m.n))}${row('Deal',d&&TY(d.t)+' · '+DL[d.dl||'lot'].label)}${g?row('Came in',GSRC[g.src]+' · '+GWHY[g.why])+row('Temperature',(GTEMP[g.temp]||GTEMP.warm)[0])+row('Desk calls',String(g.calls||0)):''}
+    ${row('Right now',e.now)}${row('Here for',dur(mins(t-e.at)))}${row('Vehicle',d?d.v||d.vn||'Stock '+d.sk:v?vname(v):g.sk)}${row('Salesperson',e.sp+(e.sp2?' + '+e.sp2:''))}${row('Desk',d&&d.sm)}${row('Finance manager',d&&(e.stage===6?d.mg:e.m.n))}${row('Deal',d&&TY(d.t)+' · '+DL[d.dl||'lot'].label)}${g?row('Came in',[GSRC[g.src],GWHY[g.why]||gReason(g)].filter(Boolean).join(' · '))+row('Temperature',(GTEMP[g.temp]||GTEMP.warm)[0])+row('Desk calls',String(g.calls||0)):''}
+    ${mgrActs(e)?`<h3>Close it out</h3>${mgrActs(e)}`:''}
     ${ck?`<h3>Still to do before they leave</h3><p class="meta">${left.length?left.map(esc).join(' · '):'Everything is done.'}</p>`:''}
     ${g&&g.notes&&g.notes.length?`<h3>What they said</h3>${g.notes.map(n=>`<p class="meta"><b>${clock(n.t)}</b> ${esc(n.x)}</p>`).join('')}`:''}
     <h3>Their visit</h3>${tl.sort((a,b)=>a[0]-b[0]).map(([at,l],k)=>`<div class="rowk"><span>${esc(l)}</span><span class="meta num">${clock(at)}${k?` · +${dur(mins(at-tl[k-1][0]))}`:''}</span></div>`).join('')}`;
-  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;$('gmx').onclick=()=>el.close()}
+  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;$('gmx').onclick=()=>el.close();
+    el.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{const a=b.dataset.ma,m=mgrDo(b,(S.d.find(x=>x.n===P.desk)||{}).n||'GM');if(m)ptoast(m);if(a==='off'&&!m)return;
+      setTimeout(()=>{el.dataset.h='';if(journey().some(x=>x.key===gmOpen))gmCard();else el.close()},50)})}
   if(!el.open)el.showModal()}
 $('gmd').onclick=e=>{if(e.target===$('gmd'))$('gmd').close()};
 /* coaching: every salesperson's visit habits this month, against the store. Managers only (salespeople see their own on the tablet) */

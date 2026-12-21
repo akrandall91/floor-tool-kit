@@ -33,3 +33,26 @@ const jbar=stage=>`<div class="jb"><div class="gst" role="img" aria-label="Step 
 /* how many people are at each step */
 function floorStrip(list){return `<div class="fs">${STAGES.map((l,k)=>{const at=list.filter(e=>e.stage===k),bad=at.filter(e=>(holdUp(e)||{}).sev===2).length;
   return `<span class="${at.length?'':'z'}"><b class="num">${at.length}</b><small>${l}</small>${bad?`<em>${bad} stuck</em>`:''}</span>`}).join('')}</div>`}
+/* ===== the manager closes it out: one place to push a customer along or close them out when the salesperson didn't =====
+   Desk tiles and the GM view use it. Everything a manager does here is logged with their name, and a guest closed out by a
+   manager is marked (g.cbm) so the salesperson's grade shows it wasn't logged by them. */
+const MLEFT=[['back','Coming back'],['look','Just looking'],['pay','Payment'],['credit','Credit'],['else','Bought elsewhere'],['other','Other / not sure']];
+let mgrOpen=null; // which customer's close-out choices are open on this screen
+function mgrActs(e){if(!e)return '';const g=e.g,d=e.d,open=mgrOpen===e.key;
+  if(e.stage<3&&g){const ck=gK(g),nx=VSTEPS.find((s,k)=>k>ck&&!gAt(g,s.id)&&s.kind!==2),stale=gStale(g);
+    return `<div class="mact${stale?' stale':''}" data-mk="${e.key}">${stale?`<span class="mst">No update in ${dur(mins(now()-(g.up||g.at)))}</span>`:''}
+      <div class="mbtns"><button type="button" data-ma="here" data-mk="${e.key}">Still here</button>${nx?`<button type="button" data-ma="step" data-ms="${nx.id}" data-mk="${e.key}">Mark: ${esc(nx.l)}</button>`:''}<button type="button" class="${open?'on':''}" data-ma="close" data-mk="${e.key}">They left</button></div>
+      ${open?`<div class="mwhy"><span class="meta">Why did ${esc(first(g.fn)||'they')} leave?</span><div class="chips">${MLEFT.map(([k,l])=>`<button type="button" data-ma="left" data-ml="${k}" data-mk="${e.key}">${l}</button>`).join('')}</div></div>`:''}</div>`}
+  if(e.stage===6){const q=S.gq[e.id];
+    return `<div class="mact" data-mk="${e.key}"><div class="mbtns">${q?`<button type="button" data-ma="gong" data-mk="${e.key}">🔔 ${esc((q.e&&q.e.c)||'They')} rang the gong</button>`:''}<button type="button" data-ma="off" data-mk="${e.key}">${d.dl==='home'?'Delivered':'Drove off'}</button></div></div>`}
+  return ''}
+/* who: the manager on this screen. Returns a line for the toast. */
+function mgrDo(b,who){const k=b.dataset.mk,a=b.dataset.ma,e=journey().find(x=>x.key===k);if(!e)return '';const by=who||'A manager';let msg='';
+  if(a==='close'){mgrOpen=mgrOpen===k?null:k;return ''}
+  if(a==='off'){if(!twoTap(b,'Tap again: they drove off'))return '';act(()=>droveOff(e.id,by));return `${e.name} drove off. It’s on the board.`}
+  if(a==='gong'){act(()=>ringGong(String(e.id),''));return 'Gong rung on every screen.'}
+  const id=e.g&&e.g.id;if(!id)return '';
+  if(a==='here'){gupd(id,g=>{g.dk={a:'check',by,at:now()};addLog(`${by} checked on ${short(gName(g))} · asked ${first(g.sp)} to update the sheet`)});msg=`${first(e.sp)} gets a nudge to update ${first(e.name)}’s sheet.`}
+  else if(a==='step'){const s=b.dataset.ms;gupd(id,g=>{g.ts=g.ts||{};if(!g.ts[s])g.ts[s]=now();if(g.ask&&!g.ask.ok)gAnswer(g,by);addLog(`${by} marked ${stepL(s)} for ${short(gName(g))}`)});msg=`Marked: ${stepL(s)}.`}
+  else if(a==='left'){const why=b.dataset.ml;mgrOpen=null;gupd(id,g=>{if(g.st!=='lot')return;g.st='gone';g.left=why;g.cbm=by;g.ask=null;g.dk=null;g.end=now();if(typeof gLearn==='function')gLearn(g);addLog(`${by} closed out ${short(gName(g))} · ${GLEFT[why]} · ${first(g.sp)}`)});msg=`${e.name} closed out: ${GLEFT[why]}. ${first(e.sp)} still owns the follow-up.`}
+  return msg}

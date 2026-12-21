@@ -106,7 +106,10 @@ function shiftDays(fromKey,toKey){let n=Math.round((new Date(toKey+'T12:00')-new
   for(let k=0;k<n;k++){S.wk.shift();S.wk.push(0)}}
 function roll(){if(demoOn())return;const k=dayKey(now());if(S.day===k)return;if(S.day&&S.m.some(m=>m.line.length))return;
   act(()=>{const k2=dayKey(now());if(S.day===k2)return;
-    if(S.day){const nm=S.mon!==k2.slice(0,7);shiftDays(S.day,k2);if(nm)clearMonth();clearDay();addLog('New day started automatically'+(nm?' · new month':''))}
+    if(S.day){const nm=S.mon!==k2.slice(0,7);
+      /* anyone still open on the lot from yesterday gets closed out (counted in the salesperson's month, marked as not closed by them) */
+      gLot().forEach(g=>{g.st='gone';g.left=g.left||'other';g.cbm='End of day';g.ask=null;g.end=g.up||now();if(typeof gLearn==='function')gLearn(g)});
+      shiftDays(S.day,k2);if(nm)clearMonth();clearDay();addLog('New day started automatically'+(nm?' · new month':''))}
     const r=rankMap();S.sp.forEach(x=>x.pr=r[x.n]);
     S.day=k2;S.mon=k2.slice(0,7)})}
 

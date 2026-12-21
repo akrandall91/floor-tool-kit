@@ -12,7 +12,7 @@ const FASTQ=['here','bbwhy','kind','for','hastrade','pay','mor','who','today','t
 const FOLLOW=()=>/follow/.test(location.hash)&&demoOn();
 const ME=()=>{if(FOLLOW()){const g=gLot().sort((a,b)=>b.at-a.at)[0];return g?g.sp:(S.sp[0]||{}).n||''}return S.sp.some(x=>x.n===P.spme)?P.spme:''};
 const TICON={hot:'🔥',warm:'☀️',cold:'❄️'};
-const DKA={way:['On the way to you','is on the way'],nums:['Send the numbers','wants the numbers sent'],hold:['Hold them, I’m coming','says hold them, they’re coming']};
+const DKA={way:['On the way to you','is on the way'],nums:['Send the numbers','wants the numbers sent'],hold:['Hold them, I’m coming','says hold them, they’re coming'],check:['Still with them?','checked in: update the sheet, or tap They left']};
 const fmin=m=>m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
 const myLot=me=>gLot().filter(g=>g.sp===me).sort((a,b)=>a.at-b.at);
 
