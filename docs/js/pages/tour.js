@@ -32,9 +32,9 @@ const STEPS=[
   y:'Showroom OS connects the salesperson, the desk, finance, the delivery crew and the customer through one record. Nobody types anything twice, and everyone sees the same thing at the same time.',
   async play(c){c.say('This is the lobby TV, between customers. It only ever shows friendly things: who’s up, celebrations and the review QR. No prices and no wait times, ever.');await wait(2500)}},
  {ch:'Hello',t:'Maria walks in',scr:'tablet',
-  d:()=>`Maria is an internet lead: she messaged about a RAV4 and came in. ${T.X.SP} taps New guest, types her name and taps Internet lead. Every guest is a Fresh up, Internet lead, Phone up or Be-back, so the store can see how each car was sold. Phone and email stay in DriveCentric.`,
+  d:()=>`Maria is an internet lead with an appointment: she messaged about a RAV4. ${T.X.SP} starts her visit (or sends her over from DriveCentric with the DC Dialer, which also brings how many texts, calls and replies she’s had, counts only). Every guest is a Fresh up, Internet lead, Phone up or Be-back. Phone and email stay in DriveCentric.`,
   y:'Starting the guest takes seconds, so salespeople actually do it, and the desk knows someone is on the lot from the first hello.',
-  m:[S0=>{const {SP}=T.X,t=now(),id=S.gseq++;T.X.G=id;const g=S.g[id]={id,mt:'tourmarialopez01',fn:'Maria',ln:'Lopez',sp:SP,src:'internet',why:'',sk:'',temp:'warm',notes:[{t,x:QUICK}],step:0,ts:{0:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0};
+  m:[S0=>{const {SP}=T.X,t=now(),id=S.gseq++;T.X.G=id;const g=S.g[id]={id,mt:'tourmarialopez01',fn:'Maria',ln:'Lopez',sp:SP,src:'internet',why:'',sk:'',temp:'warm',notes:[{t,x:QUICK}],step:0,ts:{0:t},tx:{},f:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0,tp:{c:1,t:4,e:1,r:3,a:1,v:0,age:3,last:0},ex:t+3*60000};
     const U=qParse(QUICK);delete U.name;qApply(g,U);if(T.X.car)g.sk=T.X.car.sk;else if(!g.f.ymm)g.f.ymm='2025 Toyota RAV4 LE';gHeat(g);addLog(`${first(SP)} greeted Maria L. · Internet lead`)}],
   async play(c){await c.show('tablet');await c.tap('[data-new]','Tap + New guest',true);await c.type('#gfn','Maria');await c.type('#gln','Lopez');await c.tap('[data-nsrc="internet"]','Internet lead: she messaged about the RAV4 online',true);
     c.say('Quick fill: say or type everything she said in one sentence. The sheet sorts it into the right questions.');await c.type('#gqf0',QUICK,18);await c.spot('#gqf0','Quick fill',1800);
@@ -46,15 +46,16 @@ const STEPS=[
   async play(c){await c.show('tablet');await c.spot('.coach2','Next move: what to say, and why it works',3600);
     await c.spot('.ring3d','Visit score: the 11 things every good visit covers. Tiles flip up as they’re done.',3600);
     await c.spot('.heat','Heat: the salesperson’s read, moved by what actually happens',3000)}},
- {ch:'Hello',t:'Every answer is a tap',scr:'tablet',
-  d:'Why she’s here, what she saw, who drives it, must-haves and when she’s buying. Each one is a tap, and each answer feeds the desk, the coach and the reports.',
-  y:'This is the ammo. Managers can help on numbers because they know what she wants before they walk over. And every answer is saved for learning later.',
-  m:[S0=>{setF(G(),{saw:'The RAV4 on Facebook Marketplace',use:'Her commute and two kids',must:['AWD / 4x4','CarPlay / tech'],tf:'This week'});const g=G();g.ts.needs=now()}],
-  async play(c){await c.show('tablet');c.fx(`gOpenSec.add('why');gOpenSec.add('car');$('gbody').dataset.h='';render()`);await wait(500);
-    await c.spot('[data-sec="why"] .tip2','Say this: talk tracks right inside each section',2600);
-    await c.tap('[data-fld="saw"]','What did she see?');await c.type('[data-fld="saw"]','The RAV4 on Facebook Marketplace',22,true);
-    await c.tap('[data-ch="must"][data-cv="AWD / 4x4"]','Must-have: AWD');await c.tap('[data-ch="tf"][data-cv="This week"]','Buying this week');
-    c.commit();c.fx(`document.activeElement&&document.activeElement.blur();$('gbody').dataset.h='';render()`);await wait(700);await c.spot('.ring3d','The score climbs as she answers',2400)}},
+ {ch:'Hello',t:'Say it once, tap what’s missing',scr:'tablet',
+  d:'The sheet isn’t a form to live in. Type or dictate what she says into one box: it fills the right answers and goes to the desk. Then Still need shows the two or three answers that matter most that are still blank, one tap each. Everything else waits below.',
+  y:'This is the ammo. The desk knows what she wants before they walk over, and every answer feeds the coach and the grade. Less typing means it actually gets used.',
+  m:[S0=>{const g=G();setF(g,{saw:'The RAV4 on Facebook Marketplace',use:'Her commute and two kids',kind:['SUV'],for:['Commute','Family / kids'],must:['AWD / 4x4','CarPlay / tech'],tf:'This week'});g.notes.push({t:now(),x:'Her commute and two kids, needs AWD and CarPlay, buying this week'});g.ts.needs=now()},
+     S0=>{setF(G(),{here:['Saw a car online']})}],
+  async play(c){await c.show('tablet');c.fx(`gOpenSec.clear();$('gbody').dataset.h='';render()`);await wait(500);
+    await c.spot('.sayit','What did they say? One box, typed or dictated',2400);await c.type('#gsay','Her commute and two kids, needs AWD and CarPlay, buying this week',20,true);
+    await c.tap('[data-say]','Send: fills the sheet and goes to the desk');c.commit();c.fx(`const t=$('gsay');if(t)t.value='';document.activeElement&&document.activeElement.blur();$('gbody').dataset.h='';render()`);await wait(800);
+    await c.spot('.fast','Still need: the few answers that matter most, one tap each',2800);await c.tap('.fast [data-ch="here"][data-cv="Saw a car online"]','She saw it online');c.commit();
+    c.fx(`$('gbody').dataset.h='';render()`);await wait(700);await c.spot('.ring3d','The score climbs as she answers',2200)}},
  {ch:'Hello',t:'Her phone, while you get the car',scr:'hiphone',
   d:()=>`${first(T.X.SP)} shows Maria a QR code. On her own phone she taps what she’s looking for, grades her own trade, and can start the credit application. Her answers land on the tablet and the desk card.`,
   y:'Customers stay engaged instead of waiting, and a trade the customer graded themselves makes the appraisal conversation fair and easy. Only her first name is ever on that page.',
@@ -117,6 +118,11 @@ const STEPS=[
     await c.tap('#seg [data-t="finance"]','Finance deal',true);await c.spot('#goes','The rotation shows who gets it, before you send',3000);
     await c.tap('#f .go','Send to finance');c.commit();c.fx(`$('cu').value='';$('sk').value='';gPending=0;type='';document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed','false'));render()`);await wait(900);
     await c.spot('#floor','Maria is now with finance',2400)}},
+ {ch:'Finance',t:'Every screen celebrates the yes',scr:'board',
+  d:()=>`The moment Maria says yes, every screen celebrates at the same time, each in its own way: SAID YES on the sales board, a big “Maria said YES!” on ${first(T.X.SP)}’s phone and tablet, a banner on everyone else’s, a heads-up for finance, and “Great choice!” for Maria on the lobby TV.`,
+  y:'The whole floor feels every deal, not just the person who closed it. Screens wait a few seconds so they all hit together instead of one by one.',
+  async play(c){const car=T.X.car?T.X.car.md:'RAV4',sp=T.X.SP;await c.show('board');c.fx(`fxQ=[];fxNow=null;playParts({k:'yes',sp:${JSON.stringify(sp)},c:'Maria',car:${JSON.stringify(car)}},[['yes',6000]],S.fx||'full')`);await wait(5600);
+    await c.show('tv');c.fx(`fxQ=[];fxCur=null;fxQ.push({k:'accept',name:'Maria',model:${JSON.stringify(car)},car:true,ms:6000});tv()`);await wait(5200)}},
  {ch:'Finance',t:'Fair rotation for finance',scr:'desk',
   d:()=>`Maria went to ${S.m[T.X.FM]?S.m[T.X.FM].n:'the next finance manager'} because it was their turn for a finance deal. Cash and finance rotate separately, so every finance manager gets an equal share of both.`,
   y:'If the desk sends one out of turn (a customer asks for someone), it’s logged and evened out automatically. Lunch and shifts are handled too. No more arguments about who got what.',
@@ -126,20 +132,21 @@ const STEPS=[
   y:'Customers feel looked after while they wait, instead of forgotten. Wording stays gentle so no one is embarrassed.',
   async play(c){await c.show('tv');c.say('Her name, her finance manager and office, and her car being prepped, in big friendly type.');await wait(4200)}},
  {ch:'Finance',t:'The finance manager’s phone',scr:'mgr',
-  d:()=>`${S.m[T.X.FM]?S.m[T.X.FM].n:'The finance manager'}’s phone rang the moment the desk sent her. They tap Signed when the paperwork is done, then Deal done.`,
-  y:'Every screen updates from those two taps: the TV, the salesperson’s delivery checklist, the sales board and the reports.',
-  m:[S0=>{shiftPast(30*60000)},S0=>{const d=S.deals[T.X.D];if(d){d.startAt=d.startAt||now();d.sg=now();addLog(`Maria L. signed with ${S.m[T.X.FM].n}`)}},S0=>{if(S.deals[T.X.D])done(T.X.FM,T.X.D)}],
+  d:()=>`${S.m[T.X.FM]?S.m[T.X.FM].n:'The finance manager'}’s phone rang the moment the desk sent her. Signed puts a signature across every screen. Deal done starts the build-up: “Gong time!” on ${first(T.X.SP)}’s phone and “Congratulations, Maria! Time to ring the gong” on the lobby TV.`,
+  y:'Two taps from finance move the whole floor: the TV, the salesperson’s delivery checklist, the sales board and the reports. The build-up makes the gong the moment everyone waits for.',
+  m:[S0=>{shiftPast(30*60000)},S0=>{const d=S.deals[T.X.D];if(d){d.startAt=d.startAt||now();d.sg=now();d.sgv=1;addLog(`Maria L. signed with ${S.m[T.X.FM].n}`);cheer('signed',{did:T.X.D,sp:d.sp,c:'Maria',name:'Maria L.',mgr:S.m[T.X.FM].n})}},S0=>{if(S.deals[T.X.D])done(T.X.FM,T.X.D)}],
   async play(c){await c.show('mgr');await c.spot('.mph, main, body','Maria is up now on this phone',2200);await c.later(30,'Paperwork with finance');c.commit();
-    await c.tap('[data-a="sign"]','Signed');c.commit();await wait(900);await c.tap('[data-a="done"]','Deal done (tap twice to be sure)');c.commit();await wait(900)}},
+    await c.tap('[data-a="sign"]','Signed');c.commit();await wait(900);await c.tap('[data-a="done"]','Deal done (tap twice to be sure)');c.commit();await wait(900);
+    const car=T.X.car?T.X.car.md:'RAV4';await c.show('tv');c.fx(`fxQ=[];fxCur=null;fxQ.push({k:'gongup',name:'Maria L.',car:${JSON.stringify(car)},ms:6000});tv()`);await wait(5200)}},
  {ch:'Delivery',t:'Time to ring the gong',scr:'sales',
-  d:()=>`${first(T.X.SP)}’s Deliveries screen lights up: pull the car up for Maria, and Ring the gong. In Admin you choose who rings it: the salesperson, the board after 3 minutes, or finance’s Deal done.`,
+  d:()=>`${first(T.X.SP)}’s phone says Gong time, with a Ring the gong button, and the Deliveries list shows pull the car up for Maria. Maria rings the real gong on her way out; ${first(T.X.SP)} taps it so every screen rings with her. In Admin you choose who rings it: the salesperson, the board after 3 minutes, or finance’s Deal done.`,
   y:'The store already has a real gong. Now the floor screens ring with it, so every delivery gets its moment and everyone sees who’s climbing.',
   async play(c){await c.show('sales');await c.spot('.pullc','Pull the car up for Maria',2600);await c.spot('.gongbtn','Ring the gong',2600)}},
  {ch:'Delivery',t:'The gong',scr:'board',
   d:()=>`The gong rings on every screen at the same moment: the sales board swings it with ${first(T.X.SP)}’s name stamped in, every phone and tablet rings, and the lobby TV congratulates Maria. The units and the climb come when she drives off.`,
   y:'Recognition in front of the whole floor, the second it happens. Perfect visits, first delivery of the day and be-backs turned into sales get their own moments too.',
   m:[S0=>{const id=Object.keys(S.gq).find(k=>S.gq[k].sp===T.X.SP)||String(T.X.D);ringGong(id,T.X.SP)}],
-  async play(c){await c.show('board');await wait(800);c.commit();setTimeout(()=>ping('gong'),950);c.say('The gong rings on every floor screen.');await wait(10500)}},
+  async play(c){await c.show('board');c.fx(`fxQ=[];fxNow=null;fxEnd=0;$('bX')&&($('bX').innerHTML='')`);await wait(800);c.commit();c.say('The gong rings on every screen at the same moment.');await wait(10500)}},
  {ch:'Delivery',t:'The delivery checklist',scr:'sales',
   d:'Cleanup, gas, two keys, plates, insurance binder, pairing her phone. The salesperson (or a split partner, or the porter) checks each one off, and finance can see it from their office screen.',
   y:'No more “who gassed it?”. Nothing gets missed at delivery, which is the moment customers remember most.',
@@ -149,18 +156,24 @@ const STEPS=[
  {ch:'Delivery',t:'Her moment on the TV',scr:'tv',
   d:'The lobby TV celebrates Maria and her new car, then shows the store’s Google review QR code.',
   y:'Other customers waiting in the lobby see people driving home happy. And reviews are asked for at the happiest moment.',
-  m:[S0=>{if(S.celeb)S.celeb.at=rt()}],
-  async play(c){await c.show('tv');await wait(600);c.commit();c.say('Keys in hand.');await wait(8000)}},
+  async play(c){await c.show('tv');await wait(400);c.fx(`fxQ=[];fxCur=null;if(S.celeb)fxQ.push({k:'celeb',c:S.celeb,ms:15000});tv()`);c.say('Keys in hand.');await wait(8000)}},
  {ch:'Delivery',t:'She drives off',scr:'sales',
-  d:()=>`${first(T.X.SP)} taps Delivered. That’s when the sales board counts it: the units roll up, the row climbs past everyone it passed, and the shout-outs land (closed it solo, team save, worked the plan).`,
+  d:()=>`${first(T.X.SP)} taps Delivered. That’s when the delivery counts: ${first(T.X.SP)}’s phone shows the new total, the climb and the shout-outs, and anyone who just got passed hears about it on their own phone.`,
   y:'The Guests tab in the Google Sheet gets one row per visit with every answer, so the store can study what works.',
   m:[S0=>{droveOff(T.X.D,T.X.SP)}],
-  async play(c){await c.show('sales');await c.tap('[data-dv]','Delivered · they drove off');await c.tap('[data-dv]','Tap again to confirm');c.commit();await wait(900)}},
+  async play(c){await c.show('sales');await c.tap('[data-dv]','Delivered · they drove off');await c.tap('[data-dv]','Tap again to confirm');c.commit();await wait(1200);await c.spot('#cheer .chc, body','Units, the climb and the shout-outs, on their own phone',3400)}},
+ {ch:'Delivery',t:'The climb on the sales board',scr:'board',
+  d:()=>`On the sales board, ${first(T.X.SP)}’s units roll up, the row climbs past everyone it passed, and the shout-outs land: 🎯 Closed it solo (no manager T.O. needed), 🤝 Team save (a not-yet the T.O. turned into a yes), 📋 Worked the plan (a B-or-better visit), 🔥 heating up and streaks.`,
+  y:'Recognition goes to the right things: closers, people who use the desk well, and people who follow the process and get results. The Closers tab ranks all three for the month.',
+  async play(c){await c.show('board');c.fx(`const e=S.ev.filter(x=>x.k==='off').pop();if(e){fxQ=[];fxNow=null;playParts(e,[['off',10500]],S.fx||'full')}`);await wait(10000);
+    c.fx(`$('bX')&&($('bX').innerHTML='');fxNow=null;hudTab=1;hudT=0;board()`);await wait(600);await c.spot('.cls','Closers · Team saves · Working the plan',3600)}},
  {ch:'Learning',t:'Visit replay',scr:'tablet',
-  d:'After every guest, the salesperson gets a replay. What they covered is face up; what they missed is face down. Tap it to see exactly what to say next time.',
-  y:'Every visit teaches the next one. It takes ten seconds and it’s private.',
-  async play(c){await c.show('tablet');c.fx(`gRP=${T.X.G};$('grp').dataset.h='';render()`);await wait(1600);await c.spot('.rptop','Score and the one thing to tighten',2600);
-    const down=c.q('.pcard.down');if(down){await c.tap('.pcard.down','Tap a missed card',true);await wait(1600)}await c.spot('.rpt','Times against targets',2400)}},
+  d:'After every guest, the whole visit is graded, start to finish: the texts and calls before she came in, the appointment, every touch on the lot, the desk calls, the pencils, the T.O., and how it ended. The coach ties each miss to what this salesperson’s own month shows works.',
+  y:'Coaching about real things: “when you get the test drive, 71% of your guests go to finance; when you don’t, 18%.” It takes ten seconds and it’s private.',
+  async play(c){await c.show('tablet');c.fx(`gRP=${T.X.G};$('grp').dataset.h='';render()`);await wait(1600);await c.spot('.rptop','The grade, by part of the visit',2800);
+    await c.spot('.gcoach, .hand','Your coach: the misses that matter, with your own numbers',3000);
+    const down=c.q('.pcard.down');if(down){await c.tap('.pcard.down','Tap a missed point for what to say',true);await wait(1600)}
+    await c.spot('.gjour','Start to finish: before she came, on the lot, the desk, how it ended',3200)}},
  {ch:'Learning',t:'My numbers',scr:'nums',
   d:()=>`${first(T.X.SP)}’s own month: their habits against the store, what works for their guests, and which objections beat them. Only they and their managers can see it.`,
   y:'Salespeople can actually learn from their own visits, privately, with numbers instead of opinions.',
@@ -192,7 +205,7 @@ const STEPS=[
 /* move every time on the board into the past, so the story can jump ahead ("14 minutes later") on any screen */
 function shiftPast(ms){
   const m=v=>typeof v==='number'&&v>1e12?v-ms:v;
-  Object.values(S.g).forEach(g=>{['at','up','end'].forEach(k=>g[k]=m(g[k]));['ts','tx'].forEach(k=>{if(g[k])for(const x in g[k])g[k][x]=m(g[k][x])});
+  Object.values(S.g).forEach(g=>{['at','up','end','ex','yv'].forEach(k=>g[k]=m(g[k]));['ts','tx'].forEach(k=>{if(g[k])for(const x in g[k])g[k][x]=m(g[k][x])});
     if(g.ask)g.ask.at=m(g.ask.at);if(g.dk)g.dk.at=m(g.dk.at);(g.notes||[]).forEach(n=>n.t=m(n.t));(g.hh||[]).forEach(h=>h[0]=m(h[0]))});
   Object.values(S.deals).forEach(d=>['at','startAt','sg','ga'].forEach(k=>d[k]=m(d[k])));
   Object.values(S.post).forEach(d=>['at','sent','st','sg','ga'].forEach(k=>d[k]=m(d[k])));
@@ -208,6 +221,10 @@ function seedLearning(){const mk=S.mon||dayKey(now()).slice(0,7),{SP}=T.X;
     m.src={walk:[Math.round(v*.6),Math.round(m.fin*.55)],back:[Math.round(v*.2),Math.round(m.fin*.35)],phone:[v-Math.round(v*.6)-Math.round(v*.2),Math.max(0,m.fin-Math.round(m.fin*.55)-Math.round(m.fin*.35))]};
     m.ob={'Payment':[4,2],'Trade value':[3,me?0:2],'Need to think':[3,1]};m.tp={hot:[Math.round(v*.3),Math.round(v*.3*.7)],warm:[Math.round(v*.5),Math.round(v*.5*.35)],cold:[v-Math.round(v*.3)-Math.round(v*.5),0]};
     m.why={'Saw a car online':[Math.round(v*.5),Math.round(m.fin*.6)],'A car on the lot':[Math.round(v*.3),Math.round(m.fin*.3)]};
+    m.gn=v;m.gr=v*Math.round(70+h(40)*22+(me?6:0));
+    const bh=(id,use,w,wo)=>{const a=Math.round(v*use);m.bh=m.bh||{};m.bh[id]=[a,Math.round(a*w),v-a,Math.round((v-a)*wo)]};
+    bh('drive',me?.55:.7,.62,.18);bh('to',me?.5:.75,.55,.2);bh('self',me?.4:.5,.58,.3);bh('appt',.5,.6,.32);bh('fast',.7,.5,.28);
+    x.so=Math.min(x.u,Math.round(x.u*(.3+h(41)*.4)));x.sv=Math.min(x.u-x.so,Math.round(x.u*h(42)*.3));x.pl=Math.min(x.u,Math.round(x.u*(.35+h(43)*.4)));
     S.lr[x.n]={mk,m}})}
 
 /* ---------- start, rebuild, end ---------- */
@@ -241,7 +258,7 @@ const fdoc=()=>{try{return T.cur.contentDocument}catch(e){return null}};
 function q(sel){const d=fdoc();if(!d)return null;for(const s of sel.split(/,\s*/)){const e=d.querySelector(s);if(e)return e}return null}
 async function find(sel){for(let n=0;n<25;n++){const e=q(sel);if(e)return e;await wait(160)}return null}
 function rectOf(e){const fr=T.cur.getBoundingClientRect(),st=$('tstage').getBoundingClientRect(),r=e.getBoundingClientRect(),k=T.k2||1;return {x:fr.left-st.left+r.left*k,y:fr.top-st.top+r.top*k,w:r.width*k,h:r.height*k}}
-async function into(e){try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}await wait(450)}
+async function into(e){try{e.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}await wait(450)} // nearest: fixed screens like the sales board never scroll out of frame
 function clearSpot(){$('tspot').className='tspot';$('tlab').className='tlab'}
 async function spot(sel,label,ms){const e=await find(sel);if(!e){if(label)tsay(label);await wait(Math.min(ms||1500,1500));return}await into(e);const r=rectOf(e),sp=$('tspot'),lb=$('tlab'),st=$('tstage');
   const pad=8,x=Math.max(4,r.x-pad),y=Math.max(4,r.y-pad),w=Math.min(st.clientWidth-x-4,r.w+pad*2),h=Math.min(st.clientHeight-y-4,r.h+pad*2);
@@ -285,8 +302,8 @@ function panel(){const st=STEPS[T.k],chIx=CHS.indexOf(st.ch);
 
 function intro(){const on=demoOn(),mine=on&&S.demo.tour;
   $('tour').innerHTML=`<div class="tintro"><div class="ti"><img src="${LOGO}" alt="Impex Auto Sales" style="height:40px;width:auto"><span class="cap" style="color:var(--yel)">Guided tour</span>
-    <h1>Follow one customer from hello to drive-off</h1><p>About 8 minutes. The tour opens each real screen in order, taps it the way your team would, and explains what it does and why it matters. Use Back and Next at your own pace, or press Play and let it run.</p>
-    <ul><li><b>Guest sheet</b> on the salesperson’s tablet</li><li><b>Desk</b> and the finance <b>rotation</b></li><li><b>Customer TV</b> and the <b>finance manager’s phone</b></li><li><b>Deliveries</b>, the <b>gong</b> and the <b>sales board</b></li><li><b>Visit replay</b>, <b>My numbers</b> and <b>Coaching</b></li></ul>
+    <h1>Follow one customer from hello to drive-off</h1><p>About 9 minutes. The tour opens each real screen in order, taps it the way your team would, and explains what it does and why it matters. Use Back and Next at your own pace, or press Play and let it run.</p>
+    <ul><li><b>Guest sheet</b> on the salesperson’s tablet</li><li><b>Desk</b> and the finance <b>rotation</b></li><li><b>Customer TV</b> and the <b>finance manager’s phone</b></li><li>Celebrations on <b>every screen at once</b>: yes, signed, the <b>gong</b>, the <b>drive-off climb</b></li><li><b>Closers</b>, team saves and working the plan on the <b>sales board</b></li><li>The <b>graded visit</b>, <b>My numbers</b> and <b>Coaching</b></li></ul>
     ${on&&!mine?`<div class="toast warn">A Showtime demo is running. Stop it on the Demo page first.</div><a class="go" href="demo.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Go to the Demo page</a>`
      :S.m.some(m=>m.line.length)||gLot().length?`<div class="toast warn">There are real customers on the lot or in finance right now. Run the tour when the floor is clear.</div>`
      :`<button type="button" class="go" id="tstart">▶ Start the tour</button>`}

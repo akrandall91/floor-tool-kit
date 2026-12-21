@@ -447,20 +447,6 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 /* the vehicle list for stock # typing */
 function invList(){if($('ginv')||!INV.length)return;const d=document.createElement('datalist');d.id='ginv';d.innerHTML=INV.slice(0,800).map(v=>`<option value="${esc(v.sk)}">${esc(vname(v))}</option>`).join('');document.body.appendChild(d)}
 
-page({route(){gView=/numbers/.test(location.hash)?'nums':'guests';if($('gbody'))$('gbody').dataset.h='';document.querySelectorAll('#sptab a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===(gView==='nums'?'guests.html#numbers':'guests.html')))},
-  who:()=>FOLLOW()?'':S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
-  sound:1,inv:1,busy:()=>gNew||typing($('gv')&&$('gv').parentElement),render(){run(invList);run(guests);run(spBadge)},
-  every:()=>P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok)?1:2}); // waiting on the desk: check every 3 s
-
-/* ===== the tablet lock (see LOCK at the top) ===== */
-function SLOCK(kind,big){return `<button type="button" class="slock${big?' big':''}" data-slock="${kind}" aria-label="Impex Auto Sales"><img src="${LOGO}" alt="" draggable="false"></button>`}
-const lockOn=()=>!!(gGM&&S.g[gGM])||!!(gPS&&gPSdone!==9&&S.g[gPS]);
-function lockSync(){const on=lockOn(),v=on?JSON.stringify(gGM?{gm:gGM}:{ps:gPS,r:gPSr}):'';
-  try{if(v)sessionStorage.setItem('ftkLock',v);else sessionStorage.removeItem('ftkLock')}catch(e){}
-  if(on&&!(history.state&&history.state.ftkLock))history.pushState({ftkLock:1},'');
-  if(on&&!document.body.classList.contains('glock')){const pp=$('pop');if(pp)pp.innerHTML=''} // nothing staff-only stays on screen when the customer takes the iPad // something to swallow the Back button
-  document.body.classList.toggle('glock',on);if(!on&&TOASTQ.length){const m=TOASTQ.splice(0);ptoast(m.length>1?m[m.length-1]+` (+${m.length-1} more while the customer had the iPad)`:m[0])}}
-addEventListener('popstate',()=>{if(lockOn())history.pushState({ftkLock:1},'')});
 addEventListener('beforeunload',e=>{}); // reload is allowed: the lock comes back from sessionStorage
 document.addEventListener('contextmenu',e=>{if(document.body.classList.contains('glock')&&e.target.closest('.slock'))e.preventDefault()});
 let slT=0;
@@ -477,3 +463,18 @@ function slockAsk(kind){const old=$('slockd');if(old)old.remove();const el=docum
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-slock]');if(!b)return;clearTimeout(slT);b.classList.add('hold');
   slT=setTimeout(()=>{b.classList.remove('hold');if(navigator.vibrate)try{navigator.vibrate(30)}catch(x){}slockAsk(b.dataset.slock)},2000)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(slT);document.querySelectorAll('.slock.hold').forEach(x=>x.classList.remove('hold'))},true));
+
+/* ===== the tablet lock (see LOCK at the top) ===== */
+function SLOCK(kind,big){return `<button type="button" class="slock${big?' big':''}" data-slock="${kind}" aria-label="Impex Auto Sales"><img src="${LOGO}" alt="" draggable="false"></button>`}
+const lockOn=()=>!!(gGM&&S.g[gGM])||!!(gPS&&gPSdone!==9&&S.g[gPS]);
+function lockSync(){const on=lockOn(),v=on?JSON.stringify(gGM?{gm:gGM}:{ps:gPS,r:gPSr}):'';
+  try{if(v)sessionStorage.setItem('ftkLock',v);else sessionStorage.removeItem('ftkLock')}catch(e){}
+  if(on&&!(history.state&&history.state.ftkLock))history.pushState({ftkLock:1},'');
+  if(on&&!document.body.classList.contains('glock')){const pp=$('pop');if(pp)pp.innerHTML=''} // nothing staff-only stays on screen when the customer takes the iPad // something to swallow the Back button
+  document.body.classList.toggle('glock',on);if(!on&&TOASTQ.length){const m=TOASTQ.splice(0);ptoast(m.length>1?m[m.length-1]+` (+${m.length-1} more while the customer had the iPad)`:m[0])}}
+addEventListener('popstate',()=>{if(lockOn())history.pushState({ftkLock:1},'')});
+/* start the page last: everything above exists before the first draw */
+page({route(){gView=/numbers/.test(location.hash)?'nums':'guests';if($('gbody'))$('gbody').dataset.h='';document.querySelectorAll('#sptab a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===(gView==='nums'?'guests.html#numbers':'guests.html')))},
+  who:()=>FOLLOW()?'':S.sp.some(x=>x.n===P.spme)?P.spme:'',notMe(){P.spme='';saveP()},
+  sound:1,inv:1,busy:()=>gNew||typing($('gv')&&$('gv').parentElement),render(){run(invList);run(guests);run(spBadge)},
+  every:()=>P.spme&&gLot().some(g=>g.sp===P.spme&&g.ask&&!g.ask.ok)?1:2}); // waiting on the desk: check every 3 s

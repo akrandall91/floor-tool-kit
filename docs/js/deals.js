@@ -93,8 +93,9 @@ const carShort=v=>{const p=String(v||'').replace(/^(19|20)\d{2}\s+/,'').split(/\
    out     finance is done: the build-up to the gong       gong  the gong: the big one, on the way out
    off     they drove off: the sales board counts it, with the climb */
 const CHEER_LEAD=6500;
-const DEVID=(()=>{try{let d=sessionStorage.getItem('ftkDev');if(!d){d=Math.random().toString(36).slice(2,8);sessionStorage.setItem('ftkDev',d)}return d}catch(e){return 'x'}})();
-function cheer(k,o,after){const t=rt();pushEv(Object.assign({k},o,{go:t+CHEER_LEAD+(after||0),dv:DEVID}))}
+const DEVID=Math.random().toString(36).slice(2,8); // this page, this load: frames and windows opened from it share sessionStorage, so it isn't kept there
+/* the guided tour plays each moment right away, and gives it a fixed id so Back and Restart (which rebuild the board) don't replay it */
+function cheer(k,o,after){const t=rt(),tour=S.demo&&S.demo.tour;pushEv(Object.assign({k},o,{go:tour?t:t+CHEER_LEAD+(after||0),dv:DEVID},tour?{tid:'t'+k+(o.did||o.gid||'')}:{}))}
 /* once per guest: the yes is celebrated where it happens (the iPad, a tap on the sheet, or the desk sending them to finance) */
 function cheerYes(g){if(!g||g.yv)return;g.yv=now();const f=g.f||{},L=typeof ppList==='function'?ppList(g):[],p=L.find(r=>r.pick)||L[L.length-1];
   cheer('yes',{gid:g.id,sp:g.sp||'',c:first(g.fn)||'',car:carShort((p&&p.veh)||f.ymm||''),src:g.src||''})}
@@ -177,7 +178,7 @@ const avgMin=i=>{const r=S.td.filter(x=>x.m===i&&x.o==='d'&&x.n>2);return r.leng
 /* ===== the gong: every delivery rings it once =====
    S.gong: 'auto' rings when finance taps Deal done; 'tap' waits for the salesperson to ring it;
    'both' waits up to 3 minutes for the salesperson, then rings by itself. Floor screens play S.ev. */
-function pushEv(e){S.ev.push({...e,at:rt(),id:Math.random().toString(36).slice(2,8)});if(S.ev.length>30)S.ev.shift()}
+function pushEv(e){const id=e.tid||Math.random().toString(36).slice(2,8);delete e.tid;S.ev.push({...e,at:rt(),id});if(S.ev.length>30)S.ev.shift()}
 function ringGong(id,by){const q=S.gq[id];if(!q)return false;delete S.gq[id];if(S.post[id])S.post[id].gong=1;cheer('gong',Object.assign({},q.e,{by:by||''}));addLog(`${by?first(by)+' rang':'The board rang'} the gong for ${short(q.sp)}${q.sp2?' + '+short(q.sp2):''}`);return true}
 const gongDue=()=>S.gong==='both'?Object.keys(S.gq).filter(k=>now()-S.gq[k].at>180000):[];
 function gongSweep(){if(gongDue().length)act(()=>gongDue().forEach(k=>ringGong(k,'')))}

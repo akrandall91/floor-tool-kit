@@ -13,7 +13,8 @@ function demoStart(spd){
   const D=JSON.parse(JSON.stringify(S));
   D.m.forEach(m=>{m.line=[];m.c=0;m.f=0;m.s='in';m.flash=0});D.deals={};D.post={};D.g={};D.gx=[];D.pull=[];D.alerts=[];D.td=[];D.log=[];D.over=[];D.durs=[];D.call=null;D.celeb=null;
   D.team.A.t=0;D.team.B.t=0;D.ptr={cash:0,finance:0};D.skip={cash:zn(D.m.length),finance:zn(D.m.length)};D.owed={cash:zn(D.m.length),finance:zn(D.m.length)};
-  D.sp.forEach((x,k)=>{x.w=[0,1,2,3,4,5,6].map(j=>(hsh(k*7+j)%3===0)?1:0);x.w[6]=0;x.st=hsh(k)%4;x.pr=0});
+  D.sp.forEach((x,k)=>{x.w=[0,1,2,3,4,5,6].map(j=>(hsh(k*7+j)%3===0)?1:0);x.w[6]=0;x.st=hsh(k)%4;x.pr=0;
+    /* the month's shout-outs so far: closed solo, team saves, worked the plan */const u=Math.floor(x.u||0);x.so=Math.round(u*(.25+hsh(k+11)%40/100));x.sv=Math.min(u-x.so,Math.round(u*(hsh(k+13)%25)/100));x.pl=Math.round(u*(.3+hsh(k+17)%45/100))});
   D.wk=[38,41,0,36,44,47,0];D.seq=Math.max(S.seq||1,1)+500;
   const t=now();D.demo={on:1,by:myId,spd,hb:t,na:t+2500/spd,at:t};D.real=real;
   S=migrate(D);const r=rankMap();S.sp.forEach(x=>x.pr=r[x.n]);addLog('Demo started');
@@ -21,11 +22,14 @@ function demoStart(spd){
 function demoStop(){if(!S||!S.demo)return; /* also ends a paused demo: while S.demo exists the sheet skips every report */const r=S.real||(()=>{try{return JSON.parse(localStorage.getItem('impex-real-backup'))}catch(e){return null}})();if(!r)return;S=migrate(r);delete S.demo;delete S.real}
 /* pretend guests walk the lot, call the desk, and go to finance or leave */
 function demoGuest(t){const id=S.gseq++,src=rnd(['fresh','fresh','fresh','internet','internet','phone','back']),c=INV.length?rnd(INV):null;
-  S.g[id]={id,fn:rnd(DFN),ln:rnd(DLN),sp:rnd(S.sp).n,src,why:rnd(Object.keys(GWHY)),sk:c?c.sk:'',temp:rnd(['cold','warm','warm','hot']),notes:[],ts:{[VSTEPS[0].id]:t},tx:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0,f:demoAnswers(src)};gHeat(S.g[id]);S.g[id].vs=gVs(S.g[id])}
+  S.g[id]={id,fn:rnd(DFN),ln:rnd(DLN),sp:rnd(S.sp).n,src,why:rnd(Object.keys(GWHY)),sk:c?c.sk:'',temp:rnd(['cold','warm','warm','hot']),notes:[],ts:{[VSTEPS[0].id]:t},tx:{},st:'lot',left:'',at:t,up:t,ask:null,calls:0,f:demoAnswers(src)};const g=S.g[id],m=Math.random;
+  if(src!=='fresh'){g.tp={c:Math.floor(m()*4),t:1+Math.floor(m()*6),e:Math.floor(m()*3),r:Math.floor(m()*4),a:m()<.6?1:0,v:src==='back'?1:0,age:1+Math.floor(m()*9),last:Math.floor(m()*2)};if(m()<.6)g.ex=t-Math.floor(m()*10-3)*60000}
+  if(m()<.5)g.ipad=1;if(m()<.6)g.f.dc='Yes';if(g.f.pay==='Finance'&&m()<.5)g.f.capp=rnd(['Sent','Yes']);gHeat(g);g.vs=gVs(g)}
 /* pretend answers, so Showtime cards look like a real floor */
 function demoAnswers(src){const f={},m=Math.random;
   if(src==='back')f.bbf=rnd(['fresh','internet','phone']);
   if(src==='back')f.bbwhy=[rnd(['Ready to buy','Bringing the decision-maker','More down / new budget','Has another offer'])];else f.here=[rnd(['Saw a car online','A car on the lot','Just browsing','Payment / numbers','Trade-in value'])];
+  f.kind=[rnd(['SUV','SUV','Truck','Car / sedan','Minivan'])];f.for=[rnd(['Commute','Family / kids','Work','Road trips','First car'])];
   if(m()<.7)f.use=rnd(['Commute to Charlotte','Two kids and soccer practice','Work truck','First car for her son','Weekend trips']);
   if(m()<.6)f.must=[rnd(['AWD / 4x4','3rd row','Low miles','Good on gas','CarPlay / tech'])];
   f.tf=rnd(['Today','This week','This week','This month','Just looking']);f.hastrade=m()<.55?'Yes':'No';if(f.hastrade==='Yes')f.tymm=rnd(['2015 Honda Civic','2017 Nissan Altima','2014 Ford F-150','2016 Jeep Cherokee']);
@@ -34,7 +38,9 @@ function demoAnswers(src){const f={},m=Math.random;
   return f}
 function demoLot(t,sec){gLot().forEach(g=>{const h=hsh(g.id+3),want=Math.min(VSTEPS.length-1,Math.floor((t-g.at)/sec(6+h%6))),k=gK(g),cur=VSTEPS[k];
   if(g.ask&&!g.ask.ok&&t-g.ask.at>sec(5+h%5))gAnswer(g,rnd(S.d).n);
-  if(want>k){const s=VSTEPS[k+1];g.ts[s.id]=g.up=t;if(s.kind){g.ask={s:s.id,at:t,ok:0,by:''};g.calls++}g.vs=gVs(g)}
+  if(want>k){let s=VSTEPS[k+1];if(s.id==='to'&&h%3!==0)s=VSTEP[YES];
+    if(s.id==='to'){g.pv=[{id:1,key:'car',n:1,veh:'',sk:g.sk,rows:[],opts:[],at:t,shown:t,chk:1,no:{why:[rnd(['mo','price','trade'])],at:t}}]}
+    g.ts[s.id]=g.up=t;if(s.kind){g.ask={s:s.id,at:t,ok:0,by:''};g.calls++}g.vs=gVs(g)}
   else if(k>=VSTEP.trade.k&&h%4===0&&t-g.up>sec(5)){g.st='gone';g.left=rnd(['back','look','pay','credit']);g.ask=null;g.end=g.up=t;gLearn(g);addLog(`${short(gName(g))} left · ${GLEFT[g.left]} · ${first(g.sp)}`)}
   else if(cur.kind===2&&t-gAt(g,cur.id)>sec(8))demoArrive(t,g)})}
 function demoArrive(t,g){
@@ -57,7 +63,7 @@ function demoStep(){
     m.line.forEach((id,k)=>{const d=S.deals[id];if(d)demoPrep(d,t,sec,k?6:11,d.at)});
     const id=m.line[0],d=S.deals[id];
     if(d&&d.startAt){const age=t-d.startAt,h=hsh(id);
-      if(!d.sg&&age>sec(30+h%20)){d.sg=t;addLog(`${short(d.cu)} signed with ${m.n}`)}
+      if(!d.sg&&age>sec(30+h%20)){d.sg=t;d.sgv=1;addLog(`${short(d.cu)} signed with ${m.n}`);cheer('signed',{did:id,sp:d.sp,sp2:d.sp2||'',c:d.hide?'':first(d.cu),name:tvName(d),mgr:m.n})}
       if(d.sg&&t-d.sg>sec(12+h%10)){if(h%11===0)left(i,id);else done(i,id)}}
     else if(!d&&m.s==='in'&&Math.random()<.004*sp&&S.m.filter(x=>x.s==='lunch').length<1){m.s='lunch';m.lu=t;addLog(m.n+' at lunch')}
     if(m.s==='lunch'&&t-(m.lu||0)>sec(45)){m.s='in';addLog(m.n+' back in')}

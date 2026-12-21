@@ -1,12 +1,12 @@
 'use strict';
-const DSCREENS=[['GM view','gm','',1400,900,'The whole floor, live'],['Desk tablet','desk','',1280,820,'Send a deal by hand while the demo runs'],['Customer TV','tv','full',1280,720,'Celebrations, your turn, car prep'],['Sales board','board','full',1280,720,'SOLD, leaderboard, momentum'],
-  ['Manager phone','manager','1',420,860,'Rings, Signed, Deal done'],['Office screen','office','1',1280,800,'Checklist and fairness'],['Salesperson phone','sales','follow',420,860,'Follows the newest customer’s salesperson']];
+const DSCREENS=[['GM view','gm','',1400,900,'The whole floor, live'],['Desk tablet','desk','',1280,820,'Send a deal by hand while the demo runs'],['Customer TV','tv','full',1280,720,'Great choice, gong time, keys in hand, drive safe'],['Sales board','board','full',1280,720,'Said yes, signed, the gong, the drive-off climb, closers'],
+  ['Guest sheet','guests','follow',820,1180,'Say-it box, Still need, graded replays'],['Manager phone','manager','1',420,860,'Rings, Signed, Deal done'],['Office screen','office','1',1280,800,'Checklist and fairness'],['Salesperson phone','sales','follow',420,860,'Follows the newest customer’s salesperson']];
 function demoPanel(){
   if(!unlocked)return lockBox('demo','Demo',demoPanel);
   const on=demoOn(),mine=on&&S.demo.by===myId,stale=on&&!mine&&now()-(S.demo.hb||0)>30000;
   const h=`<h2 style="font-size:26px;font-weight:900">Demo</h2><p class="note">Two ways to show Showroom OS. Both run on a pretend copy of the board; your real board is set aside first and put back exactly when you stop.</p>
   <div class="dhub"><a class="dchoice" href="tour.html"><span class="ic">🧭</span><b>Guided tour</b><span>Follow one customer from hello to drive-off. It opens each real screen in order, taps it the way your team would, and explains what it does and why. Best for training and first-time viewers.</span><em>Start the tour ▸</em></a>
-    <a class="dchoice" href="showtime.html?start=1"><span class="ic">🎬</span><b>Showtime</b><span>The whole floor on one screen: sales board, customer TV, tablet, desk, GM view and finance phone, all live, with a busy pretend store running, a pinned spiff and messages from management included.</span><em>Open the wall ▸</em></a></div>
+    <a class="dchoice" href="showtime.html?start=1"><span class="ic">🎬</span><b>Showtime</b><span>The whole floor on one screen: sales board, customer TV, tablet, desk, GM view and finance phone, all live, with a busy pretend store running. Every yes, signature, gong and drive-off plays on every screen at once, and the sales board shouts out closers, team saves and people working the plan.</span><em>Open the wall ▸</em></a></div>
   <h3 style="font-size:18px;margin:4px 0 10px">Or run Showtime across separate windows and devices</h3>
   <div class="grid"><div class="card">
     ${on?`<div class="sig" style="background:${stale?'var(--warnbg)':'var(--okbg)'};color:${stale?'var(--warn)':'var(--ok)'}">${mine?'Demo running from this screen':stale?'Demo paused: the screen running it was closed':'Demo running from another screen'} · started ${clock(S.demo.at)}</div>
