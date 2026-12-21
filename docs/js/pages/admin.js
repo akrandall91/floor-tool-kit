@@ -65,7 +65,7 @@ function admin(){
       <button type="button" class="go" id="invs" style="margin-top:10px">Save and pull</button></details>`:''}
     <div id="invt"></div></div>
   <div class="card links"><h3>Screen links</h3><p class="meta">${WEB?'Open each link once on its screen. It connects that device to the board; after that it stays connected. Keep these links inside the store.':'This device is not connected yet, so these links only open practice mode. Open the setup link from the Apps Script first.'} Write each manager's phone link to their door's NFC sticker.</p>
-    ${[['GM view','gm'],['Desk','desk'],['Lobby TV','tv','full'],['Sales board','board','full'],['Salespeople (guest sheet + deliveries)','guests'],...S.m.map((m,i)=>[m.n+"'s phone",'manager',i+1]),...S.m.map((m,i)=>[m.n+"'s office screen",'office',i+1])].map(([n,p,arg])=>`<div class="rowk" style="flex-wrap:wrap"><b>${esc(n)}</b><code>${esc(pageURL(p,arg))}</code></div>`).join('')}
+    ${[['GM view','gm'],['Desk (everyone)','desk'],...S.d.map(d=>[d.n+"'s desk (Team "+d.t+')','desk',encodeURIComponent(d.n.toLowerCase())]),['Lobby TV','tv','full'],['Sales board','board','full'],['Salespeople (guest sheet + deliveries)','guests'],...S.m.map((m,i)=>[m.n+"'s phone",'manager',i+1]),...S.m.map((m,i)=>[m.n+"'s office screen",'office',i+1])].map(([n,p,arg])=>`<div class="rowk" style="flex-wrap:wrap"><b>${esc(n)}</b><code>${esc(pageURL(p,arg))}</code></div>`).join('')}
     </div>
   <div class="card"><h3>Day and month</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="ghost" id="nday">New day</button><button type="button" class="ghost" id="nmon">New month</button></div>

@@ -118,7 +118,7 @@ function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnsw
   {const L=typeof ppList==='function'?ppList(g):(g.pv||[]);d.save=g.ts&&g.ts.to&&L.some(r=>r.no||r.prevNo)?1:0}if(g.gr!=null){d.gp=g.gr;d.gl=g.gl}cheerYes(g)}
 function backToLot(d){const g=d.gid&&S.g[d.gid];if(g&&g.st==='fin'){g.st='lot';g.end=0;g.up=now()}}
 /* a desk manager answers a guest's call: keeps how long it took */
-function gAnswer(g,by){if(!g.ask||g.ask.ok)return false;g.ask.ok=1;g.ask.by=by;g.rw=(g.rw||0)+now()-g.ask.at;g.rn=(g.rn||0)+1;return true}
+function gAnswer(g,by){if(!g.ask||g.ask.ok)return false;g.ask.ok=1;g.ask.by=by;if(!g.dsk&&by&&S.d.some(d=>d.n===by))g.dsk=by; /* the first desk manager to take a guest's call keeps them */g.rw=(g.rw||0)+now()-g.ask.at;g.rn=(g.rn||0)+1;return true}
 function droveOff(id,by){const d=S.post[id];if(!d)return;addLog(`${short(d.cu)} drove off · ${first(d.sp)}`);
   const sps=d.sp2?[d.sp,d.sp2]:[d.sp],row=n=>S.sp.find(x=>x.n===n),rk0=rankShown(),u0=sps.map(n=>row(n)?shownU(row(n)):0);
   delete S.post[id];S.pull.forEach(p=>{if(p.pid===id){p.ok=1;p.by=p.by||by}});

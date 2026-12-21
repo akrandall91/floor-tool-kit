@@ -60,7 +60,7 @@ function deskOpts(){
     $('sp').innerHTML='<option value="">Pick salesperson</option>'+(rec.length?`<optgroup label="Recent">${rec.map(n=>`<option>${esc(n)}</option>`).join('')}</optgroup><optgroup label="Everyone">${o}</optgroup>`:o);$('sp').value=a1;
     $('sp2').innerHTML='<option value="">No split</option>'+o;$('sp2').value=a2;
   }
-  const dm=S.d[+$('sm').value||0]||S.d[0];$('dwho').textContent=dm.n+' · Team '+dm.t;
+  const dm=myDesk()||S.d[+$('sm').value||0]||S.d[0];$('dwho').textContent=dm.n+' · Team '+dm.t;
   deskChips();goes();
 }
 $('sm').onchange=()=>{const d=S.d[+$('sm').value];if(d){P.desk=d.n;saveP()}deskOpts()};
@@ -112,10 +112,10 @@ function floor(){
     const st=offS?'OFF SHIFT':away?(m.s==='lunch'?'LUNCH':'OUT'):ds.length?'WITH A CUSTOMER':'OPEN';
     const pc=away?'':ds.length?'pf':'pok';
     const cust=(d,k)=>{const g=ckGet(d),cr=ckCount(g,CAR),open=openEdit===d.id;
-      return `<button type="button" class="cu ${k?'w':''}" data-k="d${d.id}" data-v="${k}|${d.sg?1:0}|${cr}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===CAR.length?'pok':''}" title="Car prep">Car ${cr}/${CAR.length}</span>`}</span>
+      return `<button type="button" class="cu ${k?'w':''} ${dInView(d)?'':'oth'}" data-k="d${d.id}" data-v="${k}|${d.sg?1:0}|${cr}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===CAR.length?'pok':''}" title="Car prep">Car ${cr}/${CAR.length}</span>`}</span>
         <small>${k?'':TY(d.t)+' · '}${esc(d.sk)} · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''} · ${DL[d.dl||'lot'].label}${!k?' · '+mins(t-(d.startAt||d.at))+' min':''}${d.sg?' · <b style="color:var(--ok)">Signed</b>':''}</small></button>
         ${open?editBox(d,i):''}`};
-    return `<div class="mg ${i===nx?'nx':''} ${away?'away':''} ${rt()-m.flash<2600?'fl':''}"><div class="mgh"><span class="av ${ds.length?'on':''}">${esc(ini(m.n))}</span><b>${esc(m.n)}</b><span class="pill ${pc}">${st}</span></div>
+    return `<div class="mg ${i===nx?'nx':''} ${away?'away':''} ${dView()!=='all'&&myDesk()&&ds.length&&!ds.some(dInView)?'oth':''} ${rt()-m.flash<2600?'fl':''}"><div class="mgh"><span class="av ${ds.length?'on':''}">${esc(ini(m.n))}</span><b>${esc(m.n)}</b><span class="pill ${pc}">${st}</span></div>
       ${ds.map((d,k)=>cust(d,k)).join('')}
       ${ds.length?'':`<span class="meta" style="font-size:13px">${offS?'Not on shift: '+esc(nextShift(i)||'')+'.':m.s==='lunch'?'At lunch. Catches up on missed turns when back.':away?'Out today.':'Open until '+esc(shiftToday(i).split('–')[1]||'close')+'. The next deal can go here.'}</span>`}${offS&&ds.length?'<span class="meta" style="font-size:12px">Shift over: finishing these, no new deals.</span>':''}</div>`}).join('');
   el.innerHTML=h;motion(el);
@@ -143,17 +143,31 @@ function deskNeeds(g){const r=[],w=gWaits(g),f=gF(g);if(w.some(x=>x.late))r.push
   if(gAt(g,'to')&&!gAt(g,YES)&&!(g.ask&&g.ask.ok))r.push('T.O. called');
   if(has(f.objs)&&f.beat!=='Yes'&&gAt(g,'nums')&&!gAt(g,YES)&&!r.length)r.push('Open objection');
   if(gTrend(g)<0&&!gAt(g,YES))r.push('Cooling off');return r}
-function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)=>(deskNeeds(b).length>0)-(deskNeeds(a).length>0)||gOrder(a)-gOrder(b)||a.at-b.at);
-  const asks=L.filter(g=>g.ask&&!g.ask.ok);{const k=asks.map(g=>g.id+':'+g.ask.at);if(gSeenAsk&&k.some(x=>!gSeenAsk.includes(x)))ping('desk',[200,100,200]);gSeenAsk=k}
+/* ===== each desk manager's own screen: their team's guests and deals, or just the ones they've taken, or everyone =====
+   Team = the salesperson's team from Admin. Without salesperson teams, it's the team of the desk manager who took the guest's first call.
+   A guest nobody has taken yet shows on every screen, and another team's guest who has waited on the desk 3+ minutes shows too, marked, so nobody falls through. */
+const myDesk=()=>S.d.find(d=>d.n===P.desk)||null;
+const useSpT=()=>S.sp.some(x=>x.t);
+function gTeam(g){if(useSpT())return (S.sp.find(x=>x.n===g.sp)||{}).t||'';const by=g.dsk||(g.dk&&g.dk.by)||(g.ask&&g.ask.ok&&g.ask.by)||'',d=S.d.find(x=>x.n===by);return d?d.t:''}
+const dView=()=>myDesk()?(P.dview||'team'):'all';
+function gTaken(g,me){return g.dsk===me.n||(g.dk&&g.dk.by===me.n)||(g.ask&&g.ask.ok&&g.ask.by===me.n)}
+function gInView(g){const v=dView(),me=myDesk();if(v==='all'||!me)return 1;if(v==='mine'){if(gTaken(g,me))return 1;const t=gTeam(g);return !g.dsk&&g.ask&&!g.ask.ok&&(!t||t===me.t)?1:0} /* yours, plus new calls from your team nobody has taken */const t=gTeam(g);return !t||t===me.t?1:0}
+const gHelp=g=>g.ask&&!g.ask.ok&&now()-g.ask.at>3*60000; // waited on the desk 3+ minutes: every desk sees it
+const dInView=d=>{const v=dView(),me=myDesk();if(v==='all'||!me)return true;if(v==='mine')return d.sm===me.n;return d.team===me.t||(useSpT()&&[d.sp,d.sp2].some(n=>n&&(S.sp.find(x=>x.n===n)||{}).t===me.t))};
+function dViewBar(){const me=myDesk(),v=dView();
+  return `<div class="dview"><label for="dme">This screen</label><select id="dme"><option value="">Pick your name</option>${S.d.map(d=>`<option ${d.n===P.desk?'selected':''}>${esc(d.n)}</option>`).join('')}</select>
+    ${me?`<div class="seg" role="radiogroup" aria-label="Show">${[['team','Team '+esc(me.t)],['mine','Mine'],['all','Everyone']].map(([k,l])=>`<button type="button" data-dv="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`:'<span class="meta" style="font-size:13px">Pick your name to see your team’s guests and deals.</span>'}</div>`}
+function lot(){const el=$('lot');if(!el)return;const t=now(),ALL=gLot(),L0=ALL.filter(g=>gInView(g)||gHelp(g)),hid=ALL.length-L0.length,L=L0.sort((a,b)=>(deskNeeds(b).length>0)-(deskNeeds(a).length>0)||gOrder(a)-gOrder(b)||a.at-b.at);
+  const asks=L.filter(g=>g.ask&&!g.ask.ok);const help=g=>!gInView(g)&&gHelp(g);{const k=asks.map(g=>g.id+':'+g.ask.at);if(gSeenAsk&&k.some(x=>!gSeenAsk.includes(x)))ping('desk',[200,100,200]);gSeenAsk=k}
   const hot=L.filter(g=>heatBand(gHeatScore(g).s)==='hot').length,nd=L.filter(g=>deskNeeds(g).length).length,avg=L.length?Math.round(L.reduce((s,g)=>s+(t-g.at),0)/L.length/60000):0;
-  const desk=(S.d[+($('sm')&&$('sm').value)||0]||S.d[0]||{n:'Desk'}).n;
-  const h=`<div class="lothd"><span class="cap">On the lot</span><span class="lots"><b class="num">${L.length}</b> guests${hot?` · <b style="color:var(--bad)">${hot} hot</b>`:''}${asks.length?` · <b style="color:var(--yel)">${asks.length} called the desk</b>`:''}${nd?` · <b style="color:var(--bad)">${nd} need you</b>`:''}${L.length?` · avg ${avg} min`:''}</span></div>
+  const desk=(myDesk()||S.d[+($('sm')&&$('sm').value)||0]||S.d[0]||{n:'Desk'}).n;
+  const h=`${dViewBar()}<div class="lothd"><span class="cap">On the lot${dView()==='team'&&myDesk()?' · Team '+esc(myDesk().t):dView()==='mine'?' · yours':''}</span><span class="lots"><b class="num">${L.length}</b> guests${hot?` · <b style="color:var(--bad)">${hot} hot</b>`:''}${asks.length?` · <b style="color:var(--yel)">${asks.length} called the desk</b>`:''}${nd?` · <b style="color:var(--bad)">${nd} need you</b>`:''}${L.length?` · avg ${avg} min`:''}${hid?` · <span class="meta">${hid} with the other team</span>`:''}</span></div>
   ${typeof exDeskLine==='function'?exDeskLine():''}
   ${L.length?`<div class="tiles">${L.map(g=>{const tc=GTEMP[g.temp]||GTEMP.warm,a=g.ask,v=g.sk&&IMAP.get(g.sk),n=g.notes&&g.notes[g.notes.length-1],f=gF(g),hs=gHeatScore(g),b=heatBand(hs.s),tr=gTrend(g),w=gWaits(g),need=deskNeeds(g),sc=gScore(g),dk=g.dk;
     const cur=gCur(g),yes=cur.kind===2;
     return `<div class="tile t3 b-${b}${tr>0?' up':tr<0?' down':''}${need.length?' lift':''}${a&&!a.ok?' ask':''}${yes?' yes':''}" data-k="t${g.id}" data-v="${cur.id}|${b}|${tr}|${a?a.s+'-'+a.ok:''}|${n?n.t:''}|${dk?dk.at:''}|${need.join()}" style="--tc:${b==='hot'?'var(--bad)':b==='warm'?'var(--yel)':'var(--cash)'}">
       ${tr<0?'<i class="frost" aria-hidden="true"></i>':''}
-      <div class="tt"><b>${g.src==='back'?'↺ ':''}${esc(gName(g))}</b><span class="num">${mins(t-g.at)}m</span></div>
+      ${help(g)?`<div class="needs"><span>Team ${esc(gTeam(g)||'?')} · waiting on the desk ${mins(t-g.ask.at)}m</span></div>`:''}<div class="tt"><b>${g.src==='back'?'↺ ':''}${esc(gName(g))}</b><span class="num">${mins(t-g.at)}m</span></div>
       <div class="meta" style="font-size:12px">${esc(first(g.sp))} · ${g.src==='back'?'<b style="color:var(--yel)">BE-BACK</b>'+(GSRC1[f.bbf]?' · first came in as '+esc(GSRC1[f.bbf].toLowerCase()):''):esc(GSRC[g.src]||'')}${g.cfAt?' · 📱 answered on their phone':''}</div>
       ${need.length?`<div class="needs">${need.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
       <dl class="dk3"><dt>Here for</dt><dd>${esc(gReason(g)||'Not asked yet')}${f.saw?`<br><q>${esc(f.saw)}</q>`:''}</dd>
@@ -167,6 +181,8 @@ function lot(){const el=$('lot');if(!el)return;const t=now(),L=gLot().sort((a,b)
       <details class="why3"><summary>Why ${b}</summary><span class="meta">${esc(TEMPL3[g.temp]||'')} from ${esc(first(g.sp))}${hs.why.length?' · '+esc(hs.why.join(', ')):''}</span></details>
     </div>`}).join('')}</div>`:'<div class="meta" style="font-size:14px">Nobody on the lot yet. Guests show up here the moment a salesperson starts one.</div>'}`;
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
+  {const s=$('dme');if(s)s.onchange=()=>{P.desk=s.value;saveP();const k=S.d.findIndex(d=>d.n===P.desk);if(k>=0&&$('sm'))$('sm').value=String(k);el.dataset.h='';render()}}
+  el.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{P.dview=b.dataset.dv;saveP();el.dataset.h='';render()});
   el.querySelectorAll('[data-dka]').forEach(b=>b.onclick=()=>{const id=+b.dataset.g,a=b.dataset.dka;gupd(id,g=>{if(g.dk&&g.dk.a===a){g.dk=null;return}g.dk={a,by:desk,at:now()};if(g.ask&&!g.ask.ok)gAnswer(g,desk);addLog(`${desk} → ${short(gName(g))}: ${b.textContent}`)});ptoast('Sent to '+first((S.g[id]||{}).sp||'the salesperson')+'.')});
   el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${stepL(g.ask.s)}`)}})});
   el.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const g=S.g[+b.dataset.gf];if(!g)return;gupd(g.id,x=>gAnswer(x,desk));
@@ -177,7 +193,7 @@ let gPending=0;
 
 /* desk: the whole floor in one line, and everyone whose deal is done but who hasn't driven off */
 function delivering(){const list=journey();put('dfs',floorStrip(list),'dstrip');
-  const L=list.filter(e=>e.stage===6),el=$('dlv'),t=now();el.hidden=!L.length;
+  const L=list.filter(e=>e.stage===6&&dInView(e.d)),el=$('dlv'),t=now();el.hidden=!L.length;
   const h=`<div class="lothd"><span class="cap">Delivery</span><span class="lots"><b class="num">${L.length}</b> deal done, not finished</span></div><div class="tiles">${L.map(e=>{const bad=holdUp(e),c=CAR.length-carLeft(e.d).length;
     return `<div class="tile" data-k="p${e.id}" data-v="${e.now}|${c}" style="--tc:${bad&&bad.sev===2?'var(--bad)':'var(--ok)'}"><div class="tt"><b>${esc(e.name)}</b><span class="num">${mins(t-e.since)}m</span></div>
       <div class="meta" style="font-size:12px">${esc(first(e.sp))}${e.sp2?' + '+esc(first(e.sp2)):''} · ${esc(e.d.vn||e.d.sk)} · ${DL[e.d.dl||'lot'].label}</div>
@@ -192,4 +208,6 @@ function deskMsg(){const b=$('dmsgb');if(!b||b.contains(document.activeElement))
   const h=msgForm(who);if(b.dataset.h===h)return;b.dataset.h=h;b.innerHTML=h;msgWire(b,(t,w)=>{$('dmsgt').innerHTML=`<div class="toast ${w?'warn':''}">${t}</div>`})}
 
 page({signedIn(n){const d=S.d.find(x=>x.n.trim().toLowerCase()===n);if(d){P.desk=d.n;saveP()}},
+  /* desk.html#carla opens Carla's own screen (Admin > Screen links has one per desk manager) */
+  route(){const n=decodeURIComponent(hashArg||'').trim().toLowerCase(),d=n&&S.d.find(x=>x.n.trim().toLowerCase()===n);if(d&&P.desk!==d.n){P.desk=d.n;if(!P.dview)P.dview='team';saveP()}if(d&&$('sm')){const k=S.d.indexOf(d);if(k>=0)$('sm').value=String(k)}},
   sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(delivering);run(vinfo);run(deskMsg)}});

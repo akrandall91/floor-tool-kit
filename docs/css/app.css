@@ -987,3 +987,9 @@ button:not(:disabled):active,.gchip:active,.ppopt:active,.ppcell:active{transfor
 .clr span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clr b{flex:none;font-size:26px;font-weight:900;color:var(--yel)}.clr small{display:block;color:var(--mut);font-size:12px;font-weight:600}
 .ginfo .gshout{font-size:28px;font-weight:900;color:var(--ok)}
 .ginfo .gsold{font-size:24px;color:var(--soft);font-weight:700}
+/* ===== desk: each desk manager's own screen ===== */
+.dview{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.dview label{margin:0;font-size:13px;color:var(--mut);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.dview select{width:auto;min-width:160px}.dview .seg{flex:none}
+.mg.oth,.cu.oth{opacity:.45}.mg.oth:hover,.cu.oth:hover{opacity:.8}
+.dview .seg{display:flex;gap:6px;width:auto}.dview .seg button{width:auto;flex:none;padding:0 16px;min-height:40px}
