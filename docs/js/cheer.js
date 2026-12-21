@@ -28,8 +28,7 @@ function chCount(e,go){if(chQuiet())return;const L={yes:'Telling every screen',s
   let el=document.getElementById('chcd');if(!el){el=document.createElement('div');el.id='chcd';el.setAttribute('role','status');document.body.appendChild(el)}
   clearInterval(chCD);const draw=()=>{const s=Math.ceil((go-rt())/1000);if(s<=0){clearInterval(chCD);el.remove();return}el.innerHTML=`<span>${L}</span><b class="num">${s}</b>`};draw();chCD=setInterval(draw,200)}
 function chClose(){const el=document.getElementById('cheer');if(el)el.remove();chOn=null;chEnd=0}
-const CHCONF=()=>Array.from({length:34},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k*53)%700}ms;--r:${(k*71)%360}deg;--c:${['#f8d43b','#7fb8ff','#2fd17a','#ffffff','#d93a2b'][k%5]};--s:${.7+((k*13)%7)/10}"></i>`).join('');
-const CHGONG=`<span class="chgong" aria-hidden="true"><span class="cgs"><i></i></span><span class="cgm"></span><span class="cgw"></span><span class="cgw w2"></span></span>`;
+const CHGONG=()=>`<div class="mring" aria-hidden="true"><i></i><i></i><i></i>${moGong()}</div>`;
 function chPlay(e){const me=chMe(),mine=chMine(e,me),fin=chFin(),passedMe=e.k==='off'&&!!me&&(e.passed||[]).includes(me);
   let size='ban',ic='🎉',t='',s='',btn='',snd='',buzz=null;
   if(e.k==='yes'){snd='accept';
@@ -55,7 +54,7 @@ function chPlay(e){const me=chMe(),mine=chMine(e,me),fin=chFin(),passedMe=e.k===
   if(!t)return;
   const el=document.createElement('div');el.id='cheer';el.className='ch '+size+' k-'+e.k;
   el.innerHTML=size==='ban'?`<div class="chb" role="status"><span class="ci" aria-hidden="true">${ic}</span><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span></div>`
-    :`<div class="chc" role="alertdialog" aria-label="${t.replace(/<[^>]+>/g,'')}"><div class="chconf" aria-hidden="true">${size==='gong'||e.k!=='signed'?CHCONF():''}</div>${size==='gong'?CHGONG:`<span class="ci" aria-hidden="true">${ic}</span>`}<h2>${t}</h2>${s?`<p>${s}</p>`:''}${btn}<button type="button" class="chx" aria-label="Close">✕</button></div>`;
+    :`${size==='gong'?'<i class="mflash"></i>'+moDust(18,Math.max(320,innerWidth)):'<i class="mbeam"></i>'}<div class="chc" role="alertdialog" aria-label="${t.replace(/<[^>]+>/g,'')}"><span class="mshine"></span>${size==='gong'?CHGONG():e.k==='signed'?MOSIG:e.k==='yes'||e.k==='off'&&!passedMe?`<div class="mart">${moCar(e.car,'draw')}</div>`:`<span class="ci" aria-hidden="true">${ic}</span>`}<h2>${t}</h2>${s?`<p>${s}</p>`:''}${btn}<button type="button" class="chx" aria-label="Close">✕</button></div>`;
   document.body.appendChild(el);chOn=e;chEnd=Date.now()+(size==='ban'?4800:size==='gong'?7000:btn?12000:6500);
   el.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.chring){const id=b.dataset.chring;b.disabled=true;ping('gong',[60,40,220]);setTimeout(()=>{act(()=>ringGong(id,me))},900)}chClose()});
   if(snd)ping(snd,buzz||undefined)}

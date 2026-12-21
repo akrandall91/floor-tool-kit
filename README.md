@@ -84,6 +84,13 @@ The desk card shows how much is in. **Send to finance** turns green when everyth
 
 **Finance's office screen** can tick its own items (dashed yellow) and pick the lender's stips: pay stubs, proof of residence, references, bank statements, phone bill. Each stip lands on the salesperson's phone marked "Lender asked".
 
+## The look
+
+- `docs/css/glass.css` is the glass skin. It loads after `app.css` and only changes how things look. Take its line out of a page to see the old look.
+- `docs/js/moments.js` draws the big moments (yes, signed, gong time, the gong, drive-off) for the TV, the sales board and the phones: the customer's card, their kind of car drawn in light, and one line of light.
+- `docs/js/icons.js` swaps the emojis in the pages for one set of line icons.
+- TVs get painted glass, no live blur. **Admin > Floor screen animations > Lite** keeps a slower TV simple.
+
 ## What the desk asks for
 
 On any guest's desk card (or a customer in finance), **Ask for something** lets the manager pick papers (POI, POR, license, insurance...), trade items (miles, pictures, VIN, title or payoff) and items on the car they're buying (miles, pictures, stock tag), or type their own. The salesperson's guest sheet and deliveries phone show it as a short list with *Got it* and *Can't* (with a reason).
