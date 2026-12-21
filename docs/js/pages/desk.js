@@ -114,11 +114,11 @@ function floor(){
     const cust=(d,k)=>{const g=ckGet(d),cr=ckCount(g,CAR),open=openEdit===d.id;
       return `<button type="button" class="cu ${k?'w':''} ${dInView(d)?'':'oth'}" data-k="d${d.id}" data-v="${k}|${d.sg?1:0}|${cr}" data-ed="${d.id}" aria-expanded="${open}"><span class="r"><b>${k?'#'+k+' ':''}${esc(d.cu)}</b>${k?`<span class="pill ${tcl(d.t)}">${TY(d.t)}</span>`:`<span class="pill ${cr===CAR.length?'pok':''}" title="Car prep">Car ${cr}/${CAR.length}</span>`}</span>
         <small>${k?'':TY(d.t)+' · '}${esc(d.sk)} · ${esc(first(d.sp))}${d.sp2?' + '+esc(first(d.sp2)):''} · ${DL[d.dl||'lot'].label}${!k?' · '+mins(t-(d.startAt||d.at))+' min':''}${d.sg?' · <b style="color:var(--ok)">Signed</b>':''}</small></button>
-        ${open?editBox(d,i):''}`};
+        ${rqOpenN(d)||open?`<div class="rqfl">${rqDesk('d'+d.id)}</div>`:''}${open?editBox(d,i):''}`};
     return `<div class="mg ${i===nx?'nx':''} ${away?'away':''} ${dView()!=='all'&&myDesk()&&ds.length&&!ds.some(dInView)?'oth':''} ${rt()-m.flash<2600?'fl':''}"><div class="mgh"><span class="av ${ds.length?'on':''}">${esc(ini(m.n))}</span><b>${esc(m.n)}</b><span class="pill ${pc}">${st}</span></div>
       ${ds.map((d,k)=>cust(d,k)).join('')}
       ${ds.length?'':`<span class="meta" style="font-size:13px">${offS?'Not on shift: '+esc(nextShift(i)||'')+'.':m.s==='lunch'?'At lunch. Catches up on missed turns when back.':away?'Out today.':'Open until '+esc(shiftToday(i).split('–')[1]||'close')+'. The next deal can go here.'}</span>`}${offS&&ds.length?'<span class="meta" style="font-size:12px">Shift over: finishing these, no new deals.</span>':''}</div>`}).join('');
-  el.innerHTML=h;motion(el);
+  el.innerHTML=h;motion(el);rqWire(el,(myDesk()||S.d[+$('sm').value||0]||S.d[0]).n,floor);
   el.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ed;openEdit=openEdit===id?null:id;floor()});
   el.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{const id=+b.dataset.sv,cu=$('ec'+id).value.trim(),sk=$('es'+id).value.trim().toUpperCase(),to=+$('mv'+id).value;
     b.blur();openEdit=null;act(()=>{const d=S.deals[id],i=S.m.findIndex(m=>m.line.includes(id));if(!d||i<0)return;
@@ -142,7 +142,8 @@ const TEMPL3={hot:'Hot',warm:'Warm',cold:'Cold'};
 function deskNeeds(g){const r=[],w=gWaits(g),f=gF(g);if(w.some(x=>x.late))r.push(w.find(x=>x.late).l+' too long');
   if(gAt(g,'to')&&!gAt(g,YES)&&!(g.ask&&g.ask.ok))r.push('T.O. called');
   if(has(f.objs)&&f.beat!=='Yes'&&gAt(g,'nums')&&!gAt(g,YES)&&!r.length)r.push('Open objection');
-  if(gTrend(g)<0&&!gAt(g,YES))r.push('Cooling off');return r}
+  if(gTrend(g)<0&&!gAt(g,YES))r.push('Cooling off');
+  {const no=rqIds(g).filter(id=>rqSt(g,id)==='no');if(no.length)r.push('Can’t get: '+no.map(id=>rqShort(id,g.rq[id])).join(', '))}return r}
 /* ===== each desk manager's own screen: their team's guests and deals, or just the ones they've taken, or everyone =====
    Team = the salesperson's team from Admin. Without salesperson teams, it's the team of the desk manager who took the guest's first call.
    A guest nobody has taken yet shows on every screen, and another team's guest who has waited on the desk 3+ minutes shows too, marked, so nobody falls through. */
@@ -157,7 +158,7 @@ const dInView=d=>{const v=dView(),me=myDesk();if(v==='all'||!me)return true;if(v
 function dViewBar(){const me=myDesk(),v=dView();
   return `<div class="dview"><label for="dme">This screen</label><select id="dme"><option value="">Pick your name</option>${S.d.map(d=>`<option ${d.n===P.desk?'selected':''}>${esc(d.n)}</option>`).join('')}</select>
     ${me?`<div class="seg" role="radiogroup" aria-label="Show">${[['team','Team '+esc(me.t)],['mine','Mine'],['all','Everyone']].map(([k,l])=>`<button type="button" data-dv="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`:'<span class="meta" style="font-size:13px">Pick your name to see your team’s guests and deals.</span>'}</div>`}
-function lot(){const el=$('lot');if(!el)return;const t=now(),ALL=gLot(),L0=ALL.filter(g=>gInView(g)||gHelp(g)),hid=ALL.length-L0.length,L=L0.sort((a,b)=>(deskNeeds(b).length>0)-(deskNeeds(a).length>0)||gOrder(a)-gOrder(b)||a.at-b.at);
+function lot(){const el=$('lot');if(!el||rqTyping()&&el.contains(document.activeElement))return;const t=now(),ALL=gLot(),L0=ALL.filter(g=>gInView(g)||gHelp(g)),hid=ALL.length-L0.length,L=L0.sort((a,b)=>(deskNeeds(b).length>0)-(deskNeeds(a).length>0)||gOrder(a)-gOrder(b)||a.at-b.at);
   const asks=L.filter(g=>g.ask&&!g.ask.ok);const help=g=>!gInView(g)&&gHelp(g);{const k=asks.map(g=>g.id+':'+g.ask.at);if(gSeenAsk&&k.some(x=>!gSeenAsk.includes(x)))ping('desk',[200,100,200]);gSeenAsk=k}
   const hot=L.filter(g=>heatBand(gHeatScore(g).s)==='hot').length,nd=L.filter(g=>deskNeeds(g).length).length,avg=L.length?Math.round(L.reduce((s,g)=>s+(t-g.at),0)/L.length/60000):0;
   const desk=(myDesk()||S.d[+($('sm')&&$('sm').value)||0]||S.d[0]||{n:'Desk'}).n;
@@ -178,12 +179,14 @@ function lot(){const el=$('lot');if(!el)return;const t=now(),ALL=gLot(),L0=ALL.f
       ${a&&!a.ok?(isYes(a.s)?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:`<button type="button" class="gack" data-ga="${g.id}">${esc(stepL(a.s))} · On my way</button>`):a&&a.ok&&!dk?`<span class="ok">${esc(first(a.by))} is on it</span>${yes?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}`:yes?`<button type="button" class="gfin" data-gf="${g.id}">Send to finance</button>`:''}
       ${a&&!a.ok?'':`<div class="dka">${[['way','On my way'],['nums','Send numbers'],['hold','Hold, I’m coming']].map(([k,l])=>`<button type="button" data-dka="${k}" data-g="${g.id}" class="${dk&&dk.a===k?'on':''}">${l}</button>`).join('')}</div>`}
       ${dk?`<span class="meta" style="font-size:12px">${esc(first(dk.by))}: ${esc({way:'on the way',nums:'send the numbers',hold:'hold, coming',check:'asked for an update'}[dk.a])} · ${mins(t-dk.at)}m ago</span>`:''}
+      ${rqDesk('g'+g.id)}
       ${mgrActs({key:'g'+g.id,g,stage:cur.stage,name:gName(g),sp:g.sp})}
       <details class="why3"><summary>Why ${b}</summary><span class="meta">${esc(TEMPL3[g.temp]||'')} from ${esc(first(g.sp))}${hs.why.length?' · '+esc(hs.why.join(', ')):''}</span></details>
     </div>`}).join('')}</div>`:'<div class="meta" style="font-size:14px">Nobody on the lot yet. Guests show up here the moment a salesperson starts one.</div>'}`;
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;motion(el);
   {const s=$('dme');if(s)s.onchange=()=>{P.desk=s.value;saveP();const k=S.d.findIndex(d=>d.n===P.desk);if(k>=0&&$('sm'))$('sm').value=String(k);el.dataset.h='';render()}}
   el.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{P.dview=b.dataset.dv;saveP();el.dataset.h='';render()});
+  rqWire(el,desk,()=>{el.dataset.h='';render()});
   el.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{const m=mgrDo(b,desk);if(m)ptoast(m);el.dataset.h='';render()});
   el.querySelectorAll('[data-dka]').forEach(b=>b.onclick=()=>{const id=+b.dataset.g,a=b.dataset.dka;gupd(id,g=>{if(g.dk&&g.dk.a===a){g.dk=null;return}g.dk={a,by:desk,at:now()};if(g.ask&&!g.ask.ok)gAnswer(g,desk);addLog(`${desk} → ${short(gName(g))}: ${b.textContent}`)});ptoast('Sent to '+first((S.g[id]||{}).sp||'the salesperson')+'.')});
   el.querySelectorAll('[data-ga]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ga;gupd(id,g=>{if(gAnswer(g,desk)){addLog(`${desk} heading to ${short(gName(g))} · ${stepL(g.ask.s)}`)}})});
@@ -212,4 +215,4 @@ function deskMsg(){const b=$('dmsgb');if(!b||b.contains(document.activeElement))
 page({signedIn(n){const d=S.d.find(x=>x.n.trim().toLowerCase()===n);if(d){P.desk=d.n;saveP()}},
   /* desk.html#carla opens Carla's own screen (Admin > Screen links has one per desk manager) */
   route(){const n=decodeURIComponent(hashArg||'').trim().toLowerCase(),d=n&&S.d.find(x=>x.n.trim().toLowerCase()===n);if(d&&P.desk!==d.n){P.desk=d.n;if(!P.dview)P.dview='team';saveP()}if(d&&$('sm')){const k=S.d.indexOf(d);if(k>=0)$('sm').value=String(k)}},
-  sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(deskSide);run(floor);run(lot);run(delivering);run(vinfo);run(deskMsg)}});
+  sound:1,awake:1,inv:1,every:()=>1,busy:()=>!!$('cu').value.trim(),render(){run(record);run(()=>rqDeskPing(gLot().filter(gInView).map(g=>['g'+g.id,g]).concat(Object.values(S.deals).filter(dInView).map(d=>['d'+d.id,d]))));run(deskSide);run(floor);run(lot);run(delivering);run(vinfo);run(deskMsg)}});

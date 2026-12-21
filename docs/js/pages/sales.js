@@ -1,8 +1,8 @@
 'use strict';
 /* salesperson phone */
-let seenPull=null,spSel=null,mineOnly=false,qrOpen=null;
+let seenPull=null,seenRq=null,spSel=null,mineOnly=false,qrOpen=null;
 function sales(){
-  const el=$('spv');const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));
+  const el=$('spv');if(el.contains(document.activeElement)&&document.activeElement.dataset.rqv)return;const sorted=S.sp.map(x=>x.n).sort((a,b)=>a.localeCompare(b));
   let me=sorted.includes(P.spme)?P.spme:'';
   if(hashArg==='follow'){const all=[...Object.values(S.deals),...Object.values(S.post)].sort((a,b)=>(b.at||0)-(a.at||0));const pk=S.pull.find(p=>!p.ok);const f=pk?pk.sp:all[0]&&all[0].sp;if(f&&sorted.includes(f)){if(f!==P.spme){spSel=null}me=f}}
   if(!me){if(el.dataset.h!=='pick'){el.dataset.h='pick';el.innerHTML=`<header class="phh"><div class="who"><div class="logo"><img src="${LOGO}" alt="Impex Auto Sales" style="height:26px"></div><span class="n"><b>My deliveries</b><span>Pick your name once. This phone remembers it.</span></span></div></header><main class="phm"><label for="spme" style="margin-top:0">I am</label><select id="spme"><option value="">Pick your name</option>${sorted.map(n=>`<option>${esc(n)}</option>`).join('')}</select>
@@ -14,6 +14,7 @@ function sales(){
   {const k=pulls.map(p=>p.at);if(seenPull&&seenPull.me===me&&k.some(x=>!seenPull.k.includes(x)))ping('pull',[400,150,400]);seenPull={me,k}}
   const mine=myDeals(me);if(spSel==null||!mine.some(x=>x.id===spSel)){const p=pulls[0];spSel=p&&p.pid&&mine.some(x=>x.id===p.pid)?p.pid:mine.length?mine[0].id:null}
   const c=mine.find(x=>x.id===spSel);
+  {const k=mine.flatMap(x=>rqKeys('d'+x.id,x.d));if(seenRq&&seenRq.me===me&&k.some(x=>!seenRq.k.includes(x)))ping('moment',[120,80,120]);seenRq={me,k}}
   const stat=x=>!x.live?(S.pull.some(p=>p.pid===x.id&&!p.ok)?'Deliver now':'Delivering'):x.k?'Waiting':'In finance';
   let h=`<header class="phh"><div class="who"><span class="av on" style="background:#7fb8ff">${esc(ini(me))}</span><span class="n"><b>${esc(me)}</b><span>${fu(r.u)} this month · #${rk} on the board</span></span>${liveDot()}</div>
     ${mine.length?`<div class="ctabs" role="tablist" aria-label="Your customers">${mine.map(x=>`<button type="button" role="tab" aria-selected="${x.id===spSel}" data-k="t${x.id}" data-v="${stat(x)}" data-c="${x.id}"><b>${esc(short(x.d.cu))}</b><span>${x.d.sp2?'Split · ':''}${stat(x)}</span></button>`).join('')}</div>`:''}</header><main class="phm">`;
@@ -30,6 +31,7 @@ function sales(){
       ${jbar(!c.live?6:c.k?3:d.sg?5:4)}
       <div class="stg">${labels.slice(1).map((l,k)=>{const on=k===2?cr:k===3?!c.live:k+1<=stage;return `<span class="${on?'d':k+1===stage+1?'c':''}"><i></i>${l}</span>`}).join('')}</div>
       <span class="meta" style="font-size:13px">${c.live?(c.k?`Waiting for ${esc(c.m.n)} · #${c.k+1} in line · ${mins(now()-d.at)} min`:`With ${esc(c.m.n)} · ${mins(now()-(d.startAt||d.at))} min in${d.sg?' · signed':''}`):`Finished with ${esc(d.mg)} at ${clock(d.at)}`}</span></section>`;
+    h+=rqCard('d'+c.id);
     if(split){const own=w=>CK.map(c=>c.id).filter(id=>g.co[id]===w),openN=CK.filter(c=>g.co[c.id]==='-'&&!isOn(g,c.id)).length;
       h+=`<section class="splitc"><b style="font-size:15px">Split deal with ${esc(partner)}</b>
         ${[['a',d.sp,'#7fb8ff'],['b',d.sp2,'#c9a2ff']].map(([w,n,col])=>{const its=own(w),dd=its.filter(k=>isOn(g,k)).length;return `<div class="bar"><span style="width:56px;font-weight:800;color:${col}">${esc(first(n))}</span><i><i style="width:${its.length?Math.round(dd/its.length*100):0}%;background:${col}"></i></i><span class="num" style="width:40px;text-align:right">${dd}/${its.length}</span></div>`}).join('')}
@@ -52,6 +54,7 @@ function sales(){
   el.querySelectorAll('[data-ring]').forEach(b=>b.onclick=()=>{if(b.classList.contains('rung'))return;b.classList.add('rung');ping('gong',[60,40,220]);setTimeout(()=>{act(()=>ringGong(b.dataset.ring,me));ptoast('Gong rung. The floor sees it.')},1300)});
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{spSel=+b.dataset.c;sales()});
   el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const at=+b.dataset.ok,mp=S.pull.find(p=>p.at===at&&p.sp===me);let taken='';act(()=>{const grp=S.pull.filter(p=>Math.abs(p.at-at)<50&&mp&&p.cu===mp.cu&&p.sk===mp.sk);const had=grp.find(p=>p.ok&&p.by&&p.by!==me);if(had){taken=had.by;return}grp.forEach(p=>{p.ok=1;p.by=me})});ptoast(taken?first(taken)+' already has it.':'Thanks. The desk and the TV can see you’re on it.')});
+  el.querySelectorAll('.rqcard button').forEach(b=>b.onclick=()=>rqTap(b,me,()=>{el.dataset.h='';sales()}));
   if(!c)return;
   const id=c.id,upd=fn=>act(()=>{const d=dealRef(id);if(!d)return;const g=ckGet(d);fn(d,g);ckPut(d,g)});
   const myC=c.d.sp===me?'a':'b';

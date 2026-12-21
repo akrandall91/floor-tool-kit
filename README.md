@@ -82,6 +82,13 @@ Admin and the Desk both have **Post to the floor**. Pick Message or Spiff, write
 
 **Finance's office screen** can tick its own items (dashed yellow) and pick the lender's stips: pay stubs, proof of residence, references, bank statements, phone bill. Each stip lands on the salesperson's phone marked "Lender asked".
 
+## What the desk asks for
+
+On any guest's desk card (or a customer in finance), **Ask for something** lets the manager pick papers (POI, POR, license, insurance...), trade items (miles, pictures, VIN, title or payoff) and items on the car they're buying (miles, pictures, stock tag), or type their own. The salesperson's guest sheet and deliveries phone show it as a short list with *Got it* and *Can't* (with a reason).
+- An odometer ask needs the miles typed in. The desk sees them, next to the listed miles when the car is 100+ off. The trade's miles also fill in the guest sheet.
+- Pictures and papers go on the DriveCentric profile, never in Showroom OS. Only the tick and the miles are kept.
+- Shared items (POI, POR, license, insurance, title, keys) are the same ticks as the delivery checklist. The list follows the customer to finance and delivery, and into *Copy for DriveCentric*. Code: `docs/js/requests.js`.
+
 ## Cars on the lot, from DriveCentric
 
 In the dialer, open **🚗 Car intelligence**, tap **Refresh inventory**, then **Send to Showroom OS** (the guest sheet has to be open). The guest sheet stores the list in the Google Sheet, so every screen gets it, and writes a readable copy to the **Cars** tab.

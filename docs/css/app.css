@@ -1000,3 +1000,24 @@ button:not(:disabled):active,.gchip:active,.ppopt:active,.ppcell:active{transfor
 .mbtns{display:flex;flex-wrap:wrap;gap:6px}.mbtns button{width:auto;flex:1 1 auto;min-height:36px;padding:0 10px;font-size:13px;font-weight:800;border-radius:10px;background:transparent;border:1px solid var(--line2);color:var(--ink)}
 .mbtns button.on{border-color:var(--yel);color:var(--yel)}
 .mwhy{display:flex;flex-direction:column;gap:6px}.mwhy .chips button{min-height:36px;font-size:13px}
+
+/* ===== what the desk asks for (requests.js) ===== */
+.rqd{display:flex;flex-direction:column;gap:8px;margin-top:4px}.rqfl{padding:0 4px 8px}
+.rqsum{display:flex;flex-direction:column;gap:6px;font-size:13px}.rqsum .ok{color:var(--ok)}
+.rqss{display:flex;flex-wrap:wrap;gap:6px}.rqs{min-height:36px;padding:5px 10px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:6px;text-align:left}
+.rqs small{font-weight:700;color:var(--mut)}.rqs.got{border-color:var(--ok);color:var(--ok)}.rqs.got small{color:var(--ink)}.rqs.no,.rqs.late{border-color:var(--bad)}.rqs.late small,.rqs.no small{color:var(--bad)}.rqs.diff small{color:var(--warn)}
+.rqopen{min-height:40px;font-size:13px}
+.rqp{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line2)}
+.rqp .cap{margin:4px 0 0}.rqp .chips{gap:6px}.rqp .chips button,.rqq button{min-height:40px;font-size:13px;padding:6px 11px;border:1px solid var(--line2)}
+.rqp .chips i{font-style:normal}.rqp [aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#0b1433}.rqp .chips small{opacity:.75}
+.rqq{display:flex;flex-wrap:wrap;gap:6px}.rqq button{border-style:dashed;font-weight:900}
+.rqp .go:disabled{opacity:.45}
+.rqcard{border-color:var(--yel);display:flex;flex-direction:column;gap:10px}.rqcard.done{border-color:var(--ok)}
+.rqcard .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}.rqcard h3{font-size:19px;font-weight:900;line-height:1.2}
+.rqi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0 0;border-top:1px solid var(--line)}.rqt{flex:1 1 230px;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:16px}.rqt b span{color:var(--mut);font-size:13px}.rqt .meta{font-size:13px}.rqi.late .rqt b span{color:var(--bad)}
+.rqb{display:flex;gap:8px;flex:0 1 auto}.rqb input{width:150px;min-width:0;flex:1 1 130px;font-size:16px;min-height:46px}.rqb .go{width:auto;min-height:46px;padding:0 20px;font-size:16px;flex:0 0 auto}.rqb .ghost{min-height:46px;padding:0 14px;font-size:14px;flex:0 0 auto}
+.rqmore{min-height:42px}.tile:has(.rqp){grid-column:1/-1}
+@media(max-width:560px){.rqt{flex-basis:100%}.rqb{flex:1 1 100%}.rqb .go{flex:1 1 0}}
+.rqdn{display:flex;flex-wrap:wrap;gap:6px}.rqdn button{min-height:36px;font-size:13px;padding:5px 10px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ok);font-weight:800}.rqdn .no{color:var(--bad)}
+.rqdc{font-size:12px}
+.phm>.rqcard{margin:12px 0}

@@ -114,12 +114,12 @@ function roll(){if(demoOn())return;const k=dayKey(now());if(S.day===k)return;if(
     S.day=k2;S.mon=k2.slice(0,7)})}
 
 /* a guest and their deal stay linked (deal.gid), so nobody drops off the board between the lot, finance and delivery */
-function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.dk=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[YES]=g.ts[YES]||t;d.ga=g.at;d.gb=g.src==='back'?1:0;if(!d.src){d.src=srcOf(g.src);d.bbf=gF(g).bbf||''}if(typeof gLearn==='function')gLearn(g);
+function guestSent(d){const g=d.gid&&S.g[d.gid];if(!g)return;const t=now();gAnswer(g,d.sm);g.ask=null;g.dk=null;g.st='fin';g.end=g.up=t;if(!g.ts)g.ts={};g.ts[YES]=g.ts[YES]||t;d.ga=g.at;d.gb=g.src==='back'?1:0;if(!d.src){d.src=srcOf(g.src);d.bbf=gF(g).bbf||''}if(typeof rqToDeal==='function')rqToDeal(g,d);if(typeof gLearn==='function')gLearn(g);
   /* the shout-outs: closed without a manager T.O., and worked the plan (a B or better visit) */
   d.solo=g.ts&&g.ts.to?0:1;
   /* a team save: they said not yet, the salesperson brought the manager in (T.O.), and it became a yes */
   {const L=typeof ppList==='function'?ppList(g):(g.pv||[]);d.save=g.ts&&g.ts.to&&L.some(r=>r.no||r.prevNo)?1:0}if(g.gr!=null){d.gp=g.gr;d.gl=g.gl}cheerYes(g)}
-function backToLot(d){const g=d.gid&&S.g[d.gid];if(g&&g.st==='fin'){g.st='lot';g.end=0;g.up=now()}}
+function backToLot(d){const g=d.gid&&S.g[d.gid];if(g&&g.st==='fin'){g.st='lot';g.end=0;g.up=now();if(typeof rqToGuest==='function')rqToGuest(d,g)}}
 /* a desk manager answers a guest's call: keeps how long it took */
 function gAnswer(g,by){if(!g.ask||g.ask.ok)return false;g.ask.ok=1;g.ask.by=by;if(!g.dsk&&by&&S.d.some(d=>d.n===by))g.dsk=by; /* the first desk manager to take a guest's call keeps them */g.rw=(g.rw||0)+now()-g.ask.at;g.rn=(g.rn||0)+1;return true}
 function droveOff(id,by){const d=S.post[id];if(!d)return;addLog(`${short(d.cu)} drove off · ${first(d.sp)}`);
@@ -147,7 +147,7 @@ function done(i,id){const m=S.m[i];if(m.line[0]!==id)return;m.line.shift();const
     cheer('out',{did:id,sp:d.sp,sp2:d.sp2||'',c:e.c,name:e.name,car:e.cs,mgr:m.n,dl:e.dl,gong:S.gong});
     if((demoOn()&&!S.demo.tour)||S.gong==='auto')cheer('gong',e,7000);else S.gq[id]={at:t,sp:d.sp,sp2:d.sp2||'',e}}
   S.td.unshift(tdRow({id,c:short(d.cu),h:d.hide?1:0,m:i,t:d.t[0],o:'d',a:t,n:mins(t-(d.startAt||d.at)),s:d.sp,s2:d.sp2||'',v:String(d.vn||'').slice(0,28),tm:d.team,vt:d.ga?mins(t-d.ga):0,src:d.src||'',bbf:d.bbf||''}));if(typeof soldBy==='function')soldBy(d);
-  const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',ck:g.cd,ko:g.co,mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||'',solo:d.gid&&d.solo?1:0,save:d.save?1:0,gl:d.gp>=78?d.gl:''};
+  const g=ckGet(d);S.post[id]={cu:d.cu,hide:d.hide,sp:d.sp,sp2:d.sp2||'',sk:d.sk,vn:d.vn||'',v:d.v||'',dl:d.dl||'lot',ck:g.cd,ko:g.co,rq:d.rq||{},stip:d.stip||{},mg:m.n,t:d.t,at:t,sg:d.sg||t,gid:d.gid||0,ga:d.ga||0,sent:d.at,st:d.startAt||d.at,sm:d.sm||'',solo:d.gid&&d.solo?1:0,save:d.save?1:0,gl:d.gp>=78?d.gl:''};
   S.pull=S.pull.filter(x=>!x.ok||t-x.at<3600000).slice(0,20);delete S.deals[id];closeAlerts(m);
   if(m.line.length)call(i)}
 function removeMgr(i){const m=S.m[i];if(!m||m.line.length||S.m.length<2)return;const n=S.m.length;

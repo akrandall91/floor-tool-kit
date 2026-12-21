@@ -216,7 +216,7 @@ function gCopy(g){const f=gF(g),L=[],v=g.sk&&IMAP.get(g.sk);
     if(rows.length)L.push('',s.t.toUpperCase(),...rows)}
   if(g.notes&&g.notes.length)L.push('','WHAT THEY SAID',...g.notes.map(n=>`${clock(n.t)} ${n.x}`));
   const tl=gTimeline(g);if(tl.length>1)L.push('','VISIT',...tl.map(r=>`${clock(r.t)} ${r.l}`));
-  if(typeof ppCopy==='function')L.push(...ppCopy(g));
+  if(typeof ppCopy==='function')L.push(...ppCopy(g));if(typeof rqCopy==='function')L.push(...rqCopy(g));
   const miss=CHK.filter(c=>!c.done(g));L.push('',`Visit score: ${gScore(g)}/${CHK.length}`+(miss.length?' · missed: '+miss.map(c=>c.l).join(', '):''));
   L.push(`Result: ${g.st==='fin'?'Sent to finance':g.st==='gone'?'Left · '+(GLEFT[g.left]||'other'):'Still on the lot'}${f.fu?' · follow up by '+f.fu:''}`);
   const pl=gPlan(g);if(pl&&g.st==='gone')L.push('','FOLLOW-UP PLAN',...pl.map(p=>`${pdate(p.date)} · ${p.how}: ${p.what}`));

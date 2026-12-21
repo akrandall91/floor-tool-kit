@@ -119,9 +119,9 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
   return `<article class="gp" data-k="gp${g.id}" data-v="${ck}">
     <div class="gtop"><div><h2>${esc(gName(g)||'New guest')}</h2><span class="meta">${esc(GSRC[g.src]||'')}${gReason(g)?' · '+esc(gReason(g)):''}${v?' · '+esc(vname(v)):f.ymm?' · '+esc(f.ymm):''}</span></div><div class="gclock"><b class="num">${fmin(mins(t-g.at))}</b><small>on the lot</small></div></div>
     ${temp}<div class="heat t-${b}"><i style="width:${hs.s*10}%"></i><span>${b==='hot'?'Heating up':b==='warm'?'Warm':'Cooling'}${tr>0?' ↑':tr<0?' ↓':''}</span></div>
-    ${propAlert(g)}${banner}${fromPhone}${nextBtns}
+    ${propAlert(g)}${banner}${rqOpenN(g)?rqCard('g'+g.id):''}${fromPhone}${nextBtns}
     <div class="card sayit"><label for="gsay" style="margin-top:0">What did they say? <span class="opt">Type or dictate · fills the sheet and goes to the desk</span></label>${notes}<div class="gnote"><textarea id="gsay" rows="1" placeholder="Trading a 2016 Civic, owes 6k, wants under 400, wife decides" enterkeyhint="send" maxlength="240"></textarea><button type="button" class="go" data-say="1">Send</button></div></div>
-    ${fast}${propCard(g)}${collectCard(g)}${coach}${road}
+    ${fast}${propCard(g)}${rqOpenN(g)?'':rqCard('g'+g.id)}${collectCard(g)}${coach}${road}
     <details class="tl2"><summary>Every step and time</summary><div class="gsteps">${VSTEPS.map((s,k)=>{const at=gAt(g,s.id);return k===0?'':`<button type="button" data-step="${s.id}" class="${at?'on':''}${s.kind===1?' dk':s.kind===2?' yes':''}" aria-pressed="${!!at}">${esc(s.l)}<small>${at?clock(at)+' · tap to undo':s.kind===1?'Calls the desk':s.kind===2?'Tells the desk':'Tap when it happens'}</small></button>`}).join('')}</div>
       <div class="tlist">${gTimeline(g).map(r=>`<span><b>${clock(r.t)}</b> ${esc(r.l)}</span>`).join('')}</div></details>
     <h3 class="gall">Everything else</h3>${secs}
@@ -337,7 +337,7 @@ function nums(me){const B=$('gbody');const r=S.lr[me],mk=S.mon||dayKey(now()).sl
 
 /* sounds when the desk answers */
 let gSeen=null;
-function pings(me){const k=myLot(me).map(g=>[g.ask&&g.ask.ok?'a'+g.id+':'+g.ask.at:'',g.dk?'d'+g.id+':'+g.dk.at:'',g.cfAt?'c'+g.id+':'+g.cfAt:'',ppLatest(g)?'p'+g.id+':'+ppLatest(g).id:'',...ppList(g).filter(r=>r.pick).map(r=>'k'+g.id+':'+r.pick.at)]).flat().filter(Boolean),gq=myGongs(me).map(q=>q.id);
+function pings(me){const k=myLot(me).map(g=>[g.ask&&g.ask.ok?'a'+g.id+':'+g.ask.at:'',g.dk?'d'+g.id+':'+g.dk.at:'',g.cfAt?'c'+g.id+':'+g.cfAt:'',ppLatest(g)?'p'+g.id+':'+ppLatest(g).id:'',...rqKeys('g'+g.id,g),...ppList(g).filter(r=>r.pick).map(r=>'k'+g.id+':'+r.pick.at)]).flat().filter(Boolean),gq=myGongs(me).map(q=>q.id);
   if(gSeen&&gSeen.me===me){if(k.some(x=>!gSeen.k.includes(x)))ping('moment',[120,80,120]);if(gq.some(x=>!gSeen.gq.includes(x)))ping('deal',[200,100,200])}gSeen={me,k,gq}}
 
 /* ===== taps and typing ===== */
@@ -346,6 +346,7 @@ function setField(k,v){const g=cur();if(!g)return;gupd(g.id,x=>{if(k==='fn'||k==
 let typeT=0;
 function wire(){const root=$('gv').parentElement;
   root.addEventListener('click',e=>{const b=e.target.closest('button,[data-rp]');if(!b)return;const d=b.dataset,me=ME(),g=cur();
+    if(rqTap(b,me,()=>{$('gbody').dataset.h='';render()}))return;
     if(d.view){gView=d.view;history.replaceState(null,'',d.view==='nums'?'#numbers':'#');$('gbody').dataset.h='';render();return}
     if(d.ring){if(b.classList.contains('rung'))return;b.classList.add('rung');ping('gong',[60,40,220]);setTimeout(()=>{act(()=>ringGong(d.ring,me));ptoast('Gong rung. The floor sees it.')},1300);return}
     if(d.sel){gSel=+d.sel;gNew=false;gLeave=false;render();scrollTo({top:0});return}
