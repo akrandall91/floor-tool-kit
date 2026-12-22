@@ -42,6 +42,7 @@ const props_ = () => PropertiesService.getScriptProperties();
 const cache_ = () => CacheService.getScriptCache();
 
 function handle_(p) {
+  if (String(p.a || '').indexOf('dial/') === 0) return dial_(p);   // DC Dialer memory: Dialer.gs, with its own key
   if (p.a === 'me') { try { return me_(p, Date.now()); } catch (err) { console.error(err); return out_({ status: 500 }); } }
   const key = props_().getProperty('BOARD_KEY') || FALLBACK_KEY;
   if (!key || p.k !== key) return out_({ status: 403 });

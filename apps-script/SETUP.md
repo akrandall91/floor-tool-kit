@@ -50,6 +50,16 @@ Everything is on the **Passwords** tab of the Google Sheet. It lists every scree
 - Change names in Admin, not here. Renaming someone in Admin keeps their password. When someone leaves, delete their row.
 - Anyone who can open the Sheet can read the passwords, so share it only with managers. Passwords keep people out of the screens; the setup links are still what connects a device, so keep those private too.
 
+## 6. DC Dialer memory (optional)
+
+1. In Apps Script, tap **+ > Script**, name it **Dialer**, and paste in `Dialer.gs`.
+2. In `Code.gs`, add this as the first line inside `function handle_(p) {` (skip it if it's already there):
+   `if (String(p.a || '').indexOf('dial/') === 0) return dial_(p);`
+3. Save, then **Deploy > Manage deployments > Edit > New version > Deploy**.
+4. Run **makeDialerCode**. Copy the line that starts with `DCD1.` into the dialer: Settings > Memory, then **Sync now**.
+
+The code opens the Dial tabs only. Keep it private, and run makeDialerCode again to replace it.
+
 ## What you get in the Sheet
 
 - **Guests**: one row per guest visit once they go to finance or leave (salesperson, how they came in, what they're here for, temperature, furthest step, why they left, minutes on the lot, desk calls, notes).

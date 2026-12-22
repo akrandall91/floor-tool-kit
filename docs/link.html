@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Dialer link</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:6px;text-align:center;background:#171513;color:#f1ede7;font:17px/1.45 system-ui,sans-serif;padding:24px}p{margin:0;color:#a39c93}</style></head>
+<body><h1 style="margin:0;font-size:24px">Dialer link</h1><p>Leave this tab open. It passes the dialer's memory to your Google Sheet.</p><p id="s">Waiting for the dialer…</p>
+<script>
+/* Used only when DriveCentric blocks the dialer from reaching Google directly. Stores nothing; talks only to DriveCentric tabs and Apps Script. */
+const busy=new Set();
+addEventListener('message',async e=>{
+  const d=e.data;
+  if(!/^https:\/\/([\w-]+\.)*drivecentric\.(com|io)$/.test(e.origin)||!d||d.t!=='dcd'||typeof d.b!=='string'||busy.has(d.id))return;
+  if(!/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(d.u))return;
+  busy.add(d.id);let r=null;
+  try{r=await(await fetch(d.u,{method:'POST',body:d.b,credentials:'omit'})).json()}catch(x){}
+  document.getElementById('s').textContent=r&&r.status===200?'Last sent '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'The Sheet did not answer. The dialer keeps it and tries again.';
+  e.source.postMessage({t:'dcd-ack',id:d.id,r},e.origin);
+});
+</script></body></html>
