@@ -13,9 +13,10 @@
  */
 const DT_HEAD = ['Id', 'When', 'Customer', 'Stage', 'Channel', 'Kind', 'Situation', 'Version', 'Message type', 'Step sent', 'Message', 'Edited',
   'Outcome', 'Hours to reply', 'Reply type', 'Their words', 'Moved to', 'Showed up', 'Bought', 'Car', 'Track', 'Engagement', 'Try', 'Gap before it', 'True engagement', 'Way closer',
-  'Test', 'Test version', 'Assigned by', 'Sender', 'Result at 48h', 'Late reply', 'Opted out'];   // only ever add at the far right
-const DC_HEAD = ['Customer', 'Last true engagement', 'What it was', 'What they said', 'Last interaction', 'What that was', 'Tries since they engaged', 'Last message we sent', 'Times we sent it', 'Car', 'Stage', 'Track', 'Engagement', 'Whose turn', 'Ways closer not tried yet', 'Next touch due', 'Why then', 'Track read from', 'Sure?', 'You changed it from', 'Next step', 'Last reply was', 'Sent so far', 'How they want to buy', 'Days since last touch', 'Touches', 'Replies', 'Updated'];
-const DS_HEAD = ['Group', 'What', 'Settled', 'Truly engaged', 'Engagement rate', 'Showed up', 'Bought', 'Moved ahead', 'Light reply only', 'Enough to trust?', 'Waiting', 'Needs check', 'Time unknown', 'Opted out', 'Appointments'];
+  'Test', 'Test version', 'Assigned by', 'Sender', 'Result at 48h', 'Late reply', 'Opted out', 'Move we asked for', 'Move they made'];   // only ever add at the far right
+const DC_HEAD = ['Customer', 'Last true engagement', 'What it was', 'What they said', 'Last interaction', 'What that was', 'Tries since they engaged', 'Last message we sent', 'Times we sent it', 'Car', 'Stage', 'Track', 'Engagement', 'Whose turn', 'Ways closer not tried yet', 'Next touch due', 'Why then', 'Track read from', 'Sure?', 'You changed it from', 'Next step', 'Last reply was', 'Sent so far', 'How they want to buy', 'Days since last touch', 'Touches', 'Replies', 'Updated',
+  'Their last move', 'Next move we need', 'You said you would', 'They said they would', 'Offered, no yes yet'];
+const DS_HEAD = ['Group', 'What', 'Settled', 'Truly engaged', 'Engagement rate', 'Showed up', 'Bought', 'Moved ahead', 'Light reply only', 'Enough to trust?', 'Waiting', 'Needs check', 'Time unknown', 'Opted out', 'Appointments', 'Made the move'];
 const DA_HEAD = ['Test', 'Customer', 'Version', 'Assigned at'];
 const DIAL_MIN = 30;     // fewer settled sends than this is "too early". 30 or more is still a pattern, not a test
 const DIAL_TARGET = 82;  // customers per version before a test shows a result
@@ -39,8 +40,8 @@ function dial_(p) {
     const nn = v => v == null ? null : v;
     if (T.length) dialUpsert_(ts, DT_HEAD.length, T.filter(t => t && t.id && t.n && +t.ts).map(t => [t.id, new Date(+t.ts), t.n, t.stage, t.ch, t.kind, t.sit, t.ver, t.type, t.step, t.msg, t.ed,
       t.out, t.hrs, t.rt, t.rw, t.mv, null, null, t.car, t.trk, t.heat, t.try, t.gap, t.eng, t.way,
-      nn(t.tst), nn(t.tv), nn(t.by), nn(t.snd), /^Engaged/.test(was[t.id] || '') && !/^Engaged/.test(t.res || '') ? null : nn(t.res), nn(t.late), nn(t.opt)]));
-    if (C.length) dialUpsert_(cs, DC_HEAD.length, C.filter(c => c && c.n).map(c => [c.n, dialDate_(c.te), c.tew || 'Never', c.tes, dialDate_(c.li), c.liw, c.tries, c.lm, c.rep || (c.lm ? 1 : ''), c.car, c.stage, c.trk, c.heat, c.st, c.ways, c.due, c.plan, c.why, c.sure ? 'Yes' : 'No', c.was, c.next, c.lr, c.sent, c.path, c.lt, c.nt, c.nr, new Date(+c.up || Date.now())]));
+      nn(t.tst), nn(t.tv), nn(t.by), nn(t.snd), /^Engaged/.test(was[t.id] || '') && !/^Engaged/.test(t.res || '') ? null : nn(t.res), nn(t.late), nn(t.opt), nn(t.ask), nn(t.made)]));
+    if (C.length) dialUpsert_(cs, DC_HEAD.length, C.filter(c => c && c.n).map(c => [c.n, dialDate_(c.te), c.tew || 'Never', c.tes, dialDate_(c.li), c.liw, c.tries, c.lm, c.rep || (c.lm ? 1 : ''), c.car, c.stage, c.trk, c.heat, c.st, c.ways, c.due, c.plan, c.why, c.sure ? 'Yes' : 'No', c.was, c.next, c.lr, c.sent, c.path, c.lt, c.nt, c.nr, new Date(+c.up || Date.now()), nn(c.lmv), nn(c.nmv), nn(c.you), nn(c.they), nn(c.off)]));
     if (!p.last) return out_({ status: 200 });
     const rows = dialRows_(ts, DT_HEAD.length);
     if (!p.test) dialVisits_(ts, rows);
@@ -49,7 +50,7 @@ function dial_(p) {
     dialBoard_(pre + 'Scoreboard', st);
     const since = Date.now() - 30 * 864e5;
     const recent = rows.filter(r => (+new Date(r[1]) > since || (r[26] && !/^(Engaged|No engagement)/.test(r[30]))) && String(r[0])[0] === 't').slice(-300)
-      .map(r => ({ id: r[0], ts: +new Date(r[1]), n: r[2], stage: r[3], ch: r[4], kind: r[5], sit: r[6], ver: r[7], type: r[8], step: r[9], msg: r[10], ed: r[11], out: r[12], hrs: r[13], rt: r[14], rw: r[15], mv: r[16], car: r[19], trk: r[20], heat: r[21], try: r[22], gap: r[23], eng: r[24], way: r[25], tst: r[26], tv: r[27], by: r[28], snd: r[29], res: r[30], late: r[31], opt: r[32] }));
+      .map(r => ({ id: r[0], ts: +new Date(r[1]), n: r[2], stage: r[3], ch: r[4], kind: r[5], sit: r[6], ver: r[7], type: r[8], step: r[9], msg: r[10], ed: r[11], out: r[12], hrs: r[13], rt: r[14], rw: r[15], mv: r[16], car: r[19], trk: r[20], heat: r[21], try: r[22], gap: r[23], eng: r[24], way: r[25], tst: r[26], tv: r[27], by: r[28], snd: r[29], res: r[30], late: r[31], opt: r[32], ask: r[33], made: r[34] }));
     return out_({ status: 200, st: st.lite, recent: recent });
   } catch (err) {
     console.error(err);
@@ -141,6 +142,9 @@ function dialWon_(r) {
   if (r[24] === 'Yes') return r[4] === 'Call' ? 1 : r[13] === '' ? null : +r[13] <= 48 ? 1 : 0;
   return r[24] === 'No' || r[12] === 'No reply' ? 0 : null;
 }
+/* did they make the move we asked for, or a bigger one? */
+const DIAL_MOVES = ['Nothing yet', 'Replied', 'Gave a detail', 'Sent something', 'Picked a time', 'Showed up'];
+const dialMade_ = r => { const n = String(r[33]), need = /^Any reply|^Get back/.test(n) ? 1 : /^Give one/.test(n) ? 2 : /^(Send|Fill)/.test(n) ? 3 : /^Pick a time/.test(n) ? 4 : 5; return DIAL_MOVES.indexOf(String(r[34])) >= need; };
 /* only what this dialer sent counts. Rows from before v40 have no sender: ids starting with t came from the dialer, h from past texts */
 const dialMine_ = r => r[29] ? /^Me/.test(r[29]) : String(r[0])[0] === 't';
 /* Fisher's exact test: how often luck alone gives a gap this big */
@@ -212,7 +216,7 @@ function dialVisits_(ts, rows) {
 }
 
 function dialStats_(rows, picks) {
-  const G = { way: {}, trk: {}, tch: {}, tty: {}, gap: {}, cad: {}, spd: {}, sit: {}, step: {}, type: {}, ch: {}, hr: {}, day: {} };
+  const G = { next: {}, way: {}, trk: {}, tch: {}, tty: {}, gap: {}, cad: {}, spd: {}, sit: {}, step: {}, type: {}, ch: {}, hr: {}, day: {} };
   const tz = Session.getScriptTimeZone();
   const tried = {};
   /* a text and an email sent together are one try: count it once, as a win if either got them engaged */
@@ -224,6 +228,7 @@ function dialStats_(rows, picks) {
     const d = new Date(r[1]), H = +Utilities.formatDate(d, tz, 'H');
     add('ch', r[4]);
     const tk = r[20], ans = r[22] === 'Answer', n = +r[22];
+    if (r[33] && r[4] !== 'Call') { const nk = r[33] + ' · ' + (r[25] || r[8] || 'other'); add('next', nk); const o = G.next[nk]; o[6] = (o[6] || 0) + (dialMade_(r) ? 1 : 0); }
     const one = first(r);
     if (tk && one) add('trk', tk);
     if (tk) { add('tch', tk + ' · ' + r[4]); if (r[25]) add('way', tk + ' · ' + r[25]); }
@@ -241,20 +246,20 @@ function dialStats_(rows, picks) {
     add('day', Utilities.formatDate(d, tz, 'EEEE'));
   });
   const lite = {};
-  Object.keys(G).forEach(g => { lite[g] = {}; Object.keys(G[g]).forEach(k => { lite[g][k] = G[g][k].slice(0, 5); }); });
+  Object.keys(G).forEach(g => { lite[g] = {}; Object.keys(G[g]).forEach(k => { lite[g][k] = G[g][k].slice(0, 5).concat(G[g][k][6] || 0); }); });
   const tests = dialTests_(rows, picks);
   lite.tests = tests;
   return { G: G, lite: lite, tests: tests };
 }
 
 function dialBoard_(name, st) {
-  const L = { way: 'Track and way closer', trk: 'Track', tch: 'Track and channel', tty: 'Track and kind of message', cad: 'Which try', gap: 'Days between tries', spd: 'How fast you answer', sit: 'Situation and version', step: 'What to send at each stage', type: 'Kind of message', ch: 'Text, email or call', hr: 'Time of day', day: 'Day of the week' }, out = [];
+  const L = { next: 'Move we needed and what we sent', way: 'Track and way closer', trk: 'Track', tch: 'Track and channel', tty: 'Track and kind of message', cad: 'Which try', gap: 'Days between tries', spd: 'How fast you answer', sit: 'Situation and version', step: 'What to send at each stage', type: 'Kind of message', ch: 'Text, email or call', hr: 'Time of day', day: 'Day of the week' }, out = [];
   Object.keys(L).forEach(g => Object.keys(st.G[g]).map(k => [k, st.G[g][k]])
     .sort((a, b) => (b[1][1] >= DIAL_MIN) - (a[1][1] >= DIAL_MIN) || b[1][0] / b[1][1] - a[1][0] / a[1][1])
-    .forEach(x => out.push([L[g], dialCell_(x[0]), x[1][1], x[1][0], x[1][0] / x[1][1], x[1][2], x[1][3], x[1][4], x[1][5] || 0, x[1][1] >= DIAL_MIN ? 'Pattern, not a test' : 'Too early', '', '', '', '', ''])));
+    .forEach(x => out.push([L[g], dialCell_(x[0]), x[1][1], x[1][0], x[1][0] / x[1][1], x[1][2], x[1][3], x[1][4], x[1][5] || 0, x[1][1] >= DIAL_MIN ? 'Pattern, not a test' : 'Too early', '', '', '', '', '', g === 'next' ? x[1][6] || 0 : ''])));
   const T = [];
-  Object.keys(st.tests).forEach(n => { const t = st.tests[n]; Object.keys(t.v).sort().forEach(x => { const z = t.v[x], u = v => v || 0; T.push(['Test: ' + n, 'Version ' + x, z.settled, z.win, z.settled ? z.win / z.settled : '', u(z.show), u(z.buy), '', '', t.pick ? 'You picked ' + t.pick : t.ready ? t.note : 'Running: ' + z.n + ' of ' + t.target, u(z.wait), u(z.check), u(z.unk), u(z.stop), u(z.appt)]);
-    T.push(['Test: ' + n, 'Version ' + x + ', unedited only', u(z.uset), u(z.uwin), z.uset ? z.uwin / z.uset : '', '', '', '', '', '', '', '', '', '', '']); }); });
+  Object.keys(st.tests).forEach(n => { const t = st.tests[n]; Object.keys(t.v).sort().forEach(x => { const z = t.v[x], u = v => v || 0; T.push(['Test: ' + n, 'Version ' + x, z.settled, z.win, z.settled ? z.win / z.settled : '', u(z.show), u(z.buy), '', '', t.pick ? 'You picked ' + t.pick : t.ready ? t.note : 'Running: ' + z.n + ' of ' + t.target, u(z.wait), u(z.check), u(z.unk), u(z.stop), u(z.appt), '']);
+    T.push(['Test: ' + n, 'Version ' + x + ', unedited only', u(z.uset), u(z.uwin), z.uset ? z.uwin / z.uset : '', '', '', '', '', '', '', '', '', '', '', '']); }); });
   out.unshift.apply(out, T);
   const sh = dialTab_(name, DS_HEAD);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, DS_HEAD.length).clearContent();
