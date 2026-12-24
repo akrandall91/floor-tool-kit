@@ -480,7 +480,8 @@ const AMMO_HEAD = ['Reason', 'What they saw', 'Heard about us', 'Car in mind', '
   'Target payment', 'Down', 'Cash budget', 'Credit (their words)', 'Credit app', 'Decision-maker', 'Decision-maker was', 'Buys today',
   'What would stop them', 'Objections', 'Their words', 'How it was handled', 'Did it land', 'Visit score', 'Missed', 'Follow up by',
   'Appointment', 'Desk wait minutes', 'Trade grade (customer)', 'Answered on their phone', 'Who they dealt with before',
-  'Kind of vehicle', 'Mostly for', 'Brands', 'Seats', 'How new'];
+  'Kind of vehicle', 'Mostly for', 'Brands', 'Seats', 'How new',
+  'What matters more', 'Does the car fit', 'How they want to finish', 'Question they left with', 'Steps skipped before numbers'];
 function ammo_(g, pl) {
   const f = g.f || {}, j = v => Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v)), ts = tsOf_(g);
   // the visit score: the screens save which points the visit covered (g.vs), so the rules live in one place
@@ -494,7 +495,8 @@ function ammo_(g, pl) {
     j(f.objs), j(f.objx), j(f.handled), j(f.beat), score,
     missed, j(f.fu), j(f.appt), g.rn ? Math.round((g.rw || 0) / g.rn / 60000) : '',
     f.tg ? ['ext', 'int', 'tires'].filter(k => f.tg[k]).map(k => k + ' ' + f.tg[k] + '/5').concat(['lights', 'acc', 'smoke', 'keys'].filter(k => f.tg[k]).map(k => k + ': ' + f.tg[k])).join(', ') + (f.tg.note ? ' · ' + f.tg.note : '') : '',
-    g.cfAt ? 'Yes' : '', j(f.prev), j(f.kind), j(f.for), j(f.mk), j(f.seats), j(f.yr)];
+    g.cfAt ? 'Yes' : '', j(f.prev), j(f.kind), j(f.for), j(f.mk), j(f.seats), j(f.yr),
+    j(f.prio), j(f.fitx) + (f.fitw ? ' (' + f.fitw + ')' : ''), j(f.how), j(f.openq), j(g.sks)];
 }
 function logGuests_(prev, s) {
   const now = (s && s.g) || {}, before = (prev && prev.g) || {}, pl = plOf_(s && s.pl ? s : prev);
@@ -517,7 +519,11 @@ function logGuests_(prev, s) {
   const head = ['Day', 'Started', 'Guest', 'Salesperson', 'Came in', 'Here for', 'Stock', 'Temperature', 'Furthest step',
       'Result', 'Left because', 'Minutes on the lot', 'Desk calls', 'Notes'].concat(AMMO_HEAD);
   if (!sh.getLastRow()) { sh.appendRow(head); sh.setFrozenRows(1); }
-  else if (sh.getLastColumn() < head.length) sh.getRange(1, 1, 1, head.length).setValues([head]);
+  else if (sh.getLastColumn() < head.length) {
+    // a tab can be narrower than the new list of columns, and writing past its edge fails
+    if (sh.getMaxColumns() < head.length) sh.insertColumnsAfter(sh.getMaxColumns(), head.length - sh.getMaxColumns());
+    sh.getRange(1, 1, 1, head.length).setValues([head]);
+  }
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   const keep = [s.day || '', (prev && prev.day) || ''];
   props_().setProperty('gLogged', JSON.stringify(seen.filter(k => keep.some(d => d && k.startsWith(d + ':'))).slice(-250)));

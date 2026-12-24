@@ -27,6 +27,14 @@ const gReason=g=>{const f=gF(g),r=g.src==='back'&&has(f.bbwhy)?f.bbwhy:f.here;re
 /* open waits on a guest right now */
 const gWaits=g=>{if(g.st!=='lot')return [];const t=now(),ts=g.ts||{},tx=g.tx||{};return GWAIT.filter(w=>ts[w.s]&&!tx[w.e]).map(w=>({s:w.s,e:w.e,l:w.l,m:t-ts[w.s],late:w.lim&&t-ts[w.s]>w.lim*60000}))};
 
+/* numbers have started (sent to the desk or back), and numbers that just came back: time to show them and be quiet */
+const gNumsUp=g=>!!(gAt(g,'nums')||(g.tx&&g.tx.pencil))&&!(g.pre&&g.pre.nums);
+const gNumsIn=g=>{const p=g.tx&&g.tx.pencil,L=typeof ppList==='function'?ppList(g):[],r=L[L.length-1];return !!p&&gNumsUp(g)&&g.st==='lot'&&!gAt(g,YES)&&!has(gF(g).objs)&&!(r&&r.no)&&now()-p<10*60000};
+/* steps passed over on the way to numbers. Three or more and the customer feels rushed. Counted once numbers start */
+const GSKIP=[['needs','What they need',g=>{const f=gF(g);return has(f.kind)||has(f.for)||!!f.use||has(f.must)}],['drive','Test drive',g=>{const d=gAt(g,'drive'),n=gAt(g,'nums')||(g.tx&&g.tx.pencil)||0;return !!d&&(!n||d<=n)}],
+  ['trade','Trade question',g=>!!gF(g).hastrade],['budget','Budget',g=>{const f=gF(g);return !!(f.mo||f.mor||f.total||f.pay==='Cash')}],['who','Who decides',g=>!!gF(g).who]];
+const gSkips=g=>g.dd||!gNumsUp(g)?[]:GSKIP.filter(s=>!s[2](g)).map(s=>s[1]);
+
 /* the visit score (CHK) is in process.js */
 const gScore=g=>CHK.filter(c=>c.done(g)).length;
 
@@ -40,6 +48,7 @@ function gHeatScore(g){const f=gF(g);let s={hot:7,warm:5,cold:2.5}[g.temp]??4.5;
   const ob=f.objs||[];if(ob.some(o=>o==='Shop around'||o==='Need to think'))add(-1,'wants to shop or think');
   if(ob.length>1)add(-.5,ob.length+' objections');
   if(f.beat==='Yes')add(.5,'objection handled');
+  if(f.fitx==='Wrong car')add(-1,'the car doesn’t fit');
   if(gWaits(g).some(w=>w.late))add(-1.5,'waiting too long');
   if(gAt(g,YES))add(1,'said yes');
   if(g.src==='back')add(1,'came back');
@@ -57,7 +66,7 @@ function gTrend(g){const h=g.hh||[];if(h.length<2)return 0;const nowS=gHeatScore
 const lrBlank=()=>({v:0,fin:0,sold:0,ck:{},sc:0,pf:0,lot:0,dw:0,dn:0,src:{},why:{},dr:{},ob:{},tp:{}});
 function lrRow(n){if(!n)return null;const L=S.lr||(S.lr={});const mk=S.mon||dayKey(now()).slice(0,7);let r=L[n];
   if(!r)r=L[n]={mk,m:lrBlank()};if(r.mk!==mk){r.p=r.m;r.pk=r.mk;r.m=lrBlank();r.mk=mk}return r}
-function gLearn(g){if(!g||g.lrn||!g.sp)return;g.lrn=1;g.vs=gVs(g);const r=lrRow(g.sp);if(!r)return;const m=r.m,f=gF(g),fin=g.st==='fin'?1:0,sc=g.vs.length;
+function gLearn(g){if(!g||g.lrn||!g.sp)return;g.lrn=1;g.vs=gVs(g);g.sks=gSkips(g);const r=lrRow(g.sp);if(!r)return;const m=r.m,f=gF(g),fin=g.st==='fin'?1:0,sc=g.vs.length;
   m.v++;m.fin+=fin;g.vs.forEach(id=>m.ck[id]=(m.ck[id]||0)+1);m.sc+=sc;m.lot+=mins((g.end||now())-g.at);
   const bump=(o,k)=>{if(!k)return;const a=o[k]||(o[k]=[0,0]);a[0]++;a[1]+=fin};
   bump(m.src,g.src);((g.src==='back'?f.bbwhy:f.here)||[]).forEach(x=>bump(m.why,x));bump(m.dr,gAt(g,'drive')?'y':'n');(f.objs||[]).forEach(o=>bump(m.ob,o));bump(m.tp,g.temp);

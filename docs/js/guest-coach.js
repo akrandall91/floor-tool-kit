@@ -31,7 +31,10 @@ const GSEC=[
   {k:'yr',l:'How new?',c:'one',o:VYR,g:'How new are you hoping for?'},
   {k:'use',l:'Anything else about who drives it',c:'text',ph:'Her commute, 2 kids in car seats, a big dog'},
   {k:'must',l:'Must-haves',c:'many',o:['AWD / 4x4','3rd row','Leather','Sunroof','Low miles','Good on gas','Towing','CarPlay / tech','Other'],g:'Must-haves'},
+  {k:'prio',l:'What matters more to them?',c:'one',o:['The payment','The vehicle'],when:g=>gF(g).pay!=='Cash'},
   {k:'fit',l:'In stock that fits',c:'fit',when:g=>typeof INV!=='undefined'&&!!INV.length&&!g.sk},
+  {k:'fitx',l:'Does this car fit their week?',c:'one',o:['Fits','Not quite','Wrong car'],when:g=>!!(g.sk||gF(g).ymm)},
+  {k:'fitw',l:'What might not work about it',c:'text',ph:'Car seats barely fit, 90 miles a day',when:g=>/Not|Wrong/.test(gF(g).fitx||'')},
   {k:'tf',l:'When are they buying?',c:'one',o:['Today','This week','This month','Just looking'],g:'When are you hoping to buy?'},
   {k:'shown',l:'Cars they looked at, and what they thought',c:'shown'}]},
  {id:'trade',t:'Trade-in',peek:g=>{const f=gF(g);return f.hastrade==='Yes'?(f.tymm||'Has a trade'):f.hastrade==='No'?'No trade':''},f:[
@@ -59,6 +62,7 @@ const GSEC=[
   {k:'who',l:'Who else decides?',c:'one',o:['Just them','Spouse / partner','Parent','Co-signer','Friend','Other']},
   {k:'whohere',l:'Where are they now?',c:'one',o:['Here with them','On FaceTime / phone','At home'],when:g=>gF(g).who&&gF(g).who!=='Just them'},
   {k:'today',l:'Buys today if the numbers work?',c:'one',o:['Yes','Maybe','No']},
+  {k:'how',l:'How do they want to finish?',c:'one',o:['Here today','Come back in','From home']},
   {k:'stop',l:'What would stop them today?',c:'text',ph:'Payment over 450, wife hasn’t seen it'},
   {k:'temp',l:'Your read',c:'one',o:['Hot','Warm','Cold']}]},
  {id:'obj',t:'Objections',peek:g=>(gF(g).objs||[]).join(', '),f:[
@@ -79,33 +83,34 @@ const gShown=(g,fl)=>!fl.when||!!fl.when(g);
 
 /* ===== talk tracks: low pressure, each with the reason it works ===== */
 const PLAY={
- 'Price':["I get it, nobody wants to overpay. Can I show you how we priced it against similar ones?","Proof beats argument. Comparing side by side lets them decide the price is fair on their own."],
- 'Payment':["Let’s find where it feels comfortable. Would a little more down or a different term help?","Gives them choices to pick from instead of a flat yes or no."],
- 'Down payment':["Totally understand. Let me see what the options look like with less down.","Keeps the deal alive and shows you’re working for them."],
- 'Trade value':["What were you hoping to get? Let me walk you through how we got our number.","Their number tells you the gap; explaining yours makes it feel fair, not arbitrary."],
- 'Rate':["Rates depend on a few things. Want me to see if our lenders can do better?","Offering to check puts you on their side of the table."],
- 'Credit':["You’re not the first and won’t be the last. Let’s see what’s possible.","Takes the embarrassment out so they keep talking honestly."],
- 'Need to think':["Of course, it’s a big decision. Which part are you still thinking over?","“Think about it” is rarely the real reason. A kind question finds the real one."],
- 'Talk to spouse':["Makes total sense. Would it help to call or FaceTime them now while you’re here?","Brings the other decision-maker in now instead of losing the deal to a later conversation."],
- 'Shop around':["Smart to compare. What would make this the easy choice for you?","Lets them tell you what would win their business."],
- 'Vehicle':["What’s not quite right? Let’s see if another one fits better.","Fixing the fit beats defending the wrong car."]};
+ 'Price':["Thanks for telling me straight. Is it the total or the payment that’s off?","One question gives you one thing to solve. Don’t go to the desk until you know what to ask for."],
+ 'Payment':["Let’s set a number you’re okay with and work back to a car that fits.","Solve it with the car, not with pressure. If the term changes, show them the total too."],
+ 'Down payment':["Thanks for telling me. Let me show you it with nothing down, next to some down. Which is closer to comfortable?","You gave them a choice, not a wall."],
+ 'Trade value':["Let me show you how we got there. What are you basing yours on?","People value what they own above what others would pay. Explain it, don’t argue."],
+ 'Rate':["Fair point. Here’s the total cost. If it’s too much, we can look at a less expensive car or more down.","You told the truth and left them in control."],
+ 'Credit':["You’re not the first. Bring proof of income and address, and I’ll update you even when there’s no news.","Kind and clear, with no false hope. Silence sounds like a no."],
+ 'Need to think':["That’s fair. Is it the car, the numbers or something else?","The first thing they say is rarely the whole reason. One question finds it."],
+ 'Talk to spouse':["Let’s call them together, so they can ask me anything.","The person who decides is now part of it, and the customer doesn’t have to sell it for you at home."],
+ 'Shop around':["Let’s put theirs next to ours, out the door, and compare every line.","A fair comparison builds trust, whichever way it lands. Never knock the other store."],
+ 'Vehicle':["That helps. What did it not do for you?","The reason tells you what to show next. Fixing the fit beats defending the wrong car."]};
 const say=(s,y)=>({s,y}),dir=(d,y)=>({d,y});
 const TIPS={
  why:g=>g.src==='internet'?[say('Thanks for reaching out online! You were looking at the ___, right? I have it pulled up for you.','Picking up where the online conversation left off shows them they were heard, and nobody has to start over.')]
   :g.src==='phone'?[say('Great to meet you in person! We talked about the ___ on the phone. Want to start with that one?','Honoring the phone conversation builds trust fast and keeps the promise that got them here.')]
-  :g.src==='back'?[say('Good to see you again! What have you been thinking about since last time?','They tell you the real hang-up in their own words instead of you guessing.'),dir('Check DriveCentric for their last visit so you don’t make them repeat themselves.')]
+  :g.src==='back'?[say('Good to see you again. You don’t have to start over. What’s the question you left with?','They came back, so pick up where you left off.'),dir('Check DriveCentric first: the car, the numbers and the question they left with.')]
   :[say('Welcome in! No rush at all. Looking at anything specific, or just getting ideas?','Permission to “just look” lowers their guard, so they actually talk to you.')],
  car:g=>{const f=gF(g),a=[];
   if(f.tf==='Just looking')a.push(say('Totally fine. My only goal today is to help you narrow it down, so when you’re ready it’s easy.','Taking the pressure off keeps them engaged instead of heading for the door.'));
   if(!f.use&&!has(f.must))a.push(say('What do you like most about what you drive now? What would you change?','Their answer tells you exactly what to show, and what to skip.'));
-  if((g.sk||f.ymm)&&!gAt(g,'drive'))a.push(say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it. Guests who drive buy far more often.'));
+  if((g.sk||f.ymm)&&!gAt(g,'drive'))a.push(say('Let’s take it out for ten minutes. You’ll have this car long after today.','Every customer drives. Don’t wait to be asked, and don’t make it sound optional.'));
   return a},
  trade:g=>{const f=gF(g);return !f.hastrade?[say('Are you thinking of trading anything in, or keeping your current car?','An easy either/or. Never assume.')]
   :f.hastrade==='Yes'?[say('What do you think it’s worth?','You learn their number before the appraisal, so yours is no surprise.'),dir(gF(g).tg?'They graded it themselves on their phone. Walk it together and compare notes.':'Walk the car together and let them point out anything wrong first. Or show them the QR to grade it on their phone.','When they name the flaws, the appraisal feels fair instead of like a lowball.')]:[]},
  money:g=>{const f=gF(g),a=[];
-  if(f.pay==='Cash')a.push(say('Great. Is there a reason you prefer cash? Financing sometimes opens up better offers, and you can pay it off anytime.','Opens a finance conversation without pressure.'));
+  if(f.pay==='Cash')a.push(say('Cash keeps it simple. What total do you want to stay under, out the door?','They told you how they want to pay. Help them do it.'));
   else a.push(say('What monthly payment would feel comfortable, not stretched?','“Comfortable” invites an honest number instead of a lowball.'));
   if(f.credit==='Rebuilding')a.push(say('A lot of our buyers are rebuilding. That’s what we’re here for.','No shame means real answers, and real answers mean approvals.'));
+  if(gNumsIn(g))a.push(dir('Put the sheet down, ask “How does that look to you?” and stop talking.','The first one to talk normally loses. Silence gives them room to think.'));
   if(f.pay==='Outside lender')a.push(say(`Let our lenders take a shot at it${f.olrate?'. Your bank said '+f.olrate+'%':''}. If we can’t beat it, you keep yours.`,'An outside approval is a number to beat, not a closed door. The credit app is how you find out.'));
   if(f.pay==='Finance'&&!f.capp)a.push(say('Want to see your real rate? The application takes a few minutes, right on your phone.','Real numbers end the payment guessing, and the deal moves before they cool off.'));
   return a},
@@ -119,7 +124,9 @@ const TIPS={
 
 /* ===== the next move: the first thing on this list that isn't done yet ===== */
 const RULES=[
- [g=>gWaits(g).some(w=>w.late),'Check in with your guest',null,say('Thanks for hanging in there. I’m going to go check on that myself and come right back.','Long, silent waits are when guests get restless and walk. A quick check-in resets the clock.')],
+ [g=>gWaits(g).some(w=>w.late),'Check in with your guest',null,say('You’ve waited too long, and I’m sorry. I’m going to find out exactly where it is and come right back.','Own the wait without excuses. “We’re really busy” tells them other people matter more.')],
+ [g=>gNumsIn(g),'Show the numbers, then be quiet','money',say('Here’s the price, the payment and everything in between, on one sheet. How does that look to you?','Now stop talking. The first one to talk normally loses. If you fill the silence, you lower a number they may have been fine with.')],
+ [g=>gNumsUp(g)&&!gAt(g,'drive')&&!g.dd&&!gAt(g,YES),'Go back and get the drive','car',say('You haven’t driven it yet, and that’s on me. Let’s do that now, then look at the numbers again.','They need the drive to decide. Owning it and going back saves some of these.'),'drive'],
  [g=>!g.fn,'Get their name','why',say('Welcome in, I’m ___. And you are?','Names first make it a conversation.')],
  [g=>g.src==='back'&&!has(gF(g).bbwhy),'Find out why they came back','why',say('Good to see you again! What brought you back in today?','The reason they came back is usually the reason they’ll buy. Let them say it.')],
  [g=>g.src==='back'&&!gF(g).bbf,'How did they first come in?','why',say('Remind me, did you first find us online, call in, or stop by?','Be-backs are sold from all three. Knowing which one shows the floor that following up pays off.')],
@@ -128,8 +135,11 @@ const RULES=[
  [g=>!has(gF(g).kind)&&!has(gF(g).for)&&!g.sk,'Find out what kind and what for','car',say('Are you thinking SUV, truck or car? And what will it mostly be used for?','Two taps and the sheet pulls matching cars off the lot for you.')],
  [g=>has(gF(g).kind)&&!has(gF(g).mk)&&!g.sk&&typeof INV!=='undefined'&&INV.length,'Ask about brands','car',say('Any brands you love, or any you’d never drive?','Brand loyalty is real. It narrows the lot fast.')],
  [g=>!gF(g).use&&!has(gF(g).must)&&!has(gF(g).for),'Find out what they need','car',say('What will you use it for most? Anything that’s a must-have?','Two minutes of questions saves twenty minutes of showing the wrong cars.')],
+ [g=>gF(g).pay!=='Cash'&&!gF(g).prio,'Ask what matters more','car',say('If you had to pick, does the payment or the vehicle matter more? Why?','Right car at the wrong payment still loses. Know this before you pick one.')],
  [g=>!g.sk&&!gF(g).ymm,'Narrow it to one car','car',say('Based on what you told me, I think this one fits. Want to take a look?','Showing one great match beats walking the whole lot.')],
- [g=>!gAt(g,'drive'),'Offer the test drive','car',say('Want to take it for a quick spin? No commitment, just see how it feels.','The drive is where they picture owning it.'),'drive'],
+ [g=>!gF(g).fitx&&!gAt(g,'drive'),'Check it against their week','car',say('Before we go further, tell me about your week. Where would this car have a hard time?','Even the car they picked can be the wrong one. Let them find the problem before they own it.')],
+ [g=>gF(g).fitx==='Wrong car'&&!gAt(g,'drive'),'Change the car now','car',say('Let’s find one that does that. Here’s what you’d give up, and here’s what you’d get.','A lower payment can’t fix the wrong car. Name the trade-off before they find it.')],
+ [g=>!gAt(g,'drive'),'Get the test drive','car',say('Let’s take it out for ten minutes. You’ll have this car long after today.','Every customer drives, even the sure ones. Don’t wait to be asked.'),'drive'],
  [g=>!gF(g).hastrade,'Ask about a trade','trade',say('Are you thinking of trading anything in, or keeping your current car?','Easy either/or. Trade equity can make the whole deal work.')],
  [g=>gF(g).hastrade==='Yes'&&!gF(g).twant,'Ask what their car is worth to them','trade',say('What do you think yours is worth?','Their number before the appraisal means no surprise later.')],
  [g=>gF(g).hastrade==='Yes'&&!gAt(g,'trade'),'Walk the trade together','trade',say('Mind if we take a look at yours together? Point out anything I should know.','When they name the flaws first, the appraisal feels fair.'),'trade'],
@@ -140,15 +150,15 @@ const RULES=[
  [g=>has(gF(g).objs)&&gF(g).beat!=='Yes'&&!gF(g).handled,'Work the objection','obj',null],
  [g=>!gAt(g,'nums'),'Take it to the desk',null,say('Let me see what we can do on the numbers. There’s no obligation.','“No obligation” keeps them comfortable while you get the numbers.'),'nums'],
  [g=>!gF(g).dc,'Log it in DriveCentric',null,dir('Tap Copy for DriveCentric, paste it into their notes.')]];
-function gNext(g){const r=RULES.find(([t])=>t(g));if(!r)return {t:'Great visit. Everything’s covered.',i:dir('Thank them by name and tell them exactly when you’ll be in touch.','Ending on a clear, kind promise is what they remember.')};
+function gNext(g){const r=RULES.find(([t])=>t(g));if(!r)return {t:'Great visit. Everything’s covered.',i:dir('Thank them by name and tell them exactly when you’ll be in touch, and what you’ll have answered by then.','Ending on a clear, kind promise is what they remember.')};
   let i=r[3];if(!i){const o=(gF(g).objs||[]).find(x=>PLAY[x]);i=o?{ob:o,s:PLAY[o][0],y:PLAY[o][1]}:say('That makes sense. Other than that, is there anything else holding you back?','Separates the real objection from the smoke screen.')}
   return {t:r[1],sec:r[2],i,step:r[4]}}
 
 /* ===== follow-up plan: built from the result and the visit date ===== */
 const CAD={
- open:[[0,'Text','Thank them for coming in; recap the car and the next step'],[1,'Call','Follow up on what held them back with a new option or number'],[3,'Text','Send a video or photos of the car, or a similar one'],[7,'Call','See where they are; invite them back in'],[14,'Email','New arrivals that fit what they want'],[30,'Call','Final check-in before long-term follow-up']],
+ open:[[0,'Text','Thank them for coming in, answer the question they left with, and confirm the next time'],[1,'Call','Follow up on what held them back with a new option or number'],[3,'Text','Bring something new about the car or their question. Don’t just check in'],[7,'Call','See where they are; invite them back in'],[14,'Email','New arrivals that fit what they want'],[30,'Call','Final check-in before long-term follow-up']],
  phone:[[0,'Text','Thank them, confirm the time they’re coming back, and send the car’s link'],[1,'Call','Confirm the day before or that morning'],[2,'Text','If they no-show: offer two new times']]};
-function gPlan(g){if(g.st==='fin')return null;const base=new Date(g.at||now());return (gF(g).appt?CAD.phone:CAD.open).map(([d,how,what])=>{const t=new Date(base);t.setDate(t.getDate()+d);return {date:t,day:d,how,what}})}
+function gPlan(g){if(g.st==='fin')return null;const base=new Date(g.at||now());return (gF(g).appt?CAD.phone:CAD.open).map(([d,how,what])=>{const t=new Date(base);t.setDate(t.getDate()+d);if(d===0&&gF(g).openq)what='Answer their question: “'+gF(g).openq+'”. Then confirm the next time';if(d===3&&(gF(g).objs||[]).some(o=>/Price|Payment|Down/.test(o)))what='Send one car that costs less, and say what they’d give up';return {date:t,day:d,how,what}})}
 const pdate=d=>d.toLocaleDateString([],{weekday:'short',month:'numeric',day:'numeric'});
 
 /* ===== names only: strip phone numbers and emails out of anything typed ===== */
@@ -218,7 +228,7 @@ function gCopy(g){const f=gF(g),L=[],v=g.sk&&IMAP.get(g.sk);
   const tl=gTimeline(g);if(tl.length>1)L.push('','VISIT',...tl.map(r=>`${clock(r.t)} ${r.l}`));
   if(typeof ppCopy==='function')L.push(...ppCopy(g));if(typeof rqCopy==='function')L.push(...rqCopy(g));
   const miss=CHK.filter(c=>!c.done(g));L.push('',`Visit score: ${gScore(g)}/${CHK.length}`+(miss.length?' · missed: '+miss.map(c=>c.l).join(', '):''));
-  L.push(`Result: ${g.st==='fin'?'Sent to finance':g.st==='gone'?'Left · '+(GLEFT[g.left]||'other'):'Still on the lot'}${f.fu?' · follow up by '+f.fu:''}`);
+  L.push(`Result: ${g.st==='fin'?'Sent to finance':g.st==='gone'?'Left · '+(GLEFT[g.left]||'other'):'Still on the lot'}${f.fu?' · follow up by '+f.fu:''}`);if(f.openq)L.push('Question they left with: '+f.openq);
   const pl=gPlan(g);if(pl&&g.st==='gone')L.push('','FOLLOW-UP PLAN',...pl.map(p=>`${pdate(p.date)} · ${p.how}: ${p.what}`));
   return L.join('\n')}
 /* every stamp on the visit, in time order */

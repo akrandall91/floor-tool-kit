@@ -53,12 +53,12 @@ const CHK=[
  {id:'reason',l:'Reason',done:g=>has(gF(g).here)||has(gF(g).bbwhy),tip:'What brought you in today? Their reason sets the whole visit and tells the desk where to jump in.'},
  {id:'needs',l:'Needs',done:g=>!!gF(g).use||has(gF(g).must),tip:'What will you use it for most? Anything that’s a must-have? Two minutes of questions saves twenty minutes of showing the wrong cars.'},
  {id:'car',l:'Car',done:g=>!!(g.sk||gF(g).ymm),tip:'Based on what you told me, I think this one fits. Showing one great match beats walking the whole lot.'},
- {id:'drive',l:'Test drive',done:g=>!!gAt(g,'drive'),tip:'Want to take it for a quick spin? No commitment. The drive is where they picture owning it.'},
+ {id:'drive',l:'Test drive',done:g=>!!gAt(g,'drive'),tip:'Let’s take it out for ten minutes. Every customer drives, even the sure ones. Set it up yourself and don’t wait to be asked.'},
  {id:'trade',l:'Trade asked',done:g=>!!gF(g).hastrade,tip:'Are you thinking of trading anything in, or keeping your current car? Trade equity can make the whole deal work.'},
  {id:'budget',l:'Budget',done:g=>{const f=gF(g);return !!(f.mo||f.mor||f.pay==='Cash')},tip:'What monthly payment would feel comfortable, not stretched? Talk payment and down, not sticker.'},
  {id:'commit',l:'Commitment',done:g=>!!gF(g).today,tip:'If the numbers make sense, is this the one you’d want? A soft “if” shows where they stand.'},
  {id:'who',l:'Decision-maker',done:g=>!!gF(g).who,tip:'Is anyone else part of the decision? Find them now, not at the end.'},
- {id:'next',l:'Next step',done:g=>g.st==='fin'||!!gAt(g,YES)||!!(gF(g).appt||gF(g).fu),tip:'Never let a guest leave without a next step: a time, a reason, and who’s calling.'},
+ {id:'next',l:'Next step',done:g=>g.st==='fin'||!!gAt(g,YES)||!!(gF(g).appt||gF(g).fu),tip:'Never let a guest leave without a next step: a time, and the question you’ll have answered by then.'},
  {id:'logged',l:'Logged',done:g=>!!gF(g).dc,tip:'Tap Copy for DriveCentric and paste it into their notes before the next up.'}];
 /* the ids of what this visit covered, saved on the guest (g.vs) so the Sheet can report it without knowing the rules */
 const gVs=g=>CHK.filter(c=>c.done(g)).map(c=>c.id);

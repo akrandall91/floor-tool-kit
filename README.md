@@ -50,6 +50,7 @@ Tap a screen once to turn on its sound.
 
 ## What's new in Showroom OS
 
+- **The process, from the simulator** (Dec 24, 2026): the guest sheet asks what matters more (payment or vehicle) and whether the car fits their week, before the drive. The coach sets up the test drive for every guest, says to be quiet once numbers are in, and shows steps skipped before numbers. *They left* asks what question they're leaving with, and the follow-up plan starts by answering it. The visit grade and My numbers track it. The Guests tab gets five new columns at the far right.
 - **Guest sheet** (`guests.html`): several guests at once, a *Next move* coach with what to say and why it works, an 11-point visit score, the visit as a road with live waits (test drive, appraisal, numbers), quick fill (type or dictate one sentence), *Hand to guest*, *Copy for DriveCentric*, and a **visit replay** when the guest leaves. Names only: phone numbers and emails are dropped.
 - **My numbers** (`guests.html#numbers`): each salesperson's habits against the store, what works for their guests, and which objections beat them. Only that salesperson (behind their password) and managers (GM view > Coaching) see it.
 - **Desk**: every guest card shows why they're here, the car, what they're doing and saying, heat and trend, and *On my way / Send numbers / Hold, I'm coming* buttons that ring the salesperson's tablet.

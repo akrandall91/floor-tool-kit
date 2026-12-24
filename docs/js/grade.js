@@ -34,6 +34,7 @@ const GRADE=[
  {id:'car',cat:'The car',l:'One car picked, fast',w:2,app:()=>true,ok:(j,g)=>!!(g.sk||gF(g).ymm)&&(j.toCar==null||j.toCar<=15)&&j.shown<=4,
    ev:(j,g)=>!(g.sk||gF(g).ymm)?'No car picked':(j.toCar!=null?'Picked in '+j.toCar+' min':'Picked before the visit')+(j.shown?' · '+j.shown+' shown':''),tip:CHK.find(c=>c.id==='car').tip},
  {id:'drive',cat:'The car',l:'Test drive',w:2,app:()=>true,ok:j=>j.drove,ev:j=>j.drove?(j.drive!=null?j.drive+' min drive':'Drove it'):'No drive',tip:CHK.find(c=>c.id==='drive').tip},
+ {id:'order',cat:'The car',l:'Drove it before the numbers',w:1,app:(j,g)=>j.drove&&gNumsUp(g)&&!g.dd,ok:(j,g)=>!gSkips(g).includes('Test drive'),ev:(j,g)=>gSkips(g).includes('Test drive')?'Numbers came first':'Drove first',tip:'Drive first, then numbers. With no attachment to the car, all that’s left to talk about is price.'},
  {id:'trade',cat:'Money',l:'Asked about a trade',w:1,app:()=>true,ok:j=>!!j.trade,ev:(j,g)=>j.trade==='Yes'?(gF(g).tymm||'Has a trade')+(j.appr!=null?' · appraised in '+j.appr+' min':''):j.trade==='No'?'No trade':'Never asked',tip:CHK.find(c=>c.id==='trade').tip},
  {id:'budget',cat:'Money',l:'Knew their budget',w:1,app:()=>true,ok:(j,g)=>{const f=gF(g);return !!(f.mo||f.mor||f.pay==='Cash'||f.total)},ev:(j,g)=>{const f=gF(g);return f.pay==='Cash'?'Cash'+(f.total?' · '+f.total:''):f.mo||f.mor||'Never asked'},tip:CHK.find(c=>c.id==='budget').tip},
  {id:'capp',cat:'Money',l:'Credit app started',w:1,app:(j,g)=>gF(g).pay==='Finance',ok:(j,g)=>!!gF(g).capp&&gF(g).capp!=='No',ev:(j,g)=>({Sent:'Started',Yes:'Finished',No:'Not today'})[gF(g).capp]||'Not offered',tip:'Real numbers end the payment guessing. Offer the credit app on their phone while the desk works.'},
@@ -43,6 +44,7 @@ const GRADE=[
  {id:'pace',cat:'The desk',l:'No long silent waits',w:1,app:()=>true,ok:j=>!j.late.length,ev:j=>j.late.length?'Ran long: '+j.late.join(', ').toLowerCase():'Every wait in time'+(j.ans!=null?' · desk answered in '+j.ans+' min avg':''),tip:'Check in during every wait over 10 minutes. Silence is when guests walk.'},
  {id:'self',cat:'Customer experience',l:'Got them involved',w:1,app:()=>true,ok:j=>j.self>0,ev:j=>j.self?j.self+' thing'+(j.self>1?'s':'')+' they did themselves (phone, iPad, trade grade, credit app)':'Never handed them the iPad or the phone link',tip:'Hand them the iPad or the QR. Guests who answer for themselves feel in control and stay longer.'},
  {id:'next',cat:'Follow-through',l:'Left with a next step',w:2,app:j=>j.st==='gone',ok:j=>!!(j.fu||j.appt2),ev:j=>j.appt2?'Coming back '+j.appt2.replace('T',' '):j.fu?'Follow up by '+j.fu.toLowerCase():'No next step',tip:CHK.find(c=>c.id==='next').tip},
+ {id:'openq',cat:'Follow-through',l:'Knew the question they left with',w:1,app:j=>j.st==='gone'&&j.left!=='else',ok:(j,g)=>!!gF(g).openq,ev:(j,g)=>gF(g).openq?'“'+gF(g).openq+'”':'Never asked',tip:'What question should I have answered by then? It gives your follow-up something useful to say.'},
  {id:'closed',cat:'Follow-through',l:'Closed it out yourself',w:1,app:j=>j.st==='gone',ok:(j,g)=>!g.cbm,ev:(j,g)=>g.cbm?'Closed out by '+g.cbm:'You closed it out',tip:'Tap They left the moment they go, with the reason. A guest left open on the sheet makes the desk chase you and loses the follow-up.'},
  {id:'logged',cat:'Follow-through',l:'Logged in DriveCentric',w:1,app:()=>true,ok:j=>j.logged,ev:j=>j.logged?'Copied to DriveCentric':'Not logged',tip:CHK.find(c=>c.id==='logged').tip}];
 const GLET=p=>p>=93?'A':p>=88?'A−':p>=83?'B+':p>=78?'B':p>=73?'B−':p>=68?'C+':p>=60?'C':p>=50?'D':'F';
@@ -53,6 +55,9 @@ function gGrade(g){const j=gJourney(g),items=GRADE.filter(x=>x.app(j,g)).map(x=>
 /* habits, kept per salesperson: [visits with it, of those to finance, visits without, of those to finance]. null = doesn't apply */
 const BEH=[
  ['drive','You get the test drive',j=>j.drove],
+ ['order','They drive before they see numbers',(j,g)=>gNumsUp(g)&&!g.dd?!gSkips(g).includes('Test drive'):null],
+ ['full','You skip no steps before numbers',(j,g)=>gNumsUp(g)&&!g.dd?!gSkips(g).length:null],
+ ['prio','You ask if payment or vehicle matters more',(j,g)=>gF(g).pay==='Cash'?null:!!gF(g).prio],
  ['fast','A car picked in 15 minutes',j=>j.toCar==null?null:j.toCar<=15],
  ['to','A T.O. on every "not yet"',j=>j.nos?j.to:null],
  ['capp','The credit app started',(j,g)=>gF(g).pay==='Finance'?!!gF(g).capp&&gF(g).capp!=='No':null],
@@ -76,7 +81,7 @@ function bhInsights(m,T){const out=[];Object.entries(m.bh||{}).forEach(([id,a])=
 /* the coach on the replay: this visit's misses, each tied to what the month shows for this salesperson (or the store) */
 function gCoachLines(g,G){const r=S.lr&&S.lr[g.sp],m=r?r.m:null,T=typeof storeLr==='function'?storeLr():null,lines=[];
   const stat=id=>{for(const [src,who] of [[m,'your'],[T,'the store’s']]){const a=src&&src.bh&&src.bh[id];if(a&&a[0]>=2&&a[2]>=2){const w=bhRate(a,1),wo=bhRate(a,0);if(w-wo>=.1)return `This month ${Math.round(w*100)}% of ${who} guests went to finance when it happened, ${Math.round(wo*100)}% when it didn’t.`}}return ''};
-  const map={drive:'drive',car:'fast',to:'to',capp:'capp',self:'self',who:'dm',appt:'appt',pre:'pre',needs:'needs',budget:'budget',pace:'nowait'};
+  const map={drive:'drive',order:'order',car:'fast',to:'to',capp:'capp',self:'self',who:'dm',appt:'appt',pre:'pre',needs:'needs',budget:'budget',pace:'nowait'};
   G.items.filter(x=>!x.ok).sort((a,b)=>b.w-a.w).forEach(x=>{const s=map[x.id]?stat(map[x.id]):'';lines.push({k:'miss',t:x.l,ev:x.ev,s,tip:x.tip})});
   G.items.filter(x=>x.ok&&map[x.id]).forEach(x=>{const s=stat(map[x.id]);if(s)lines.push({k:'win',t:x.l,ev:x.ev,s})});
   return lines}

@@ -7,7 +7,7 @@ const LOCK=(()=>{try{return JSON.parse(sessionStorage.getItem('ftkLock')||'null'
 let gSel=null,gNew=false,gView=location.hash==='#numbers'?'nums':'guests',gLeave=false,gRP=null,gGM=+LOCK.gm||0,gNF={src:'fresh'},gExp=null,gPK=null,gPS=+LOCK.ps||0,gPSr=+LOCK.r||0,gPSel=-1,gPSdone=0;
 const gOpenSec=new Set();
 /* the fast lane's questions, most useful first (field keys from guest-coach.js) */
-const FASTQ=['here','bbwhy','kind','for','hastrade','pay','mor','who','today','tf'];
+const FASTQ=['here','bbwhy','kind','for','prio','fitx','hastrade','pay','mor','who','today','tf'];
 /* inside the Showtime wall (#follow) the tablet follows whoever greeted the newest guest */
 const FOLLOW=()=>/follow/.test(location.hash)&&demoOn();
 const ME=()=>{if(FOLLOW()){const g=gLot().sort((a,b)=>b.at-a.at)[0];return g?g.sp:(S.sp[0]||{}).n||''}return S.sp.some(x=>x.n===P.spme)?P.spme:''};
@@ -96,11 +96,13 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
   const road=`<div class="road3d" aria-label="Visit: ${esc(VSTEPS[ck].l)}"><div class="rd"><i></i>${VSTEPS.map((s,k)=>`<span class="stp ${gAt(g,s.id)?'d':''} ${k===ck?'c':''} ${s.kind===1?'dk':''}" style="--x:${k/last}"></span>`).join('')}<span class="car3d" style="--x:${ck/last}"><i></i></span></div>
     <div class="rdl">${VSTEPS.map((s,k)=>`<span class="${k===ck?'c':''}">${esc(s.l)}</span>`).join('')}</div></div>`;
   const nextBtns=`<div class="gnext">${w.map(x=>`<button type="button" class="wbtn ${x.late?'late':''}" data-tx="${x.e}"><small>${esc(x.l)} · <b class="num">${fmin(mins(x.m))}</b>${x.late?' · check in':''}</small>${esc(waitDone(x.e))} · now</button>`).join('')}
-    ${nx1?`<button type="button" class="go nbtn ${nx1.kind?'dk':''}" data-step="${nx1.id}">${esc(nx1.l)} · now${nx1.kind===1?'<small>Calls the desk</small>':nx1.kind===2?'<small>Tells the desk they said yes</small>':''}</button>`:''}</div>`;
+    ${nx1?`<button type="button" class="go nbtn ${nx1.kind?'dk':''}" data-step="${nx1.id}">${esc(nx1.l)} · now${nx1.id==='nums'&&!gAt(g,'drive')&&!g.dd?'<small>No test drive yet. Drive it first</small>':nx1.kind===1?'<small>Calls the desk</small>':nx1.kind===2?'<small>Tells the desk they said yes</small>':''}</button>`:''}</div>`;
   const ring=`<div class="ring3d" role="img" aria-label="Visit score ${sc} of ${CHK.length}">${CHK.map((c,k)=>`<i class="${c.done(g)?'on':''}" style="--a:${k/CHK.length}turn"></i>`).join('')}<b class="num">${sc}<small>/${CHK.length}</small></b></div>`;
+  const skN=g.st==='lot'&&!gAt(g,YES)?gSkips(g):[];
   const coach=`<section class="coach2"><div class="cm"><span class="k">Next move</span><h3>${esc(nx.t)}</h3>${nx.i.ob?`<span class="ob">${esc(nx.i.ob)}</span>`:''}${nx.i.s?`<q>${esc(nx.i.s)}</q>`:`<span class="dir">${esc(nx.i.d)}</span>`}
       ${nx.i.y?`<details><summary>Why it works</summary><p>${esc(nx.i.y)}</p></details>`:''}
-      ${nx.step&&!gAt(g,nx.step)?`<button type="button" class="cbtn" data-step="${nx.step}">${esc(stepL(nx.step))} · now</button>`:nx.sec?`<button type="button" class="cbtn ghost" data-goto="${nx.sec}">Fill it in</button>`:''}</div>
+      ${nx.step&&!gAt(g,nx.step)?`<button type="button" class="cbtn" data-step="${nx.step}">${esc(stepL(nx.step))} · now</button>`:nx.sec?`<button type="button" class="cbtn ghost" data-goto="${nx.sec}">Fill it in</button>`:''}
+      ${skN.length?`<span class="dir" style="margin-top:8px">${skN.length>2?'They may feel rushed. ':''}Skipped before numbers: ${esc(skN.join(', ').toLowerCase())}</span>`:''}</div>
     <div class="cs">${ring}<details class="chk2"><summary>Checklist</summary><ul>${CHK.map(c=>`<li class="${c.done(g)?'ok':''}">${esc(c.l)}</li>`).join('')}</ul></details></div></section>`;
   const temp=`<div class="tsw t-${b}" role="radiogroup" aria-label="Your read">${['cold','warm','hot'].map(k=>`<button type="button" role="radio" aria-checked="${g.temp===k}" data-temp="${k}">${TICON[k]} ${TEMPL[k]}</button>`).join('')}</div>`;
   const secs=GSEC.map(s=>{const fl=s.f.filter(x=>gShown(g,x)),tips=TIPS[s.id]?TIPS[s.id](g):[],pk=s.peek(g);
@@ -113,6 +115,7 @@ function panel(g){const t=now(),f=gF(g),nx=gNext(g),sc=gScore(g),hs=gHeatScore(g
   const notes=g.notes&&g.notes.length?`<div class="gnotes">${g.notes.slice(-3).map(n=>`<span><b>${clock(n.t)}</b> ${esc(n.x)}</span>`).join('')}</div>`:'';
   const leave=gLeave?`<div class="card gleave"><h3>They left</h3><label>Why?</label><div class="chips">${Object.entries(GLEFT).filter(([k])=>k!=='fin').map(([k,l])=>`<button type="button" data-lr="${k}" aria-pressed="${f._lr===k}">${l}</button>`).join('')}</div>
       <label>Follow up by</label><div class="chips">${['Call','Text','Email'].map(x=>`<button type="button" data-fu="${x}" aria-pressed="${f.fu===x}">${x}</button>`).join('')}</div>
+      <label for="gopenq">What question are they leaving with?</label><input id="gopenq" type="text" data-fld="openq" maxlength="120" placeholder="What’s the payment on the cheaper one?" value="${esc(f.openq||'')}">
       <label for="gappt">Coming back? Set the time <span class="opt">(optional)</span></label><input id="gappt" type="datetime-local" data-fld="appt" value="${esc(f.appt||'')}">
       <div class="two" style="margin-top:12px"><button type="button" class="ghost" data-leavex="1">Not yet</button><button type="button" class="go" data-leavego="1" ${f._lr?'':'disabled'}>Save and see the replay</button></div></div>`:'';
   const fromPhone=g.cfAt&&t-g.cfAt<10*60000?`<div class="gban door phn"><span class="dav">📱</span><b>${esc(g.fn||'They')} answered on their phone</b><span class="num">${fmin(mins(t-g.cfAt))} ago</span></div>`:'';
